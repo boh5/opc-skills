@@ -4,7 +4,8 @@ OPC Skills uses semantic versions for the published suite and for each independe
 
 | Component | Version | Notes |
 | --- | --- | --- |
-| Plugin suite | `0.6.0` | Adds curiosity-driven illustrated explainer production with a fixed series style and production profile; version metadata is not a published release |
+| Plugin suite | `0.7.0` | Adds backlink opportunity discovery, authorized submissions and independent public-link verification; version metadata is not a published release |
+| `backlink-builder` | `0.1.0` | Qualifies social tips and competitor referring pages, deduplicates submissions, respects the authorized budget and separates receipts, public links and search outcomes |
 | `everyday-human-explainer` | `2.3.0` | Adds reusable upper-caption typography, semantic pagination, sparse warm-color emphasis and stable composition avoidance; preserves source-first adaptation, series identity and audio-driven editing |
 | `ai-tech-topic-scout` | `0.7.0` | Prioritizes material for sharp judgments, informative facts and worthwhile discoveries, preserving support and inference boundaries |
 | `x-post-writer` | `0.31.0` | Drafts meaning directly with optional voice examples, checks reader comprehension and supports actual demos or experiments when they improve the post |

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Backlink Builder"
+  short_description: "Find, submit and verify relevant backlinks"
+  default_prompt: "Use $backlink-builder to find relevant free backlink opportunities for my website, deduplicate previous attempts, complete authorized submissions and report verified links separately from pending reviews."

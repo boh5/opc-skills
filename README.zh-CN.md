@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、有来源依据的 AI/科技选题与 X 文案制作，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 九个平级 Skill
+## 十个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -14,6 +14,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `solo-business-evaluator` | 判断机会是否适合独立开发者实施、维护、防守和变现。 |
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
+| `backlink-builder` | 为已有网站找相关外链机会，完成已授权的提交，分别核验回执、公开链接与后续搜索效果。 |
 | `everyday-human-explainer` | 先搜集优秀的现成文章、播客和视频，英文优先，经翻译校订与口播改编，制作人类日常问题解说；沿用阿苔、粗墨线平涂画风与 F2 声音，以真实音频驱动 Remotion 切镜和字幕。 |
 
 每个 `skills/<name>/` 都能分别安装。Skill 内的 `references/` 只是按需读取的参考材料，不是新的 Skill。X 写作依赖已核验的信息：给定资料时可单独编辑；从找消息到出稿则由两个编辑类 Skill 串联完成。
@@ -54,7 +55,13 @@ npx skills add . --skill ai-tech-topic-scout x-post-writer --agent codex --globa
 npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 ```
 
-安装全部九个 Skill：
+安装独立的外链工作流：
+
+```bash
+npx skills add . --skill backlink-builder --agent codex --global --yes
+```
+
+安装全部十个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -70,11 +77,21 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 
 仓库同时包含 `.codex-plugin/plugin.json`，因此也可以把整套内容作为一个仅包含 Skills 的 Codex Plugin 分发。`product-opportunity-finder` 可以独立完成非 SEO 产品机会研究。只安装 `seo-idea-finder` 不会安装或自动调用另外四个 SEO 专项 Skill；SEO 主 Skill 会完成基础检查，完整安装后才能显式调用专家 Skill 做深度复核。
 
-套件 `0.6.0` 版本记录新增的插画解说视频能力。Skill `2.3.0` 保留从现成原作翻译/改编及跨题材叙事节奏，新增可直接复用的上方字幕样式、完整语义分页、少量暖色强调与稳定构图避让。这只是版本元数据，不代表已经发布 GitHub Release 或公开 Plugin。
+套件 `0.7.0` 版本在插画解说视频之外，新增外链发现、已授权提交和公开链接核验。Skill `2.3.0` 保留从现成原作翻译/改编及跨题材叙事节奏，新增可直接复用的上方字幕样式、完整语义分页、少量暖色强调与稳定构图避让。这只是版本元数据，不代表已经发布 GitHub Release 或公开 Plugin。
 
 只安装 `x-post-writer` 也不会自动安装选题 Skill。需要从最新消息开始时，使用上面的成对安装命令，并让运行环境同时提供这两个 Skill。它们不会自行安装、建立定时任务或发帖。公开仓库安装命令只有在这些新增改动推送后才会包含新 Skill。
 
 公开提交到 Plugins Directory 还需要经过验证的开发者或企业身份、政策声明、评审用例和通过 Skill 扫描。对于当前这个纯 Skills Plugin，网站、支持、隐私和条款 URL 是可选项；如填写，必须是与发布者匹配的真实公开 HTTPS 地址。详见 [发布检查清单](docs/release-checklist.md)。
+
+## 外链获取
+
+`backlink-builder` 从社交帖子、竞品被推荐的页面、垂直资源页与发布目录里筛选适合已有网站的机会。它核对实际规则、免费入口和历史提交，准备准确资料，并按用户已有授权完成提交。高 DR 优先仍要保留指标来源、时间与适用域名，不能把主站分数当成新页面的权重。
+
+```text
+用 $backlink-builder 给我的网站找相关的免费外链机会。优先反查竞品的资源推荐页，核对目录现行规则，去重已有申请后，使用已批准的公开产品资料和联系邮箱直接提交。预算 0 元。已上线链接与待审核申请分开报告，不开启周期监控。
+```
+
+只需要方案时，提供帖子或网站并说明不提交。Skill 不要求付费外链数据库或 X 登录。回执只能证明申请已送出，公开外链要另开页面核验；链接属性、新增引用域名、搜索收录、来源流量和转化分别记录，未知指标保持未知。遵守宿主实际的账号与工具限制，已经授权的常规动作不逐站重复确认。
 
 ## 简笔插画解说视频
 

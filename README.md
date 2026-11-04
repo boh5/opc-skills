@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with source-backed AI/technology topic discovery, X writing, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -16,9 +16,10 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `solo-business-evaluator` | Tests whether an opportunity is realistic, defensible, and monetizable for a solo builder. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
+| `backlink-builder` | Finds relevant backlink opportunities, completes authorized submissions, and checks public links separately from review receipts and search outcomes. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The nine directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
+The ten directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -56,7 +57,13 @@ Install the standalone illustrated-video Skill:
 npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 ```
 
-Install all nine Skills:
+Install the standalone backlink workflow:
+
+```bash
+npx skills add . --skill backlink-builder --agent codex --global --yes
+```
+
+Install all ten Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -72,7 +79,7 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 
 The `.codex-plugin/plugin.json` manifest also makes the whole suite packageable as one skill-only Codex Plugin. Plugin packaging and Skills CLI installation are complementary distribution paths. A public Plugins Directory submission additionally needs a verified developer or business identity, policy attestations, review cases, and successful skill scans. Website, support, privacy, and terms URLs are optional for a skills-only submission; if supplied, they must be real public HTTPS URLs that match the publisher. See the [release checklist](docs/release-checklist.md).
 
-The suite's `0.6.0` version records the addition of illustrated explainer production. Skill version `2.3.0` retains source-first adaptation and transferable storytelling rhythm, and adds reusable upper-caption typography, semantic pagination, sparse warm-color emphasis and stable composition avoidance. This metadata does not establish that a GitHub release or public Plugin release has been published.
+The suite's `0.7.0` version adds backlink discovery, authorized submissions and public-link verification alongside illustrated explainer production. Skill version `2.3.0` retains source-first adaptation and transferable storytelling rhythm, and adds reusable upper-caption typography, semantic pagination, sparse warm-color emphasis and stable composition avoidance. This metadata does not establish that a GitHub release or public Plugin release has been published.
 
 Installing `product-opportunity-finder` gives a standalone non-SEO workflow. Installing only `seo-idea-finder` does not install or automatically invoke the four SEO specialists; that entry Skill performs a baseline version of their checks. Install the complete suite when you want both entry workflows and explicit, deeper SEO audits.
 
@@ -99,6 +106,16 @@ Use $serp-competition-auditor to audit the US mobile SERP for "free invoice gene
 ```
 
 No Skill guarantees rankings, traffic, revenue, or followers. Volatile claims must carry a source, relevant scope, and observation date.
+
+## Backlink acquisition
+
+`backlink-builder` turns social tips, competitor referring pages, niche resource lists and launch directories into qualified opportunities for an existing website. It checks actual platform rules and free routes, reuses submission history, prepares accurate product copy, and completes submissions when the task authorizes them. High-DR preferences retain their provider/date/scope; a host score cannot establish a new page's strength.
+
+```text
+Use $backlink-builder to find relevant free placements for my website. Start with competitors' resource recommendations and current directory rules, deduplicate previous attempts, and submit eligible entries directly using the approved public product facts and contact. Spend $0. Report confirmed public links separately from pending applications; do not start recurring monitoring.
+```
+
+For a plan-only task, supply the post or website and request recommendations without submission. The Skill works without a paid backlink provider or X login. A receipt is evidence of an application; a public link needs a separate page check. Link attributes, referring domains, indexing, referral traffic and conversions are recorded separately. Missing metrics remain unknown. Specific tool/account restrictions still apply; routine actions already authorized by the user do not need repeated confirmation.
 
 ## Illustrated explainer videos
 
@@ -191,6 +208,7 @@ opc-skills/
 │   ├── solo-business-evaluator/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/
+│   ├── backlink-builder/
 │   └── everyday-human-explainer/
 ├── evals/
 │   ├── cases.jsonl

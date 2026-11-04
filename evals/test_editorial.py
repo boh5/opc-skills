@@ -307,7 +307,7 @@ class EvaluationCatalogTests(unittest.TestCase):
     def test_behavior_targets_fixtures_and_pairs_exist(self):
         records = self.records("cases.jsonl")
         identifiers = {record["id"] for record in records}
-        dimensions = {"evidence_integrity", "metric_scope", "workflow", "decision", "solo_realism", "editorial_workflow", "editorial_delivery", "video_workflow", "video_delivery"}
+        dimensions = {"evidence_integrity", "metric_scope", "workflow", "decision", "solo_realism", "editorial_workflow", "editorial_delivery", "video_workflow", "video_delivery", "backlink_workflow", "backlink_delivery"}
         for record in records:
             with self.subTest(case=record["id"]):
                 self.assertTrue((ROOT / "skills" / record["skill"] / "SKILL.md").is_file())
@@ -323,7 +323,7 @@ class EvaluationCatalogTests(unittest.TestCase):
 
     def test_routing_targets_and_exclusions_are_consistent(self):
         skills = {entry.name for entry in (ROOT / "skills").iterdir() if (entry / "SKILL.md").is_file()}
-        self.assertEqual(len(skills), 9)
+        self.assertEqual(len(skills), 10)
         for record in self.records("routing.jsonl"):
             with self.subTest(case=record["id"]):
                 expected = record["expected_skill"]

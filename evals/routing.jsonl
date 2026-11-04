@@ -47,3 +47,9 @@
 {"id":"route-standalone-translation-only","prompt":"只把下面这封英文私人信件翻译成中文，不做选题、口播、插画或视频，也不属于任何系列。","expected_skill":null,"must_not_select":["everyday-human-explainer"]}
 {"id":"route-large-solo-seo-site","prompt":"帮我找一个人做得出、维护得动，主要靠搜索获客，至少能扩到10万个有独立价值页面的网站方向，并检查现有产品的具体缺口。","expected_skill":"seo-idea-finder","must_not_select":["product-opportunity-finder","solo-business-evaluator"]}
 {"id":"route-large-solo-seo-evaluation","prompt":"我已有一个搜索获客的目录产品方案和需求证据。评估它能否支撑10万个有价值页面，以及生成、更新和客服成本是否适合一个人承担，决定值不值得做。","expected_skill":"solo-business-evaluator","must_not_select":["seo-idea-finder","product-opportunity-finder"]}
+{"id": "route-backlink-social-execution", "prompt": "看这条分享免费外链的平台帖，给我们已有网站找合适的入口，去重之前的记录后直接提交，花费0元。", "expected_skill": "backlink-builder", "must_not_select": ["x-post-writer", "seo-idea-finder", "site-opportunity-scout"]}
+{"id": "route-backlink-competitor-resources", "prompt": "反查这两个竞品被哪些资源页和教程推荐，给我们的工具列下一批外链方案，本轮不联系作者。", "expected_skill": "backlink-builder", "must_not_select": ["site-opportunity-scout", "serp-competition-auditor"]}
+{"id": "route-backlink-high-dr", "prompt": "为我的现有产品找适合的免费高DR外链平台，注明指标来源与日期，核对真实提交规则。", "expected_skill": "backlink-builder", "must_not_select": ["seo-idea-finder", "keyword-demand-validator"]}
+{"id": "route-backlink-receipt-follow-up", "prompt": "检查这批目录申请的回执和公开页面，分开告诉我哪些还在审核、哪些外链真的能公开打开。", "expected_skill": "backlink-builder", "must_not_select": ["site-opportunity-scout", "x-post-writer"]}
+{"id": "route-backlink-topic-x-draft", "prompt": "把我给的这段做外链的经历改成一条中文X草稿，不要研究新平台，也不要提交网站。", "expected_skill": "x-post-writer", "must_not_select": ["backlink-builder", "seo-idea-finder"]}
+{"id": "route-backlink-concept-only", "prompt": "只解释HTML里的超链接是什么，不做SEO、外链获取或网站推广。", "expected_skill": null, "must_not_select": ["backlink-builder"]}

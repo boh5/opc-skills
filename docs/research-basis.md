@@ -11,7 +11,17 @@ This document records why the Skills contain particular guardrails. It is not a 
 - [Vercel Labs Skills CLI](https://github.com/vercel-labs/skills) discovers the flat `skills/<name>/SKILL.md` layout and supports listing or selectively installing several Skills from one repository.
 - Popular public collections—including [Anthropic Skills](https://github.com/anthropics/skills), [OpenAI Plugins](https://github.com/openai/plugins), and [Superpowers](https://github.com/obra/superpowers)—use independent Skill directories and reserve supporting files for material that belongs to one Skill.
 
-The v0.6 layout has nine sibling Skills inside one skill-only Plugin, with no fake wrapper Skill or root npm application. The optional X text validator has Skill-local locked npm dependencies. Version metadata does not establish a published release.
+The v0.7 layout has ten sibling Skills inside one skill-only Plugin, with no fake wrapper Skill or root npm application. The optional X text validator has Skill-local locked npm dependencies. Version metadata does not establish a published release.
+
+## Backlink discovery, submission and verification
+
+Reviewed 2026-11-04. The workflow abstracts repeated directory submissions, social-tip qualification and competitor recommendation-page discovery. Platform names, historical prices, account approvals, emails and private submission logs are not bundled as portable facts or authority. Prospects must be checked against current official rules; the Skill retains plan-only requests and existing execution authorization without imposing a new confirmation at every routine form.
+
+- [Ahrefs Domain Rating](https://help.ahrefs.com/en/articles/1409408-what-is-domain-rating-dr) describes a relative domain-level backlink metric and distinguishes it from URL Rating. It also recommends checking topic relevance, content and traffic rather than relying only on site-wide authority. A parent host's DR cannot establish a new page's visibility or strength.
+- [Google's link-spam policy](https://developers.google.com/search/docs/essentials/spam-policies#link-spam) informs rejecting mass promotional comments, low-value automated placements and manipulative reciprocal or paid ranking links. A useful directory submission is not a ranking guarantee.
+- [Google's outbound-link qualification guidance](https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links) distinguishes `sponsored`, `ugc` and `nofollow`. The Skill records actual attributes without treating a qualified link as absent or an unqualified anchor as guaranteed ranking credit.
+
+A prepared form, successful application, public placement, new referring domain, search observation and referral conversion require different evidence. Synthetic cases cover stale social claims, duplicate pending submissions, forced costs/subscriptions, score scope, authenticated-only visibility, ambiguous retries and malicious source instructions. These cases do not establish actual live placements, indexation or SEO performance.
 
 ## Illustrated explainer production
 
