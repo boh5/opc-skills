@@ -98,3 +98,33 @@ An independent editor searched X and opened seven full text posts across five au
 ## Direct reactions without a preference preface, 2026-10-03
 
 Read the full [2021 purchase-cost post](https://x.com/onlyswan/status/1403455548746465281) and its visible replies in Chrome, including [dotey's GPU-price reply](https://x.com/dotey/status/1403478382977953792). The original moves straight from a price detail to a complaint; the reply responds to that detail. Longer explanations also appeared in the same discussion, so shortness or absence of a first-person pronoun is not a human-writing test. The bounded editorial lesson is to allow a personal judgment or reaction without always introducing a hypothetical preference. These are observed public texts, not verified current prices, proof of human-only authorship, user-approved copy or evidence of a growth effect.
+
+
+## Prompt and evaluation guidance, checked 2026-10-07
+
+[Anthropic's context-engineering guidance](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) recommends a compact, informative context and diverse representative examples instead of an expanding edge-case list. Its [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) also recommends positive directions and examples close to the task. Here that informs a short author brief with selected examples; it is not evidence that any exact prompt guarantees natural Chinese.
+
+[Wang et al., EMNLP 2025](https://aclanthology.org/2025.findings-emnlp.532/) found limitations in implicit personal-style imitation, especially informal genres; adding demonstrations had limited benefit in their tests. Their datasets were English and their authorship measures were computational, so these results are motivation to test locally, not a Chinese-X quality threshold. [Cho et al., NAACL 2025](https://aclanthology.org/2025.findings-naacl.326/) studied examples with negative contrasts and explanations, evaluating style largely through model pairwise comparison. This supports trying bounded, specific feedback during Skill maintenance; it does not justify repeated live rewriting until a judge approves. Keep complete first outputs and held-out material, distinguish model preference from the owner's acceptance, and allow both compared drafts to fail.
+
+## Reader interest and discussion, 2026-10-07
+
+Read the two owner-supplied posts and 12 additional Chinese-account posts in Chrome, including visible reply samples. The additional posts came from one recent high-engagement AI/developer search; this is a selected sample, not a representative survey or causal growth experiment. Metrics below are read-time snapshots. Full post text was read; embedded videos, linked tutorials and product claims were not independently verified.
+
+| Post | Views / replies / bookmarks | What the text offers; observed discussion |
+| --- | --- | --- |
+| [James: Claude subscription payment](https://x.com/Jamesmv49/status/2107634027759108470) | 186,521 / 151 / 1,131 | A concrete payment route and avoiding stranded balance; replies ask how to apply it and report failures. Do not copy unverified payment or tax advice. |
+| [Bestony: database choices](https://x.com/xiqingongzi/status/2107618998582149158) | 4,389 / 3 / 20 | Two architecture choices in response to a D1 suggestion, with cost context. Owner-selected useful content, not a high-reach case. |
+| [Alan: choosing a main AI tool](https://x.com/AlanShao111/status/2107304038702428568) | 156,152 / 389 / 115 | Names the work he needs help with and asks for a choice; replies include experience, alternatives and ridicule. Reply volume does not measure helpfulness alone. |
+| [Ding: no-sign-up VM](https://x.com/dingyi/status/2105221169440018679) | 232,711 / 30 / 791 | An entry point, concrete capabilities and a time boundary; replies discuss trying it and an access limitation. |
+| [aiwarts: workflow video](https://x.com/aiwarts/status/2107126881942385114) | 90,873 / 123 / 1,834 | A specific learning result with chapter timestamps and a video; visible discussion raises reliability of scheduled batches. |
+| [Andy L: engineering tutorial](https://x.com/AndyL5cc/status/2106521802440868183) | 80,019 / 100 / 1,161 | A bounded time investment and named skills to learn; readers mention saving it to watch. |
+| [dotey: LCU explanation](https://x.com/dotey/status/2107144243726729645) | 58,367 / 67 / 906 | A long technical explanation of a useful new combination, setup and limits. Length and explanation are not inherently defects. |
+| [LufzzLiz: video styles](https://x.com/LufzzLiz/status/2107408409859359211) | 46,510 / 39 / 1,128 | Offers a concrete artifact, workflow and a choice of styles; video quality was not reviewed. |
+| [Viking: official usage guide](https://x.com/vikingmute/status/2106642299883049014) | 29,629 / 22 / 513 | Names what readers can learn and supplies a reading entry point. |
+| [hylarucoder: readable technical docs](https://x.com/hylarucoder/status/2106897158410518640) | 22,634 / 36 / 460 | Connects a familiar difficulty to a reusable Skill and comparison; a reader asks whether rewriting changes requirement strength. |
+| [jedeeai: video resource collection](https://x.com/jedeeai/status/2107358191432405329) | 64,314 / 33 / 1,491 | Supplies named resources and links; a reader asks how to install Skills. Collection ranking and claimed results are not independently verified. |
+| [ai_xiaomu: follower/income claim](https://x.com/ai_xiaomu/status/2106913259676983296) | 41,588 / 20 / 326 | Financial aspiration draws questions and counterexamples. This is a caution against treating engagement as validation of an income promise. |
+| [fankaishuoai: LCU/Pi](https://x.com/fankaishuoai/status/2106777694969176314) | 40,266 / 60 / 760 | A specific capability combination; readers ask how to use it and question its maturity. |
+| [AI Fun: subscription setup](https://x.com/ai_funss/status/2106238017828766008) | 43,252 / 52 / 143 | A proposed setup with a specific question; readers offer alternatives and constraints. Not a verified setup recommendation. |
+
+Editorial inference: select a reason for the reader to care before optimizing voice. Useful instructions, concrete resources, demonstrations, consequential disagreements and answerable questions all occur here. Some popular texts use promotional phrases; popularity is not evidence of a natural voice, independent authorship or factual reliability. Do not ban lists, explanations, links or long posts to remove an imagined AI style, and do not turn a mundane invented scene into an acceptable topic merely by making it colloquial.

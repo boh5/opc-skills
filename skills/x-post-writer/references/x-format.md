@@ -48,6 +48,16 @@ Do not assume that moving external links into replies improves reach. Choose lin
 
 Choose imagery by its contribution to the post, following [images.md](images.md). Text alone is a complete deliverable when an image adds nothing useful. When an image is requested or selected, deliver an inspected actual asset, with alt text and provenance outside the post body; a prompt or link-only source does not complete that work. Distinguish an editorial choice to omit imagery from an unresolved image request. Text-length validation does not validate an image or upload it to X.
 
+## Supporting artifacts
+
+A draft may optionally include `artifacts` for delivered videos, local demos or resources. Existing text fields and `media.images` remain valid and unchanged. Use an actual file or returned artifact reference, with entries such as:
+
+```json
+{"kind":"demo","asset_ref":"<actual absolute path or returned reference>","description":"What the reader can experience","provenance":"Created in this run","checked":"The actual behavior inspected"}
+```
+
+Use `kind: video`, `demo` or `resource`. This is a shape example, not a delivered file. Screenshots continue to use `media.images`; `media.status` describes the accompanying-image decision. An absent image can coexist with an actual video or demo, but never label an unfinished selected artifact as complete. State required-artifact gaps outside the copy and in the caller's handoff. The text checker ignores these optional fields and does not validate artifact readiness or publishing compatibility.
+
 ## Automation is a separate capability
 
 [X automation rules](https://help.x.com/en/rules-and-policies/x-automation) distinguish permitted information broadcasts from prohibited website scripting, automated trend posting and unsolicited automated interaction. [Authenticity rules](https://help.x.com/en/rules-and-policies/authenticity) also constrain repetitive/spammy activity. A scheduled research/drafting run is not authorization to operate an account or proof of compliant publishing. This Skill stops at drafts.
