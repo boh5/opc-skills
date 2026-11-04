@@ -39,8 +39,9 @@ For each final idea, use a concrete product name or plain product description as
 6. **SERP and alternatives:** what currently ranks, whether operators are consolidated, what result features remove clicks, which functional product fingerprint was checked, and which closest primary product surfaces were opened. Phrase non-observation as bounded by the checked sources and date.
 7. **Surviving edge:** the material product, segment, data, workflow, distribution, trust, service, speed, or economics advantage that remains.
 8. **Why a click is necessary:** the interaction, calculation, comparison, upload, configuration, monitoring, play, transaction, or proprietary information the search result cannot finish.
-9. **Execution:** smallest useful product, first indexable page, monetization or strategic value, distribution requirement, and recurring work.
-10. **Action:** what to do now, the main risk, and the first test that could disprove the thesis.
+9. **Page system:** when a page minimum applies (100,000 by default), give the supported deduplicated capacity, page types, distinct tasks/data/functionality, source coverage, and count basis. Separate supported capacity from pages to launch; do not treat a possible taxonomy as available useful content.
+10. **Execution:** smallest useful product, first indexable page, monetization or strategic value, startup versus ongoing acquisition work, and production/refresh/support costs and labor at the target scale.
+11. **Action:** what to do now, the main risk, and the first test that could disprove the thesis.
 
 Write the action in plain language, such as `建议先做一个可用的小版本验证` or `先验证获客再开发完整产品`. Do not make the user decode `Research lead`, `Action ceiling`, or similar internal labels.
 

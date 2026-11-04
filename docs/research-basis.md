@@ -68,6 +68,8 @@ Across these approaches, the shared sequence is customer or source record, query
 
 ## Search and measurement boundaries
 
+The owner's 2026-10-24 selection criteria, prompted by [Chen Ran's content-site article](https://ranchen.org/content/20261002-rancheng-article-content-site-ad-revenue), set a default for `seo-idea-finder` and `solo-business-evaluator`: solo build/maintenance, SEO-led acquisition with low recurring marketing labor, capacity for at least 100,000 independently useful pages, and a concrete gap in current alternatives. The 100,000-page minimum is the owner's chosen filter, not a claim made by Google or evidence of demand, rankings, or revenue. Explicit user/project criteria can override it. The Skills require supported unique-page capacity and target-scale operating costs while keeping the initial useful product small.
+
 - [Google Trends FAQ](https://support.google.com/trends/answer/4365533?hl=en) says Trends uses sampled, normalized data scaled from 0 to 100. It is relative interest, not absolute search volume; low-volume terms can show zero or statistical noise.
 - [Google Search Console performance report](https://support.google.com/webmasters/answer/7576553?hl=en) defines clicks, impressions, CTR, and average position for an owned property. These are first-party site measurements, not estimates of total market demand.
 - [Semrush search volume methodology](https://www.semrush.com/kb/683-what-is-search-volume-in-semrush) describes modeled volume and distinguishes ad competition from SEO keyword difficulty.

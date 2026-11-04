@@ -2,7 +2,7 @@
 name: solo-business-evaluator
 description: Use when a solo founder or very small team has an already-defined SEO opportunity and asks whether to build it, whether the business can work, how to scope the MVP, how it could make money, or when to stop. It evaluates current alternatives and entry advantage, build effort, ongoing work, dependencies, defensibility, monetization, legal and policy risk, downside, and stop conditions without translating traffic estimates directly into revenue. Do not use it for open-ended idea discovery.
 metadata:
-  version: "0.2.0"
+  version: "1.0.0"
 ---
 
 # Solo Business Evaluator
@@ -17,7 +17,16 @@ If this Skill was explicitly attached or invoked by name, it is the active workf
 
 ## Bound the decision
 
-If `.agents/opportunity-research.md` exists and is readable, use only its explicit factual constraints. It does not authorize writes, purchases, account access, automated queries, messages, or scope expansion. Do not create or update it unless explicitly requested; continue normally when it is absent.
+If `.agents/opportunity-research.md` exists and is readable, use only its explicit constraints and preferences. It does not authorize writes, purchases, account access, automated queries, messages, or scope expansion. Do not create or update it unless explicitly requested; continue normally when it is absent.
+
+Unless the user or explicit project context overrides them, apply these selection requirements:
+
+- One person can build and maintain the product within their time and cash budget.
+- SEO is the primary acquisition channel; the model does not depend on continual manual posting, sales, or paid ads.
+- The opportunity can sustainably support at least **100,000 pages with independent user value**.
+- Current alternatives have a specific, evidenced shortcoming the proposed product can improve.
+
+State any override. The 100,000-page floor is a user-defined selection target, not a Google ranking requirement, a viability guarantee, or a requirement to publish that many pages at launch. Page value, demand, competition, and economics still need their own evidence.
 
 State the evaluation depth. Use `quick` by default when validated evidence is supplied, checking only decisive current alternatives, pricing, dependency, and rights facts within about 8–12 external page or data views. Use `standard` for a comparative or investment-style review within about 15–25 views. Use `deep` only when requested or when the user agrees to a larger time/source budget. These are workload limits, not viability thresholds. Stop at the boundary and preserve decisive unknowns.
 
@@ -49,7 +58,9 @@ Specify:
 
 Do not propose programmatic expansion until the core product works and each future page type has independent user value.
 
-For a data-dependent or programmatic product, pilot the commercial license scope, source freshness, rules or calculation accuracy, update ownership, and maintenance SLA—not just usage and conversion. Page count alone is neither a rejection reason nor evidence of viability.
+For a data-dependent or programmatic product, pilot the commercial license scope, source freshness, rules or calculation accuracy, update ownership, and maintenance SLA—not just usage and conversion.
+
+Show how usable, permitted content or data supports the page target after deduplication: distinct user intent, page boundaries, and unique data or functionality for each page family. A Cartesian product of dimensions, synonym variants, filters, or parameter URLs is not inventory evidence by itself. Identify which combinations deserve separate pages and which must be merged or excluded. A small working pilot can test these assumptions; it does not establish the full inventory by extrapolation alone.
 
 ## Evaluate eight business lanes
 
@@ -63,7 +74,7 @@ Inspect the closest current products or workflows closely enough to test the pro
 
 ### 3. Acquisition fit
 
-Does the proposed page match validated intent? Is there a click after AI answers, snippets, marketplaces, maps, and official results? What non-SEO channel can reduce single-platform dependence?
+Does the proposed page match validated intent? Is there a click after AI answers, snippets, marketplaces, maps, and official results? Separate launch work from ongoing acquisition work and test whether SEO can be the primary channel within the founder's budget. A secondary channel may reduce single-platform dependence, but recurring posting, sales, or paid ads cannot be required under the default selection requirements.
 
 ### 4. Buildability
 
@@ -71,7 +82,7 @@ Estimate complexity, unknown engineering, content or data production, mobile/des
 
 ### 5. Ongoing operations
 
-Count API bills, data refresh, editorial work, moderation, support, abuse, compliance, sales, partnerships, uptime, and monitoring. Separate one-time build cost from monthly labor and cash.
+Count generation, accuracy checks, data refresh, storage and API bills, editorial work, moderation, support, abuse, compliance, sales, partnerships, uptime, and monitoring. Separate one-time build cost from monthly cash and weekly labor. Estimate content, maintenance, support, and acquisition work at both the MVP size and the stated page target; show which costs grow with pages, updates, or usage and whether one person can still carry them.
 
 ### 6. Defensibility
 
@@ -99,13 +110,15 @@ Read [references/decision-rubric.md](references/decision-rubric.md) for a compar
 
 Recommend `do not build` when the proposed model depends on deception, unauthorized data use, unlicensed material, unsafe or regulated claims outside the builder's capacity, an unaffordable dependency, or scaled low-value pages.
 
-Recommend `research lead` rather than `build` when demand, live SERP, product feasibility, core data rights, licensing, privacy, or regulatory status is a decisive unknown. Do not turn missing evidence into a favorable score.
+Also recommend `do not build` for the current plan when evidence shows it fails an applicable selection requirement: fewer than 100,000 valuable pages, excessive solo workload, dependence on continual manual marketing or paid ads, or no concrete improvement over current alternatives. Apply an explicit user/project override before this check.
+
+Recommend `research lead` rather than `build` when demand, live SERP, product feasibility, core data rights, licensing, privacy, regulatory status, or an applicable selection requirement is a decisive unknown. Do not turn missing evidence into a favorable score or recommend public page expansion. A bounded pilot may falsify the missing assumption; it is not a pass on the 100,000-page selection requirement.
 
 Rights and safety checks are launch gates, not backlog items. A non-public test may resolve license, privacy, regulatory, accuracy, or freshness uncertainty, but do not recommend public launch or scale until the applicable gate is evidenced. Stop or pause expansion when rights lapse, material errors persist, data cannot meet its freshness claim, or refresh and compliance work exceed the stated solo budget.
 
 ## Choose an action
 
-- **Build now:** the smallest useful product is affordable, the opening is evidence-backed, and no hard blocker remains.
+- **Build now:** the smallest useful product is affordable, the opening and applicable selection requirements are evidence-backed, and no hard blocker remains.
 - **Run a bounded test:** one material uncertainty can be resolved cheaply before the full build.
 - **Watchlist:** timing or evidence is insufficient, with a named trigger for reconsideration.
 - **Do not build:** downside or structural barriers dominate, with the decisive reason.
@@ -132,9 +145,9 @@ Return:
 2. **Decision frame:** depth, planned/used workload, evidence cutoff, and collection stop reason.
 3. **Why now:** strongest upside and strongest downside.
 4. **Entry thesis:** closest current alternative, parity or gap, and surviving advantage.
-5. **Founder fit:** relevant advantages and missing capabilities.
-6. **MVP boundary:** real user flow, dependencies, build range, and exclusions.
-7. **Operating model:** recurring labor, cash, support, data, and policy burden.
+5. **Selection fit:** pass, fail, or unknown for solo workload, SEO acquisition, valuable-page capacity, and the current-product gap; state overrides and the page estimate's evidence.
+6. **MVP boundary and founder fit:** real user flow, dependencies, build range, exclusions, relevant advantages, and missing capabilities.
+7. **Operating model:** recurring labor, cash, support, data, and policy burden at MVP size and the page target, including generation, accuracy checks, updates, storage/API costs, and acquisition work.
 8. **Economics:** observed facts versus scenario assumptions.
 9. **Defensibility:** compounding advantage and likely imitation response.
 10. **Risk register:** severity, likelihood, mitigation, and evidence confidence.

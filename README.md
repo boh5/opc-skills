@@ -127,6 +127,8 @@ For a later recurring task, run acquisition and editing sequentially in the same
 
 ## Product and SEO research behavior
 
+`seo-idea-finder` and `solo-business-evaluator` default to four selection criteria: one person can build and maintain the product; SEO is the primary acquisition channel without continuous manual marketing; the site can support **at least 100,000 independently useful pages**; and a concrete gap in current products survives inspection. Page capacity needs a deduplicated data/content inventory and distinct user tasks, not synonym or parameter combinations. Evaluate production, refresh, infrastructure, support, and maintenance labor at that scale. This is an opportunity filter, not a launch-page quota or ranking guarantee; explicit user or project criteria override the defaults.
+
 - `product-opportunity-finder` starts from current pain, workaround, request, change, launch, issue, or adoption records. X, Hacker News, GitHub, Reddit, Product Hunt, Indie Hackers, V2EX, Linux.do, and relevant communities are discovery lanes, not proof of demand or success.
 - Broad product candidates must be understandable to their intended users, complete a real workflow, survive a functional-alternative audit, name a first-user channel, and fit the builder's constraints. Obscurity is not treated as opportunity.
 - Existing competitors are evidence of a market, not an automatic veto. Feature parity invalidates the claimed feature edge; a material segment, workflow, distribution, trust, data, service, speed, or economics thesis may still survive.

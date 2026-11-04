@@ -8,11 +8,11 @@ OPC Skills uses semantic versions for the published suite and for each independe
 | `ai-tech-topic-scout` | `0.7.0` | Prioritizes material for sharp judgments, informative facts and worthwhile discoveries, preserving support and inference boundaries |
 | `x-post-writer` | `0.31.0` | Drafts meaning directly with optional voice examples, checks reader comprehension and supports actual demos or experiments when they improve the post |
 | `product-opportunity-finder` | `0.1.0` | Discovers understandable product opportunities from current social, community, product, and market signals, audits alternatives and success paths, and returns a ranked entry decision |
-| `seo-idea-finder` | `0.3.0` | Adds source-record discovery, semantic current-alternative audits, fresh reframe checks, evidence-led replenishment, and product-first delivery without quota filler |
+| `seo-idea-finder` | `1.0.0` | Defaults to solo-maintainable, SEO-led opportunities supporting at least 100,000 independently useful pages and a verified product gap; explicit selection criteria can override defaults |
 | `site-opportunity-scout` | `0.2.0` | Site, operator, acquisition, and reproducibility audit |
 | `keyword-demand-validator` | `0.2.0` | Demand, intent, trend, and metric-boundary validation |
 | `serp-competition-auditor` | `0.2.0` | Query-level SERP, operator, page, and entry-thesis audit |
-| `solo-business-evaluator` | `0.2.0` | Solo-founder feasibility, economics, risk, and stop decision |
+| `solo-business-evaluator` | `1.0.0` | Audits the 100,000-useful-page default, data/content capacity, and build, maintenance, acquisition labor and economics at target scale |
 
 ## Version policy
 

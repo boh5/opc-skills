@@ -20,6 +20,8 @@ Suggested structure:
 
 ## Product and risk boundaries
 - Preferred product shapes:
+- Minimum independently useful page capacity (default: 100,000; explicit alternatives override):
+- Primary acquisition channel and acceptable recurring marketing work:
 - Excluded categories:
 - Allowed monetization:
 - Legal, licensing, privacy, or safety limits:

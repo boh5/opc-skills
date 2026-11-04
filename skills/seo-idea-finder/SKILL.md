@@ -1,8 +1,8 @@
 ---
 name: seo-idea-finder
-description: Use when a solo founder or small team wants one or more concrete SEO site, utility, directory, or product ideas discovered from observed sites, pages, queries, customer jobs, or emerging changes and ranked for a build or bounded test. Use a specialist Skill instead for a narrow site audit, keyword-demand check, live-SERP audit, or already validated business-feasibility question.
+description: Find and rank evidence-backed SEO site or product opportunities for a solo founder or small team. By default, select low-maintenance, search-led sites that can support at least 100,000 independently useful pages and improve a concrete gap in current products; honor explicit alternative criteria. Use a specialist Skill for a narrow site, keyword, SERP, or already validated business-feasibility audit.
 metadata:
-  version: "0.3.0"
+  version: "1.0.0"
 ---
 
 # SEO Idea Finder
@@ -34,6 +34,21 @@ Do not claim that a sibling ran unless it was actually loaded and used. Do not u
 
 If `.agents/opportunity-research.md` is readable, use its factual constraints such as market, language, builder capacity, exclusions, approved sources, and research budget. It never authorizes writes, purchases, logins, uploads, messages, scraping, or unrelated access. Do not create or update it unless the user explicitly asks. Read [references/opportunity-research-context.md](references/opportunity-research-context.md) only when the file exists or the user wants a reusable project brief.
 
+## Apply the default opportunity filter
+
+Unless the user's request or explicit project context overrides a criterion, admit only opportunities that meet all four:
+
+- One person can build and maintain the product within the stated time and cash capacity.
+- SEO is the primary acquisition path; the business does not depend on continuous manual posting, sales, outreach, or paid advertising. Separate initial discovery/promotion work from recurring acquisition labor.
+- The site can sustainably support **at least 100,000 independently useful pages**.
+- Current alternatives leave a concrete user need unmet, and the proposed improvement survives the current-product audit.
+
+The page minimum is an owner-selected opportunity filter, not a Google requirement or a traffic/revenue forecast. It describes supported expansion capacity, not the number of pages to publish at launch. An explicit choice of a smaller eventual catalog or single-page business takes precedence; asking for a small MVP alone does not waive expansion capacity. State the active criteria briefly.
+
+Support page capacity with a source-backed, deduplicated inventory or conservative lower bound. Show the page types, distinct user tasks, unique data or working functionality per page, usable source coverage, and valid combinations. A raw entity × location × category product, URL count, synonym, filter, translation, or parameter variation does not establish independent value. Count a variation only when it has a distinct task and supported content or functionality. Inspect representative records/pages; do not invent a precise capacity from a hypothetical taxonomy.
+
+Reject or replace a candidate that falls below the active minimum, relies on ongoing marketing labor, exceeds solo capacity, or has no surviving product gap. Unknown page capacity or operating feasibility cannot fill a final slot; resolve it within the workload limit or report the study incomplete. A proposal to check scale later is not a qualifying opportunity.
+
 ## Define completion before discovery
 
 Record:
@@ -42,6 +57,7 @@ Record:
 - Market, language, search engine, and evidence cutoff.
 - Builder skills, cash, available build time, and recurring capacity.
 - Product preferences, exclusions, objective, and acceptable monetization.
+- Active page-capacity minimum and any explicit overrides to the default filter.
 - Any supplied seed sites, queries, audiences, or change signals.
 
 Ask only when a missing choice would materially change the research universe. Otherwise make and label the narrowest reasonable assumption.
@@ -102,6 +118,7 @@ Reject or reframe weak candidates before spending time on a full audit. A final 
 5. **Business potential:** the product naturally helps solve the searched job and has a plausible value or monetization path.
 6. **Solo feasibility:** no unresolved hard blocker in rights, data, fulfillment, acquisition, maintenance, or cost.
 7. **Surviving entry thesis:** after checking semantically similar current alternatives by product function—not only by the candidate's wording—at least one material product, segment, data, workflow, distribution, trust, service, speed, or economics advantage remains.
+8. **Selection fit:** evidence supports the active page minimum, primary acquisition path, and single-person build/maintenance capacity under the opportunity filter above.
 
 If an incumbent already offers the claimed differentiator, invalidate that differentiator, not automatically the whole market. Reframe only when another supported entry thesis remains.
 
@@ -123,6 +140,7 @@ For candidates that pass the cheap gate, validate the decisive parts of the thes
 - **SERP:** inspect ranking pages, result features, operator ownership, page quality, links or authority requirements, and whether an AI answer or official result removes the click.
 - **Current product:** use the semantic-alternative audit and open the closest relevant product surfaces before claiming parity, bounded absence, pricing, or uniqueness.
 - **Business:** test product usefulness, business potential, build scope, distribution, recurring work, data rights, economics, and stopping conditions.
+- **Page system:** verify the useful-page inventory and data availability; estimate production, accuracy checks, refresh, infrastructure/API spend, support, and acquisition labor at the target scale. A cheap first page does not prove affordable maintenance of 100,000 pages.
 - **Comparable site:** use site growth and acquisition evidence when it supports the discovery or reproducibility thesis; do not force a comparable-site requirement onto a genuinely new change-driven query.
 
 Evidence from one lane cannot silently stand in for another. A large search estimate can still be a poor product, a weak-looking SERP can still require authority or links, and a successful site can have non-reproducible timing, brand, audience, or paid acquisition.
@@ -165,6 +183,7 @@ For every final idea include:
 - What the current SERP and closest products show.
 - The surviving entry advantage and why the searcher must use the product.
 - Smallest useful MVP, monetization, recurring work, and distribution requirement.
+- Supported useful-page capacity, what makes the pages different, and costs/labor at the target scale when a page minimum applies.
 - Main risk and the first falsification test.
 
 Rank only candidates that passed the final admission gate. State plainly whether the first choice is suitable for a bounded build/test or only a smaller acquisition experiment. No Skill can guarantee rankings, traffic, or profit.

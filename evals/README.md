@@ -17,6 +17,8 @@ Each line in `cases.jsonl` contains:
 
 `routing.jsonl` is separate. It tests metadata-only selection from the eight frontmatter descriptions and includes prompts that should select no Skill. For a combined discovery-to-X request, select `x-post-writer` as the entrypoint; its permitted internal use of the scout is not a routing collision.
 
+`solo-seo-scale.md` supplies synthetic cases for the SEO discovery and solo business defaults: at least 100,000 independently useful pages, manageable solo operations, SEO-led acquisition, and a concrete current-product gap. Cases distinguish supported capacity from inflated URLs, missing evidence, and a small first release; an explicit small-project brief overrides the capacity default. Earlier small-product cases declare their alternative selection criteria so they continue testing their original evidence and decision boundaries.
+
 ## Run protocol
 
 ### X writer maintenance acceptance

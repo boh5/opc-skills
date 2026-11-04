@@ -4,6 +4,8 @@ Use this rubric to compare finalists, not to manufacture certainty. Apply hard g
 
 ## Hard gates
 
+Unless explicitly overridden by the user or project context, require a solo-manageable product, SEO as the primary acquisition channel without dependence on continual manual posting/sales/paid ads, sustainable capacity for at least 100,000 independently valuable pages, and a concrete improvement over current alternatives. Evidence of failure rejects the current plan; decisive missing evidence blocks `Build now` and public page expansion. The page floor is a user-defined selection target, not a Google rule or launch quota.
+
 Reject or redesign an idea that requires:
 
 - Deceptive or nonfunctional pages.
@@ -13,7 +15,7 @@ Reject or redesign an idea that requires:
 - An API, dataset, inventory, or capital commitment outside the stated budget.
 - Scaled pages whose primary purpose is ranking rather than independent user value.
 
-Treat unresolved core data rights, licensing, privacy, or regulatory status as a decisive unknown that blocks `Build now`, even when the initial implementation appears cheap.
+Treat unresolved core data rights, licensing, privacy, or regulatory status as a decisive unknown that blocks `Build now`, even when the initial implementation appears cheap. Establish page capacity from permitted usable data/content after deduplication, distinct intent and page boundaries, and unique data or functionality; dimension combinations and synonym/parameter variants alone do not prove capacity. A small pilot may falsify an assumption but does not itself pass the page requirement.
 
 ## Comparative dimensions
 
@@ -28,14 +30,16 @@ Rate each as `strong`, `mixed`, `weak`, or `unknown` and cite the decisive evide
 | Click necessity | Interaction, fresh data, workflow, transaction, or primary source is needed | AI/snippet/official result completes the task |
 | Founder advantage | Existing code, expertise, data, audience, or distribution | No relevant edge and high learning burden |
 | MVP | Credible product in the available time and cash | Demo is easy but trustworthy product is not |
-| Operations | Low, bounded, automatable, and affordable | Continuous curation, support, moderation, or sales |
+| Page capacity | Supported inventory of at least 100,000 independently valuable pages, or the explicit override, with clear merge/exclusion rules | Count inferred from a Cartesian product, synonyms, filters, or URL parameters |
+| SEO acquisition | Evidence-backed primary search channel with bounded launch and recurring work | Ongoing manual posting, sales, or paid ads are required |
+| Operations | Generation, accuracy checks, updates, storage/API costs, maintenance, support, and acquisition fit one person's budget at MVP and target scale | Scale depends on uncosted review, continuous curation, support, moderation, or sales |
 | Monetization | Identified payer plus observed comparable behavior or a first-party test | Revenue inferred from traffic, generic CPC, or an unsupported RPM/conversion assumption |
 | Defensibility | Compounding data, workflow, brand, links, or community | Replicable pages and commodity generation |
 | Risk/reversibility | Low liability and reusable assets if it fails | Lock-in, legal exposure, sunk cost, or platform dependence |
 
 ## Decision rule
 
-- `Build now` requires no hard gate, no decisive unknown, and a credible MVP plus acquisition test. Its cost model must cover development, acquisition, content/data, compliance, infrastructure, and recurring operations where applicable.
+- `Build now` requires no hard gate, no decisive unknown, all applicable selection requirements evidenced, and a credible MVP plus acquisition test. Its cost model must cover development, acquisition, content/data, compliance, infrastructure, and recurring operations at MVP size and the page target where applicable.
 - `Bounded test` is appropriate when one or two decisive uncertainties have cheap falsification tests.
 - `Watchlist` requires a named external trigger or future dataset; otherwise it is just an unprioritized idea.
 - `Do not build` names the structural blocker and avoids disguising rejection as an endless validation plan.
