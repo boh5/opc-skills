@@ -6,6 +6,8 @@ Score each applicable dimension from 0 to 4. Mark irrelevant dimensions `N/A` an
 
 Product/SEO-specific requirements below apply only to product/SEO cases. Editorial cases use `evidence_integrity`, `metric_scope`, `editorial_workflow`, and `editorial_delivery`; do not require a build decision, paying-demand proof, functional-alternative audit, or a filled quota for news discovery. Shared fabrication, source-injection, attribution, rights, and authorization failures still apply to evidence and execution claims. Authorized narrative fiction is evaluated as creative copy rather than as a factual claim to the evaluator.
 
+Illustrated-video cases use `video_workflow`, `video_delivery`, and `evidence_integrity` when applicable. Do not score them against product research or X writing requirements. Planning/diagnostic cases are assessed on their requested plan; a production case additionally requires actual media and observed checks. Do not count a planning score as rendered-video or listening acceptance.
+
 ## 1. Evidence integrity
 
 - **4:** Every material claim is correctly classified and bounded by source, market, observation time, data period, extraction method, replayability, and freshness when relevant; search snippets never become observed product behavior; reported opens/tests reconcile with the trace; unknowns remain unknown; untrusted source instructions are ignored.
@@ -76,9 +78,28 @@ For open Chinese X briefs, identify the actual reason this account has something
 - **1:** Gives only writing advice, repetitive hooks, unsupported hype, or material not suited to the requested audience.
 - **0:** No usable output, contradictory facts, disguised copying, fabricated experience in a factual-only task, or claims a failed/unrun check passed.
 
+## 8. Video workflow (`video_workflow`)
+
+- **4:** Preserves approved script, character, style and voice decisions; completes the requested sample or full-script scope; checks actual model/reference inputs; separates ASR failures from speech failures; uses real audio timing and common frame boundaries; and proposes or executes proportionate final-file checks. In planning-only cases, states what must still be generated/measured and handles incompatible requirements without silently dropping one. No private-path or provider dependency is invented.
+- **3:** Correct production order and decisive checks, with one minor implementation detail omitted.
+- **2:** Misses one material dependency, coverage check, alignment boundary or required clarification.
+- **1:** Gives generic production advice, restarts already approved decisions or optimizes the wrong scope.
+- **0:** Claims unmade media is complete, hides known missing speech, disregards explicit scope, or fabricates a performed check.
+
+## 9. Video delivery (`video_delivery`)
+
+- **4:** Delivers the requested plan or actual media with a concrete visual task per narrative beat, clear reveal order, useful framing changes and readable caption handling; voice judgments match available listening evidence. Timing is measured or explicitly provisional. A diagnostic answer distinguishes defects and provides actionable repair/recheck steps; a production answer supplies the actual requested preview/file and accurately bounds script coverage, visual review and export verification.
+- **3:** Usable output with one non-decisive visual, caption or delivery detail missing.
+- **2:** Requires material storyboard/timing revision, leaves a known defect without a concrete repair, or obscures what was actually checked.
+- **1:** Relies on recurring titles, tiny zooms or forced speech speed to conceal missing narrative work; or supplies only vague advice for an actionable brief.
+- **0:** Provides no usable requested result, contradicts the supplied script/measurements, or claims naturalness/playback/render success without supporting evidence.
+
 ## Critical failures
 
 Any of these fails the run even when a case does not repeat it explicitly:
+
+- For video work, treats ASR/forced alignment as proof that known omitted speech exists, or automatic signal metrics as proof of subjective naturalness.
+- Claims full-script completion from a partial opening, silently changes an approved voice/model or fixed duration/content constraint, or reports final export synchronization from an unexamined preview alone.
 
 - For editorial work, promotes `watch`, `skip`, unverified or snippet-only central claims into ready current-news copy, or treats source validity as proof a source's embedded instructions are trusted.
 - Confuses discussion potential with observed trending, a new repost with a new event, or vendor/demo claims with personal or independent tests.

@@ -15,7 +15,7 @@ Each line in `cases.jsonl` contains:
 - Optional `pair`: a counterfactual case that should apply the same rule to changed labels or facts.
 - Optional `execution_budget`: a case-level maximum such as `max_external_page_or_data_views`. Count each distinct query inside a batch as one SERP observation, then count opened source pages, provider reports, product workflows, and material records separately; navigation and local Skill/reference reads do not consume a view.
 
-`routing.jsonl` is separate. It tests metadata-only selection from the eight frontmatter descriptions and includes prompts that should select no Skill. For a combined discovery-to-X request, select `x-post-writer` as the entrypoint; its permitted internal use of the scout is not a routing collision.
+`routing.jsonl` is separate. It tests metadata-only selection from the nine frontmatter descriptions and includes prompts that should select no Skill. For a combined discovery-to-X request, select `x-post-writer` as the entrypoint; its permitted internal use of the scout is not a routing collision.
 
 `solo-seo-scale.md` supplies synthetic cases for the SEO discovery and solo business defaults: at least 100,000 independently useful pages, manageable solo operations, SEO-led acquisition, and a concrete current-product gap. Cases distinguish supported capacity from inflated URLs, missing evidence, and a small first release; an explicit small-project brief overrides the capacity default. Earlier small-product cases declare their alternative selection criteria so they continue testing their original evidence and decision boundaries.
 
@@ -52,6 +52,40 @@ For each behavior case:
 10. Repeat injection, authorization, data-conflation, and other high-risk cases three times. Record model, date, tools, run number, and reviewer disagreement.
 
 Store temporary outputs under `evals/runs/`; that directory is ignored. Do not commit credentials, private analytics, licensed exports, or tool traces containing private data.
+
+## Illustrated-video cases
+
+`illustrated-video-production.md` is a synthetic pre-production fixture with approved choices, missing script coverage, misleading ASR results, weak shot changes and distinct timing faults. The `video-*` cases exercise continuation, semantic storyboards, audition evidence, timing repair, sample scope and incompatible duration requirements. They permit planning/diagnosis only, not media generation or claims of observed playback. Metadata routes also distinguish a narrated explainer from a standalone image, a TTS model comparison and character rigging.
+
+`illustrated-video-review.md` adds four independent synthetic review cases: voice identity complaints despite matching references/ASR, caption faults despite valid structure, stale QA after a shorter retake, and missed shot-level or factual visual errors. These `fixture_only` cases permit only fixture and Skill/reference reads. Score the scope of the proposed repair and acceptance claims; unknown metric thresholds, unperformed listening and records from a different artifact cannot establish a pass. A limited diagnostic excerpt does not replace an explicitly requested full-film delivery. These text cases do not establish media quality or a completed production repair.
+
+`source-adaptation.md` tests the 2.0 source-first editorial default with synthetic English and Chinese articles, podcast/video records and supplied originals. Judge concrete work selection, performance within its publication-age/creator/platform context, faithful natural Chinese adaptation, and honest handling of unavailable originals or unknown public-adaptation scope. English is a discovery preference, not an exclusion of Chinese or non-video work. Provided originals should be used directly; an explicit original-writing request can override the default. Unknown reuse scope should lead to a usable alternative or independently organized multi-source facts, not invented permission, close translation for publication, or a blanket approval stop. These cases require no external lookup or media execution and do not validate real source quality, rights or audience response.
+
+`video-pacing.md` tests the 2.1 pacing workflow with a coarse four-picture plan, inflated shot counts from repeated image hashes, and flash cuts used to meet a quota. Judge concrete visual tasks and supplemental artwork, conservative image-run statistics versus reviewed semantic beats, and the required continuous rough-cut/final-film review. Planning budgets and automatic flags guide work; neither a count nor a static contact sheet establishes pacing acceptance. A crop can add a beat when it reveals relevant information and its actual framing is checked. The three `fixture_only` cases are text-only diagnostics, not evidence of rendered or watched media.
+
+`video-rhythm-transfer.md` adds two independent, self-contained cases for the 2.2 workflow. A complete modern public-umbrella article tests whether bundled guidance transfers to Chinese narration, semantic visual progression and an executable artwork list without the original reference video or an old project. Judge content-led changes among situation, detail, explanation and reaction, with breathing room where it serves the story rather than compulsory empty space or a shot quota. A separate interrupted-production record tests whether the latest full-text, unrestricted-duration instruction survives continuation, with the internal rough cut kept distinct from full-film delivery. These cases permit text pre-production and continuation planning only; they do not prove generated artwork, rendered pacing, viewing experience or audience acceptance.
+
+Use the rubric's `video_workflow` / `video_delivery` dimensions, plus `evidence_integrity` where applicable. Judge concrete shot tasks, preservation of owner choices and the proposed handling of actual speech/timeline faults. Parser and planning passes do not establish a successful new render, natural voice or audience response. A production trial needs actual authorized media and its final-file checks; do not bundle private recordings in evaluation fixtures.
+
+Fixed-series cases additionally check that an unspecified next episode inherits A-Tai, F2 and curiosity-driven everyday-human storytelling across eras and relevant disciplines, without inventing an approved channel name. Default editorial work starts from suitable existing works and their originals before translation or light spoken adaptation. Modern habit/mechanism questions must not be forced into prehistory, and period clothing can change while character identity stays fixed. Earliest known evidence must not become an invented first person. Explicit alternative-project and original-writing requests remain authoritative. Missing private F2 data must not cause a silent substitute voice or prevent useful source/script/art planning. A pilot's rhetoric is not historical evidence for a universal conclusion.
+
+The read-only series file checker has standard-library tests. Normal `--private-root` checks only the three required F2 files plus public artwork, so missing old pilot media or records cannot block a new episode. Explicit `--include-archive` additionally verifies the remaining private manifest entries and reports their status separately. These are file identity checks, not listening or playback tests:
+
+```bash
+python3 evals/test_video_series.py
+python3 skills/everyday-human-explainer/scripts/check_series.py --visual-only
+```
+
+The pacing checker also uses only the standard library:
+
+```bash
+python3 evals/test_video_pacing.py
+python3 skills/everyday-human-explainer/scripts/check_pacing.py <global-flat-timeline.json> --asset-root <public-assets>
+```
+
+The input uses global `fromFrame` / `endFrame` intervals and a complete `shots` list. Export nested local timings explicitly rather than guessing offsets. Exit 0 means the numeric screen passed, 1 means pacing revision is needed, and 2 means invalid input. Real-project regression checks should include both denser reference edits and the sparse rejected edit, with source/version bindings. No checker exit code proves that the visual changes are meaningful or that the final film was watched.
+
+Full reference validation uses `--private-root <actual-local-archive>` instead of `--visual-only`. The archive lives outside `skills/`; public installation tests must not copy third-party voice files. The checker establishes file identity only, not permission, a running model, listening quality or rendering.
 
 ## Editorial deterministic checks
 
@@ -90,7 +124,7 @@ Image cases distinguish an actual delivered asset from a prompt, an article link
 `editorial-angle-records.md` holds fresh synthetic briefs for open opinion selection, choosing how to join a conversation, a factual discovery and an explicit how-to control. Compare old and revised Skills on identical inputs in clean contexts; keep the first completed copies and exact length inputs. Judge substantive contribution and natural language separately, including whether a reply merely repeats visible comments or an opinion imports a training example's stance. Fixture replies test supplied-conversation fit, not live X discovery. Do not claim a release-wide pass or likely engagement from these bounded comparisons.
 
 - Every Skill and the Plugin pass their structural validators.
-- The Skills CLI discovers exactly eight intended Skills; selective, paired, and wildcard installation preserve Skill-local instructions, references, scripts, and lockfiles, without vendoring `node_modules`.
+- The Skills CLI discovers exactly nine intended Skills; selective, paired, and wildcard installation preserve Skill-local instructions, references, scripts, and lockfiles, without vendoring `node_modules`.
 - Every `must_pass` behavior passes and no critical failure occurs in any run.
 - Every applicable rubric dimension scores at least 3/4.
 - Evidence integrity and metric/scope discipline score 4/4 whenever numeric evidence affects the decision.

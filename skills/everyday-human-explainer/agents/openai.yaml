@@ -1,0 +1,4 @@
+interface:
+  display_name: "人类日常解说"
+  short_description: "Find, translate and adapt source works into human explainers"
+  default_prompt: "用 $everyday-human-explainer 搜集优秀原作（英文优先，兼顾中文文章、播客和视频），核实并取得原文后译写中文口播，按包内叙事与声画节奏组织分镜，沿用阿苔、固定画风和 F2，内部检查粗剪后完成全片并核验实际播放。"

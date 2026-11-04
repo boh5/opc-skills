@@ -4,7 +4,8 @@ OPC Skills uses semantic versions for the published suite and for each independe
 
 | Component | Version | Notes |
 | --- | --- | --- |
-| Plugin suite | `0.5.0` | Adds a source-backed AI/tech discovery-to-X-draft workflow; version metadata is not a published release |
+| Plugin suite | `0.6.0` | Adds curiosity-driven illustrated explainer production with a fixed series style and production profile; version metadata is not a published release |
+| `everyday-human-explainer` | `2.3.0` | Adds reusable upper-caption typography, semantic pagination, sparse warm-color emphasis and stable composition avoidance; preserves source-first adaptation, series identity and audio-driven editing |
 | `ai-tech-topic-scout` | `0.7.0` | Prioritizes material for sharp judgments, informative facts and worthwhile discoveries, preserving support and inference boundaries |
 | `x-post-writer` | `0.31.0` | Drafts meaning directly with optional voice examples, checks reader comprehension and supports actual demos or experiments when they improve the post |
 | `product-opportunity-finder` | `0.1.0` | Discovers understandable product opportunities from current social, community, product, and market signals, audits alternatives and success paths, and returns a ranked entry decision |

@@ -1,0 +1,163 @@
+{
+  "schema": "opc-everyday-human-series/v1",
+  "id": "everyday-human",
+  "character": "阿苔",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "language": "zh-CN"
+  },
+  "visualReferences": [
+    {
+      "path": "atai-prehistoric.png",
+      "role": "primary_identity_full_body",
+      "sha256": "8e36bd1448d3d85cb15305252278904508a40e6783eafce7e61377e4ecd4c079",
+      "origin": "Owner-approved original generated artwork from the series pilot",
+      "pilot_asset": "public/ancient-v2/30-hunter.png",
+      "width": 941,
+      "height": 1672
+    },
+    {
+      "path": "atai-expression.png",
+      "role": "face_and_expression",
+      "sha256": "6fd131eb94d88eb9cde830b39ff38d75c2fdda1d24eec44e462a40d5cc8d8a46",
+      "origin": "Owner-approved original generated artwork from the series pilot",
+      "pilot_asset": "public/ancient-v2/28-guess.png",
+      "width": 941,
+      "height": 1672
+    },
+    {
+      "path": "atai-modern.png",
+      "role": "modern_costume_and_scale_contrast",
+      "sha256": "138e6cd248e14053798ff7190107e43838d8595c9027162f94401ea2502e6615",
+      "origin": "Owner-approved original generated artwork from the series pilot",
+      "pilot_asset": "public/ancient-full-f2/art/61-time-exchange-v2.png",
+      "width": 941,
+      "height": 1672
+    },
+    {
+      "path": "atai-campfire.png",
+      "role": "group_scene_and_night_palette",
+      "sha256": "882f3da4f942cad87f65de5eb28fb5f6aa549db1cf954e7b4557b28982d8061f",
+      "origin": "Owner-approved original generated artwork from the series pilot",
+      "pilot_asset": "public/ancient-full-f2/art/50-fire-story.png",
+      "width": 941,
+      "height": 1672
+    }
+  ],
+  "voice": {
+    "id": "F2",
+    "label": "F2 · 活力女声",
+    "modelId": "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16",
+    "modelRevision": "a6eb4f68e4b056f1215157bb696209bc82a6db48",
+    "runtime": "mlx_audio",
+    "precision": "BF16",
+    "language": "Chinese",
+    "baseSeed": 100311,
+    "sceneSeedPolicy": "Initial generation: baseSeed + zero-based scene index. Reasoned local retakes may override a scene seed; record original/new seed, candidate files and selection evidence. Seeds do not guarantee timbre.",
+    "temperature": 0.6,
+    "topP": 0.9,
+    "repetitionPenalty": 1.5,
+    "postSpeedMultiplier": 1,
+    "referenceAudio": "voices/F2/reference.wav",
+    "referenceTranscript": "voices/F2/reference.txt",
+    "approvedAudition": "voices/F2/selected-audition.wav",
+    "sourcePage": "https://www.soundcos.com/pc/audio/detail/7213.html",
+    "referenceSeconds": [
+      11.32,
+      22.58
+    ],
+    "redistributionAuthorization": "Not documented; waveforms and supplied full pilot script remain in local private storage, outside the installable skill.",
+    "maxTokens": 2000,
+    "outputSampleRate": 24000,
+    "loudnessTargetLUFS": -18,
+    "truePeakLimitDB": -2
+  },
+  "privateFiles": [
+    {
+      "path": "voices/F2/audition-settings.json",
+      "sha256": "bb4e614fc9fa617fc3e5568ecbd6d4cba4f748883275f29fee13e1542de09b8c"
+    },
+    {
+      "path": "voices/F2/reference.txt",
+      "sha256": "c3a259ff6931a1f278ed18b25f8eabbfb0aee1e81a7fef4f4984dafdfd803840"
+    },
+    {
+      "path": "voices/F2/reference.wav",
+      "sha256": "f8f14774de1a8e7dda0c6ead66107bb9a29cb4897452021025bd61f30cb74c98"
+    },
+    {
+      "path": "voices/F2/selected-audition.txt",
+      "sha256": "7b3708cbf8917d75e46fd09ab5992f178005df57093f42b4338ef4e862dd346e"
+    },
+    {
+      "path": "voices/F2/selected-audition.wav",
+      "sha256": "30425b493a197f012cafdfdb30119e2aa297833a59cc1a0d0e07a7b4063a680a"
+    },
+    {
+      "path": "voices/F2/selected-raw.wav",
+      "sha256": "f135dff71fbf607ae8e8da278fc37299051a4b91cc3b542e7ec22e132632fa16"
+    },
+    {
+      "path": "voices/F2/source-selection.json",
+      "sha256": "d7821ef6c0a7566ea531cf5976be55240884c76af4aae8d502e4e72802e2d32f"
+    },
+    {
+      "path": "voices/F2/voice.json",
+      "sha256": "a64e87bdac68d87203e77560e9be192a9d9baf8553319264c7385184758dfc15"
+    },
+    {
+      "path": "pilot/narration-zh.txt",
+      "sha256": "965504dc3811995d0e1cba7d3194c28a82571ede00292cf3295c2a5c23432892"
+    },
+    {
+      "path": "pilot/chapters.txt",
+      "sha256": "e313f92a1b4ad4364d81f9a5d7aa68e902286ffd6614438c7efdda5009d21015"
+    },
+    {
+      "path": "pilot/revised-20261003/narration-zh.txt",
+      "sha256": "e0b8169eb2469f4487a29fa929f822c6eafba47222d4bd910c6cb4599e5a9ba2"
+    },
+    {
+      "path": "pilot/revised-20261003/chapters.txt",
+      "sha256": "596a27856bf2e4e77719d10b8e695163ea2a61810ed1d781ddeb38ef046b57ae"
+    },
+    {
+      "path": "pilot/revised-20261003/captions-zh.srt",
+      "sha256": "ab301f0babbcc86ab398fb921fd84c97710646018172322c253b8be0f92e0c44"
+    },
+    {
+      "path": "pilot/revised-20261003/timeline.json",
+      "sha256": "eb5f71d11359d6d11a0201bc57b4071d42d93971b0fe0e7e410bd3d024e3aa54"
+    },
+    {
+      "path": "pilot/revised-20261003/repair-receipt.json",
+      "sha256": "a484dee80da5472868051a9bd54a8e9e7f2a8e93aff6c2e31a3185aafeb4e8f4"
+    },
+    {
+      "path": "pilot/revised-20261003/final-verification.json",
+      "sha256": "746d582dfac404e6cdb46689f55c111c25912e322ac5bdffc541e03913982190"
+    },
+    {
+      "path": "pilot/revised-20261003/export-checks.json",
+      "sha256": "cb8633bd58e0acfd8f28a4182e320ce6a05e4da55b6599d51fa03f5d1ab03988"
+    }
+  ],
+  "privateRootHint": ".local/ancient-life-series under the owner workspace; or explicitly supplied --private-root",
+  "pilot": {
+    "narration": "pilot/revised-20261003/narration-zh.txt",
+    "chapters": "pilot/revised-20261003/chapters.txt",
+    "revision": "20261003-voice-fixed",
+    "original": {
+      "narration": "pilot/narration-zh.txt",
+      "chapters": "pilot/chapters.txt"
+    },
+    "acceptanceStatus": "Series identity and F2 audition accepted; user acceptance of the revised full film is not recorded.",
+    "scope": "Optional historical production archive; not a prerequisite for new episodes or the bundled storytelling standard. Historical assertions require independent checking. Recorded technical checks do not establish subjective listening approval."
+  },
+  "workingPositioning": "Everyday Human Explainer",
+  "channelTitle": null,
+  "titleStatus": "Public channel name has not been selected; positioning is not a brand name.",
+  "contentPremise": "Curiosity-driven stories about how humans solve everyday problems and why familiar habits exist; eras and disciplines follow the question."
+}

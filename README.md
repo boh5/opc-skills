@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with source-backed AI/technology topic discovery and X writing. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with source-backed AI/technology topic discovery, X writing, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -16,8 +16,9 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `solo-business-evaluator` | Tests whether an opportunity is realistic, defensible, and monetizable for a solo builder. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
+| `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The eight directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
+The nine directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -49,7 +50,13 @@ Install the two-stage AI/technology-to-X workflow:
 npx skills add . --skill ai-tech-topic-scout x-post-writer --agent codex --global --yes
 ```
 
-Install all eight Skills:
+Install the standalone illustrated-video Skill:
+
+```bash
+npx skills add . --skill everyday-human-explainer --agent codex --global --yes
+```
+
+Install all nine Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -64,6 +71,8 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
 
 The `.codex-plugin/plugin.json` manifest also makes the whole suite packageable as one skill-only Codex Plugin. Plugin packaging and Skills CLI installation are complementary distribution paths. A public Plugins Directory submission additionally needs a verified developer or business identity, policy attestations, review cases, and successful skill scans. Website, support, privacy, and terms URLs are optional for a skills-only submission; if supplied, they must be real public HTTPS URLs that match the publisher. See the [release checklist](docs/release-checklist.md).
+
+The suite's `0.6.0` version records the addition of illustrated explainer production. Skill version `2.3.0` retains source-first adaptation and transferable storytelling rhythm, and adds reusable upper-caption typography, semantic pagination, sparse warm-color emphasis and stable composition avoidance. This metadata does not establish that a GitHub release or public Plugin release has been published.
 
 Installing `product-opportunity-finder` gives a standalone non-SEO workflow. Installing only `seo-idea-finder` does not install or automatically invoke the four SEO specialists; that entry Skill performs a baseline version of their checks. Install the complete suite when you want both entry workflows and explicit, deeper SEO audits.
 
@@ -90,6 +99,22 @@ Use $serp-competition-auditor to audit the US mobile SERP for "free invoice gene
 ```
 
 No Skill guarantees rankings, traffic, revenue, or followers. Volatile claims must carry a source, relevant scope, and observation date.
+
+## Illustrated explainer videos
+
+`everyday-human-explainer` defaults to a **Curiosity-driven Animated Explainer** series, with **Everyday Human Explainer** as its working positioning, not an approved channel name. Its central question is how humans solve everyday problems: how people handled things we now take for granted, and why today's habits formed. A concrete question may lead through prehistoric, ancient, recent, or modern life, using history, the human body, technology, social habits, and relevant psychological mechanisms as needed. Each episode connects that question to a human solution, mechanism, or origin rather than collecting unrelated trivia.
+
+The default starts by finding strong existing articles, podcasts or videos, prioritizing English-language sources while keeping Chinese works eligible. It identifies specific works, checks observable performance separately from content quality, and retrieves the original text or transcript before drafting. English material is translated and checked, then moderately adapted for Chinese narration; Chinese material goes directly to narration adaptation. The agent finds sources when none are supplied, instead of asking the user to provide one for every episode or inventing a script from scratch. A supplied Chinese work does not require a replacement English source. Attribution, factual limits and permitted use stay attached to the source; an accessible work is not automatically available for full republication.
+
+Six question families guide topic selection: before X existed; what people did when Y happened; how people achieved something; the earliest supporting evidence without inventing a first person; a day-in-the-life scenario; and why something still works that way today. The writing style uses conversational Chinese, suspense, light humor and second-person immersion when suitable, preserving the source's perspective, position, useful narrative structure and strength of evidence. Production keeps the approved Atai (阿苔) character, bold ink outlines and flat colors, F2 female voice with Qwen Base BF16, and a 1080 × 1920, 30 fps frame. Change these style and production choices only when the user explicitly requests it; individual topics can cross periods and disciplines without reopening the series identity.
+
+The bundled [storytelling and rhythm standard](skills/everyday-human-explainer/references/storytelling-rhythm.md) transfers across topics: enter through a concrete situation, advance the question through actions and explanations, and shift visual focus with narration. Scenes, object close-ups, character reactions and simple diagrams each serve a purpose; both detailed environments and plain backgrounds are available. Actual speech and readability determine cuts, with pauses for complex relationships and payoffs. Shot counts, small zooms and changing labels cannot establish this viewing experience. Internal rough-cut checks continue into the requested full episode; numeric and still-frame checks remain separate from continuous playback review. No source video or transcript is bundled or required for applying this standard.
+
+```text
+Use $everyday-human-explainer to find a strong article, podcast or video for the next episode about everyday human life. Prioritize English sources, but consider Chinese works too; check the specific work and retrieve its original text. Translate and check English material, then adapt it for Chinese narration. Keep the Atai character, artwork, F2 voice and vertical format, build cuts and captions from the audio, and deliver a Remotion preview and MP4 export.
+```
+
+The Skill is independently installable and bundles its workflow, series settings, and approved original character references. Planning, writing, and artwork can run without private material. Reproducing F2 requires the separately held local voice assets through an explicit `private-root` configuration; the private pack is excluded from `skills/` and public distribution. Report missing F2 assets and continue only the unaffected work—never silently replace the fixed voice. Use the host's available production tools and report missing capabilities. Creating a video does not authorize account publication.
 
 ## AI/technology topics to X drafts
 
@@ -165,7 +190,8 @@ opc-skills/
 │   ├── serp-competition-auditor/
 │   ├── solo-business-evaluator/
 │   ├── ai-tech-topic-scout/
-│   └── x-post-writer/
+│   ├── x-post-writer/
+│   └── everyday-human-explainer/
 ├── evals/
 │   ├── cases.jsonl
 │   ├── fixtures/

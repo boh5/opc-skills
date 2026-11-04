@@ -1,7 +1,7 @@
 {
   "name": "opc-skills",
-  "version": "0.5.0",
-  "description": "Evidence-first product and SEO research, AI/tech topic discovery, and X drafting for solo operators.",
+  "version": "0.6.0",
+  "description": "Evidence-first product and SEO research, AI/tech topics, X drafting, and source discovery, translation and adaptation for animated explainers about everyday human problems.",
   "repository": "https://github.com/boh5/opc-skills",
   "homepage": "https://github.com/boh5/opc-skills#readme",
   "author": {
@@ -18,13 +18,14 @@
     "opportunity-research",
     "ai-news",
     "editorial-research",
-    "x-writing"
+    "x-writing",
+    "illustrated-video"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "OPC Skills",
-    "shortDescription": "Research and sourced X drafts",
-    "longDescription": "Discover product and SEO opportunities, or find source-backed AI/technology topics and turn them into reviewable X posts. Editorial work does not require building a product or operating an account.",
+    "shortDescription": "Research, writing, and video",
+    "longDescription": "Discover product and SEO opportunities, find source-backed AI/technology topics, draft X posts, or produce Chinese animated explainers about how humans solve everyday problems across periods and disciplines. The video series keeps its writing style, character, artwork, and voice. Reproducing the fixed voice requires separately configured local assets. Content creation does not include account publication.",
     "developerName": "OPC Skills contributors",
     "category": "Education & Research",
     "capabilities": [
@@ -33,7 +34,8 @@
       "SEO analysis",
       "Opportunity prioritization",
       "AI and technology topic discovery",
-      "Source-backed X drafting"
+      "Source-backed X drafting",
+      "Curiosity-driven everyday human explainer series"
     ],
     "defaultPrompt": [
       "Find differentiated product opportunities in a broad market or technology direction.",

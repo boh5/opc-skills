@@ -5,6 +5,7 @@ OPC Skills accepts focused changes that improve a repeatable one-person-company 
 ## Design rules
 
 - Keep every `skills/<name>/` directory independently useful. Do not require another Skill, a private path, a paid provider, or a shared root reference to perform the baseline task.
+- The user-authorized fixed series in `everyday-human-explainer` may use an explicitly configured, non-distributed private asset pack to reproduce its approved F2 voice. Planning, writing, and artwork must remain useful without that pack; missing voice material must be reported, never replaced silently. Keep private assets outside `skills/` so Skill installation cannot copy them, and do not treat local use authorization as redistribution permission.
 - An explicit multi-stage workflow may consume another Skill's evidence contract: `x-post-writer` edits supplied evidence independently and uses `ai-tech-topic-scout` for missing current material. Document paired installation and missing-dependency behavior; never assume the host auto-installs or invokes a sibling.
 - Put task instructions in `SKILL.md`. Add a Skill-local `references/` file only when detailed material should be loaded conditionally.
 - Add `scripts/` only for deterministic, repeated logic that is safer or clearer as code. Do not add empty directories or wrappers around external validators.
