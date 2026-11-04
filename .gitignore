@@ -3,9 +3,15 @@
 # Local Skills CLI installations
 .agents/
 
-research/last30days/
+# Local research, media exports and disposable work files
+/research/
+/output/
+/tmp/
 evals/runs/
 
 # Local validation dependencies and bytecode
 node_modules/
 __pycache__/
+
+# Local series voices and supplied reference scripts; never distributed by Skills CLI
+.local/
