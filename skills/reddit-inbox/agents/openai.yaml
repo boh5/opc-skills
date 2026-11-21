@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reddit Inbox"
+  short_description: "Check Reddit replies and Chat with Computer Use"
+  default_prompt: "Use $reddit-inbox to check replies to my Reddit posts and new Chat messages in my signed-in browser. Use this project's local workspace to track progress and draft replies for anything that needs an answer."

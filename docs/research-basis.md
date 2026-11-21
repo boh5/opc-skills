@@ -11,7 +11,13 @@ This document records why the Skills contain particular guardrails. It is not a 
 - [Vercel Labs Skills CLI](https://github.com/vercel-labs/skills) discovers the flat `skills/<name>/SKILL.md` layout and supports listing or selectively installing several Skills from one repository.
 - Popular public collections—including [Anthropic Skills](https://github.com/anthropics/skills), [OpenAI Plugins](https://github.com/openai/plugins), and [Superpowers](https://github.com/obra/superpowers)—use independent Skill directories and reserve supporting files for material that belongs to one Skill.
 
-The v0.7 layout has ten sibling Skills inside one skill-only Plugin, with no fake wrapper Skill or root npm application. The optional X text validator has Skill-local locked npm dependencies. Version metadata does not establish a published release.
+The sibling Skills are packaged in one skill-only Plugin. The optional X text validator has Skill-local locked npm dependencies. Version metadata does not establish a published release.
+
+## Reddit Computer Use and local learning
+
+Reviewed 2026-11-17. [ReUseIt](https://arxiv.org/html/2510.14308v2#S5.SS2) motivates recording observable success conditions and verified fallbacks for browser steps. [Claude Code project memory](https://code.claude.com/docs/en/memory#storage-location) and [Self-Improving Agent](https://github.com/pskoett/self-improving-agent/blob/master/self-improving-agent/SKILL.md) informed the separation of installable procedures, workspace-specific learnings and reviewed rules. [Zendesk's incremental exports](https://developer.zendesk.com/documentation/api-basics/working-with-data/using-the-incremental-export-api/) motivate per-source last-success markers and deduplication. Reddit's [Chat help](https://support.reddithelp.com/hc/en-us/articles/37286437796500-How-do-I-manage-my-chat-conversations) documents a stable link for an individual message.
+
+The ledger records local progress and an unresolved send before the browser click. Verified visible Reddit state determines the outcome. The browser UI cannot be assumed to provide an idempotency key, complete notification coverage, or unattended access in every environment. Benchmark results are evidence for the design, not measurements on a live Reddit account.
 
 ## Backlink discovery, submission and verification
 

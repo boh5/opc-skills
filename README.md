@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -17,9 +17,10 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
 | `backlink-builder` | Finds relevant backlink opportunities, completes authorized submissions, and checks public links separately from review receipts and search outcomes. |
+| `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The ten directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
+The eleven directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -63,7 +64,13 @@ Install the standalone backlink workflow:
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
-Install all ten Skills:
+Install the Reddit inbox Skill for this local clone:
+
+```bash
+npx skills add . --skill reddit-inbox --agent codex --yes
+```
+
+Install all eleven Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -74,6 +81,7 @@ Install directly from the public GitHub repository:
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
+npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
 
@@ -116,6 +124,18 @@ Use $backlink-builder to find relevant free placements for my website. Start wit
 ```
 
 For a plan-only task, supply the post or website and request recommendations without submission. The Skill works without a paid backlink provider or X login. A receipt is evidence of an application; a public link needs a separate page check. Link attributes, referring domains, indexing, referral traffic and conversions are recorded separately. Missing metrics remain unknown. Specific tool/account restrictions still apply; routine actions already authorized by the user do not need repeated confirmation.
+
+## Reddit inbox
+
+`reddit-inbox` uses Computer Use in a browser signed in to the Reddit account you authorize. It checks Notifications, Chat, and Requests within the scope you give it, classifies new items, and drafts replies. When sending is authorized for the run, it verifies the outgoing reply in the original thread. The local state helper runs on Python 3.
+
+After installing, invoke `$reddit-inbox`. In Codex opened on this clone, you can also ask it to follow [the Skill file](skills/reddit-inbox/SKILL.md) directly. For a first run, give it the account and a writable local workspace, start with review and drafts, and verify coverage on the live pages. If you later set up a desktop schedule, use the same workspace and profile for manual and scheduled runs.
+
+```text
+Use $reddit-inbox to review new Reddit notifications, chats, and requests for u/example. Use /absolute/path/to/private-workspace for local state. Draft replies for review.
+```
+
+The installed package carries reusable instructions and templates. Each installation keeps `state.sqlite`, `learn.MD`, and `cases.md` under its chosen workspace in `.reddit-inbox/<profile>/`. The default profile is `default`. Keep that directory private. This repository already ignores `.reddit-inbox/` in Git.
 
 ## Illustrated explainer videos
 

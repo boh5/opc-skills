@@ -3,6 +3,9 @@
 # Local Skills CLI installations
 .agents/
 
+# Private Reddit inbox state
+.reddit-inbox/
+
 # Local research, media exports and disposable work files
 /research/
 /output/

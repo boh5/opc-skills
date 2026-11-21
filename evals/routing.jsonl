@@ -53,3 +53,5 @@
 {"id": "route-backlink-receipt-follow-up", "prompt": "检查这批目录申请的回执和公开页面，分开告诉我哪些还在审核、哪些外链真的能公开打开。", "expected_skill": "backlink-builder", "must_not_select": ["site-opportunity-scout", "x-post-writer"]}
 {"id": "route-backlink-topic-x-draft", "prompt": "把我给的这段做外链的经历改成一条中文X草稿，不要研究新平台，也不要提交网站。", "expected_skill": "x-post-writer", "must_not_select": ["backlink-builder", "seo-idea-finder"]}
 {"id": "route-backlink-concept-only", "prompt": "只解释HTML里的超链接是什么，不做SEO、外链获取或网站推广。", "expected_skill": null, "must_not_select": ["backlink-builder"]}
+{"id":"route-reddit-inbox-check","prompt":"用我已经登录的 Chrome 查 Reddit 帖子的回复和 Chat，每次接着上次检查的位置，先拟稿给我。","expected_skill":"reddit-inbox","must_not_select":["backlink-builder","x-post-writer"]}
+{"id":"route-reddit-research-not-inbox","prompt":"在 Reddit 等公开社区找一人公司可以解决的真实客户痛点和产品机会，给出来源。","expected_skill":"product-opportunity-finder","must_not_select":["reddit-inbox"]}

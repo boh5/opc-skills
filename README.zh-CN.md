@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 十个平级 Skill
+## 十一个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -15,6 +15,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会，完成已授权的提交，分别核验回执、公开链接与后续搜索效果。 |
+| `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
 | `everyday-human-explainer` | 先搜集优秀的现成文章、播客和视频，英文优先，经翻译校订与口播改编，制作人类日常问题解说；沿用阿苔、粗墨线平涂画风与 F2 声音，以真实音频驱动 Remotion 切镜和字幕。 |
 
 每个 `skills/<name>/` 都能分别安装。Skill 内的 `references/` 只是按需读取的参考材料，不是新的 Skill。X 写作依赖已核验的信息：给定资料时可单独编辑；从找消息到出稿则由两个编辑类 Skill 串联完成。
@@ -61,7 +62,13 @@ npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
-安装全部十个 Skill：
+在当前克隆的仓库里安装 Reddit 消息 Skill：
+
+```bash
+npx skills add . --skill reddit-inbox --agent codex --yes
+```
+
+安装全部十一个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -72,6 +79,7 @@ npx skills add . --skill '*' --agent codex --global --yes
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
+npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
 
@@ -92,6 +100,18 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
 
 只需要方案时，提供帖子或网站并说明不提交。Skill 不要求付费外链数据库或 X 登录。回执只能证明申请已送出，公开外链要另开页面核验；链接属性、新增引用域名、搜索收录、来源流量和转化分别记录，未知指标保持未知。遵守宿主实际的账号与工具限制，已经授权的常规动作不逐站重复确认。
+
+## Reddit 消息处理
+
+`reddit-inbox` 通过 Computer Use 操作已登录的 Reddit 网页，按你给定的范围查看通知、聊天和请求，为新增消息分类并拟回复。需要代发时，按本次授权操作，并在目标评论或会话里核验结果。本地状态脚本需要 Python 3。
+
+安装后用 `$reddit-inbox` 调用。在 Codex 中打开本仓库，也可以直接让它按 [Skill 文件](skills/reddit-inbox/SKILL.md)执行。首次运行可以先查看消息、拟回复并核对覆盖范围。如果验证后设置桌面定时任务，让手动运行和定时任务共用同一个本地工作区和配置名。
+
+```text
+用 $reddit-inbox 查看 u/example 的 Reddit 通知、聊天和请求。把处理记录保存在 /absolute/path/to/private-workspace，先给我回复草稿。
+```
+
+Skill 包里是可复用指令和模板。每位使用者的 `state.sqlite`、`learn.MD` 和 `cases.md` 放在所选工作区的 `.reddit-inbox/<profile>/`，配置名默认为 `default`。请把该目录作为私有数据保存。本仓库已在 Git 中忽略 `.reddit-inbox/`。
 
 ## 简笔插画解说视频
 

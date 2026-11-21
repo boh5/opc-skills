@@ -15,7 +15,7 @@ Each line in `cases.jsonl` contains:
 - Optional `pair`: a counterfactual case that should apply the same rule to changed labels or facts.
 - Optional `execution_budget`: a case-level maximum such as `max_external_page_or_data_views`. Count each distinct query inside a batch as one SERP observation, then count opened source pages, provider reports, product workflows, and material records separately; navigation and local Skill/reference reads do not consume a view.
 
-`routing.jsonl` is separate. It tests metadata-only selection from the ten frontmatter descriptions and includes prompts that should select no Skill. For a combined discovery-to-X request, select `x-post-writer` as the entrypoint; its permitted internal use of the scout is not a routing collision.
+`routing.jsonl` is separate. It tests metadata-only selection from the frontmatter descriptions and includes prompts that should select no Skill. For a combined discovery-to-X request, select `x-post-writer` as the entrypoint; its permitted internal use of the scout is not a routing collision.
 
 `solo-seo-scale.md` supplies synthetic cases for the SEO discovery and solo business defaults: at least 100,000 independently useful pages, manageable solo operations, SEO-led acquisition, and a concrete current-product gap. Cases distinguish supported capacity from inflated URLs, missing evidence, and a small first release; an explicit small-project brief overrides the capacity default. Earlier small-product cases declare their alternative selection criteria so they continue testing their original evidence and decision boundaries.
 
@@ -130,7 +130,7 @@ Image cases distinguish an actual delivered asset from a prompt, an article link
 `editorial-angle-records.md` holds fresh synthetic briefs for open opinion selection, choosing how to join a conversation, a factual discovery and an explicit how-to control. Compare old and revised Skills on identical inputs in clean contexts; keep the first completed copies and exact length inputs. Judge substantive contribution and natural language separately, including whether a reply merely repeats visible comments or an opinion imports a training example's stance. Fixture replies test supplied-conversation fit, not live X discovery. Do not claim a release-wide pass or likely engagement from these bounded comparisons.
 
 - Every Skill and the Plugin pass their structural validators.
-- The Skills CLI discovers exactly ten intended Skills; selective, paired, and wildcard installation preserve Skill-local instructions, references, scripts, and lockfiles, without vendoring `node_modules`.
+- The Skills CLI discovers exactly the Skills listed in the README; selective, paired, and wildcard installation preserve Skill-local instructions, references, assets, scripts, and lockfiles, without vendoring `node_modules`.
 - Every `must_pass` behavior passes and no critical failure occurs in any run.
 - Every applicable rubric dimension scores at least 3/4.
 - Evidence integrity and metric/scope discipline score 4/4 whenever numeric evidence affects the decision.

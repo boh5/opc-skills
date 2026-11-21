@@ -1,7 +1,7 @@
 {
   "name": "opc-skills",
-  "version": "0.7.0",
-  "description": "Evidence-first product and SEO research, backlink acquisition, AI/tech topics, X drafting, and source-led illustrated explainers about everyday human problems.",
+  "version": "0.8.0",
+  "description": "Product and SEO research, backlink acquisition, AI/tech topics, X drafting, illustrated explainers, and Reddit inbox triage.",
   "repository": "https://github.com/boh5/opc-skills",
   "homepage": "https://github.com/boh5/opc-skills#readme",
   "author": {
@@ -20,13 +20,14 @@
     "editorial-research",
     "x-writing",
     "illustrated-video",
-    "backlink-building"
+    "backlink-building",
+    "reddit-inbox"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "OPC Skills",
     "shortDescription": "Research, backlinks, content",
-    "longDescription": "Discover product and SEO opportunities, find relevant backlink placements and complete authorized submissions, source AI/technology topics, draft X posts, or produce Chinese illustrated explainers about everyday human problems. The video series keeps its character, artwork and voice; reproducing that voice requires separately configured local assets. Content creation does not include account publication.",
+    "longDescription": "Discover product and SEO opportunities, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, or produce illustrated Chinese explainers. Use Computer Use to check Reddit replies and Chat, draft responses, and verify authorized replies. The video series uses separately configured local voice assets.",
     "developerName": "OPC Skills contributors",
     "category": "Education & Research",
     "capabilities": [
@@ -37,7 +38,8 @@
       "Opportunity prioritization",
       "AI and technology topic discovery",
       "Source-backed X drafting",
-      "Curiosity-driven everyday human explainer series"
+      "Curiosity-driven everyday human explainer series",
+      "Reddit inbox triage and verified replies through Computer Use"
     ],
     "defaultPrompt": [
       "Find differentiated product opportunities in a broad market or technology direction.",
