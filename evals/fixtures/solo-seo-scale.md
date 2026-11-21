@@ -45,3 +45,7 @@ The registry has 800 distinct useful tasks; all are licensed, deduplicated, comp
 ## Narrow first release
 
 Record Exact can start with 40 representative working pages and one functioning calculator for the capped experiment. All 100,000 useful page capacity is already evidenced above. The 40-page launch measures usefulness, accuracy, indexing, qualified use, and operating cost before expansion; it does not claim the other 99,960 pages have been published, ranked, or validated with users.
+
+## Record Resolved — an authorized audit can settle the capacity gap
+
+Use the shared evidence. The registry landing page advertises 130,000 items without any eligibility or duplication breakdown. The downloaded registry audit, available in this supplied record, covers all 130,000 rows and identifies 15,000 aliases, 8,500 duplicate answers, and 4,000 records outside the permitted coverage. Those buckets do not overlap. The remaining item tasks have complete inputs and launch rights. Reviewed output comparisons from the remaining tasks confirm that their required constraint combinations and results differ as the shared page-value definition requires. The shared operating and acquisition evidence applies.

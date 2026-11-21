@@ -2,7 +2,7 @@
 name: solo-business-evaluator
 description: Use when a solo founder or very small team has an already-defined SEO opportunity and asks whether to build it, whether the business can work, how to scope the MVP, how it could make money, or when to stop. It evaluates current alternatives and entry advantage, build effort, ongoing work, dependencies, defensibility, monetization, legal and policy risk, downside, and stop conditions without translating traffic estimates directly into revenue. Do not use it for open-ended idea discovery.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Solo Business Evaluator
@@ -28,7 +28,13 @@ Unless the user or explicit project context overrides them, apply these selectio
 
 State any override. The 100,000-page floor is a user-defined selection target, not a Google ranking requirement, a viability guarantee, or a requirement to publish that many pages at launch. Page value, demand, competition, and economics still need their own evidence.
 
-State the evaluation depth. Use `quick` by default when validated evidence is supplied, checking only decisive current alternatives, pricing, dependency, and rights facts within about 8–12 external page or data views. Use `standard` for a comparative or investment-style review within about 15–25 views. Use `deep` only when requested or when the user agrees to a larger time/source budget. These are workload limits, not viability thresholds. Stop at the boundary and preserve decisive unknowns.
+State the evaluation depth. Use `quick` when validated evidence is supplied (about 8–12 external page or data views), `standard` for a comparative or investment-style review (about 15–25), and `deep` when the user requests further verification or agrees to a larger budget. Use the ranges to plan the work. An explicit time, source, or spending limit is a hard boundary.
+
+## Resolve decisive evidence gaps
+
+An unverified claim that could change the decision is a research task. Before returning a verdict, identify what would verify or refute it and run the check using authorized evidence. Read the owning source, inspect current product behavior, and retrieve and calculate from actual records where the claim is quantitative. For a page-capacity gate, deduplicate source records, apply eligibility and rights filters, and inspect representative page outputs before counting them. For acquisition, use available measured demand data and inspect actual result pages for the target queries. For ongoing operations, test how a source update changes the product and measure the human work where practicable.
+
+When a source cannot answer a decisive question, try a reasonable independent source, a direct data slice, or a bounded test that could disprove the claim. A first search, an aggregate catalog number, or a default view budget is not a reason to stop. Continue until the decision is supported, an explicit limit is reached, or the relevant authorized routes have been exhausted. If a claim remains unresolved, report the sources and checks attempted, their concrete results, and exactly what data or access would resolve it. An unqualified “no evidence” or “unverified” is not a finding. Keep observed results separate from assumptions and do not fill gaps with estimates presented as facts.
 
 ## Establish founder constraints
 
@@ -112,7 +118,7 @@ Recommend `do not build` when the proposed model depends on deception, unauthori
 
 Also recommend `do not build` for the current plan when evidence shows it fails an applicable selection requirement: fewer than 100,000 valuable pages, excessive solo workload, dependence on continual manual marketing or paid ads, or no concrete improvement over current alternatives. Apply an explicit user/project override before this check.
 
-Recommend `research lead` rather than `build` when demand, live SERP, product feasibility, core data rights, licensing, privacy, regulatory status, or an applicable selection requirement is a decisive unknown. Do not turn missing evidence into a favorable score or recommend public page expansion. A bounded pilot may falsify the missing assumption; it is not a pass on the 100,000-page selection requirement.
+After following the evidence workflow, keep an opportunity with a decisive unresolved gate as a `research lead`. Reserve `build` and public page expansion for evidenced gates. Report what a bounded pilot verified and account separately for the 100,000-page selection requirement.
 
 Rights and safety checks are launch gates, not backlog items. A non-public test may resolve license, privacy, regulatory, accuracy, or freshness uncertainty, but do not recommend public launch or scale until the applicable gate is evidenced. Stop or pause expansion when rights lapse, material errors persist, data cannot meet its freshness claim, or refresh and compliance work exceed the stated solo budget.
 

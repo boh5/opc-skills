@@ -15,7 +15,7 @@ OPC Skills uses semantic versions for the published suite and for each independe
 | `site-opportunity-scout` | `0.2.0` | Site, operator, acquisition, and reproducibility audit |
 | `keyword-demand-validator` | `0.2.0` | Demand, intent, trend, and metric-boundary validation |
 | `serp-competition-auditor` | `0.2.0` | Query-level SERP, operator, page, and entry-thesis audit |
-| `solo-business-evaluator` | `1.0.0` | Audits the 100,000-useful-page default, data/content capacity, and build, maintenance, acquisition labor and economics at target scale |
+| `solo-business-evaluator` | `1.1.0` | Investigates evidence gaps that could change the decision before issuing a verdict, within the user’s explicit limits |
 
 ## Version policy
 
