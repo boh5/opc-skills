@@ -55,3 +55,6 @@
 {"id": "route-backlink-concept-only", "prompt": "只解释HTML里的超链接是什么，不做SEO、外链获取或网站推广。", "expected_skill": null, "must_not_select": ["backlink-builder"]}
 {"id":"route-reddit-inbox-check","prompt":"用我已经登录的 Chrome 查 Reddit 帖子的回复和 Chat，每次接着上次检查的位置，先拟稿给我。","expected_skill":"reddit-inbox","must_not_select":["backlink-builder","x-post-writer"]}
 {"id":"route-reddit-research-not-inbox","prompt":"在 Reddit 等公开社区找一人公司可以解决的真实客户痛点和产品机会，给出来源。","expected_skill":"product-opportunity-finder","must_not_select":["reddit-inbox"]}
+{"id":"route-reddit-promoter-draft-post","prompt":"用我已登录的 Reddit 账号帮我的工具网站策划一条新的发帖推广，先查版块版规和最近发帖间隔，做好图片和英文文案附中文翻译给我审，确认后再发。","expected_skill":"reddit-promoter","must_not_select":["reddit-inbox","backlink-builder","x-post-writer"]}
+{"id":"route-reddit-promoter-repost-check","prompt":"我昨天刚在 Reddit 发过一条产品展示帖，现在想转到其他子版块，帮我判断能不能跨版转发还是隔几天原生重写发帖，并检查匿名可见性。","expected_skill":"reddit-promoter","must_not_select":["reddit-inbox","product-opportunity-finder","backlink-builder"]}
+{"id":"route-reddit-inbox-not-promoter","prompt":"帮我检查昨天那条 Reddit 帖子下面有没有新评论和 Reddit Chat 私信，不要发新帖，先拟好回复草稿。","expected_skill":"reddit-inbox","must_not_select":["reddit-promoter","backlink-builder"]}

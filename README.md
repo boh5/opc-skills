@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, Reddit promotion, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -17,10 +17,11 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
 | `backlink-builder` | Finds relevant backlink opportunities, completes authorized submissions, and checks public links separately from review receipts and search outcomes. |
+| `reddit-promoter` | Plans, drafts, prepares, and publishes authorized value-first Reddit promotional posts for an existing website or product, with subreddit pacing checks, verbatim review translations, and separate author and logged-out visibility verification. |
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The eleven directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
+The twelve directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -64,13 +65,19 @@ Install the standalone backlink workflow:
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
+Install the Reddit promotion Skill:
+
+```bash
+npx skills add . --skill reddit-promoter --agent codex --yes
+```
+
 Install the Reddit inbox Skill for this local clone:
 
 ```bash
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-Install all eleven Skills:
+Install all twelve Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -81,6 +88,7 @@ Install directly from the public GitHub repository:
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
+npx skills add boh5/opc-skills --skill reddit-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
@@ -124,6 +132,16 @@ Use $backlink-builder to find relevant free placements for my website. Start wit
 ```
 
 For a plan-only task, supply the post or website and request recommendations without submission. The Skill works without a paid backlink provider or X login. A receipt is evidence of an application; a public link needs a separate page check. Link attributes, referring domains, indexing, referral traffic and conversions are recorded separately. Missing metrics remain unknown. Specific tool/account restrictions still apply; routine actions already authorized by the user do not need repeated confirmation.
+
+## Reddit promotion
+
+`reddit-promoter` plans, drafts, prepares, and—only after your explicit review and approval—publishes value-first promotional posts for an existing website or product on Reddit. It checks live subreddit rules, recent account history, and feed position to enforce anti-spam pacing, favors native rewrites with low link density over rapid multi-subreddit crossposting, provides a verbatim translation when the conversation and post languages differ, and verifies signed-in author view separately from independent logged-out visibility.
+
+```text
+Use $reddit-promoter to check my recent Reddit posts and eligible subreddit rules, prepare a value-first gallery post and low-link copy for my website, show me the draft with a Chinese translation, and wait for my approval before publishing.
+```
+
+After publication, it records dated drafts, screenshots, verification flags, comments, and Post Insights snapshots in the project's authorized archive (such as `marketing/reddit/`). Reddit views and upvotes remain distinct from website traffic or conversions unless separately measured in first-party analytics. For ongoing monitoring of incoming notifications, comment threads, and Reddit Chat across posts, pair it with `reddit-inbox`.
 
 ## Reddit inbox
 
@@ -229,6 +247,8 @@ opc-skills/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/
 │   ├── backlink-builder/
+│   ├── reddit-promoter/
+│   ├── reddit-inbox/
 │   └── everyday-human-explainer/
 ├── evals/
 │   ├── cases.jsonl

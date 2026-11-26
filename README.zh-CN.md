@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、Reddit 社区推广、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 十一个平级 Skill
+## 十二个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -15,6 +15,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会，完成已授权的提交，分别核验回执、公开链接与后续搜索效果。 |
+| `reddit-promoter` | 为已有网站或产品策划、起草、装填并在你审查批准后发布价值优先的 Reddit 推广帖，检查版规与发帖错峰、提供逐句中文审校翻译，并分开核验作者态与独立匿名可见性。 |
 | `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
 | `everyday-human-explainer` | 先搜集优秀的现成文章、播客和视频，英文优先，经翻译校订与口播改编，制作人类日常问题解说；沿用阿苔、粗墨线平涂画风与 F2 声音，以真实音频驱动 Remotion 切镜和字幕。 |
 
@@ -62,13 +63,19 @@ npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
+安装 Reddit 社区推广 Skill：
+
+```bash
+npx skills add . --skill reddit-promoter --agent codex --yes
+```
+
 在当前克隆的仓库里安装 Reddit 消息 Skill：
 
 ```bash
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-安装全部十一个 Skill：
+安装全部十二个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -79,6 +86,7 @@ npx skills add . --skill '*' --agent codex --global --yes
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
+npx skills add boh5/opc-skills --skill reddit-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
@@ -100,6 +108,16 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
 
 只需要方案时，提供帖子或网站并说明不提交。Skill 不要求付费外链数据库或 X 登录。回执只能证明申请已送出，公开外链要另开页面核验；链接属性、新增引用域名、搜索收录、来源流量和转化分别记录，未知指标保持未知。遵守宿主实际的账号与工具限制，已经授权的常规动作不逐站重复确认。
+
+## Reddit 社区推广
+
+`reddit-promoter` 为已有网站、工具或内容库策划、准备并在你明确审查确认后发布价值优先的 Reddit 推广帖。它会先核对目标社区现行版规、账号历史发帖与旧帖在版块首页的实时位置以做好错峰防刷屏；优先用低链接密度的原生重写作替代短时间跨版转发（Crosspost）；跨语言写帖时附完整逐句中文审校翻译；发布后分别核验登录态作者视图与独立无痕匿名可见性，并把素材、截图、评论和见解快照归档到项目目录（如 `marketing/reddit/`）。
+
+```text
+用 $reddit-promoter 检查我最近在 Reddit 的发帖和各候选版块版规，为我的网站准备一组价值优先的图库帖和低外链英文文案，附完整中文翻译，填进发帖草稿等我审查确认后再发布。
+```
+
+Reddit 的帖子浏览量、赞同率和自然评论与网站第一方来源流量/转化分开记录，不把浏览量当成站内转化。如需持续跟进帖子回复和 Reddit Chat 私信，可搭配 `reddit-inbox` 使用。
 
 ## Reddit 消息处理
 

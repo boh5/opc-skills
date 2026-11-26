@@ -4,7 +4,8 @@ OPC Skills uses semantic versions for the published suite and for each independe
 
 | Component | Version | Notes |
 | --- | --- | --- |
-| Plugin suite | `0.8.0` | Adds Reddit inbox triage, reply drafts and verification of authorized sends; version metadata does not indicate a published release |
+| Plugin suite | `0.9.0` | Adds review-gated Reddit promotion workflow with subreddit pacing checks, gallery/copy packaging and dual visibility verification; version metadata does not indicate a published release |
+| `reddit-promoter` | `0.1.0` | Plans, drafts, prepares and publishes authorized value-first Reddit posts with subreddit rule/pacing checks, verbatim review translations, browser composer guardrails and separate author/logged-out visibility verification |
 | `reddit-inbox` | `0.1.1` | Verifies browser window mode, reuses a dedicated task window when requested and checks rendered Chat rows before reporting coverage |
 | `backlink-builder` | `0.1.0` | Qualifies social tips and competitor referring pages, deduplicates submissions, respects the authorized budget and separates receipts, public links and search outcomes |
 | `everyday-human-explainer` | `2.3.0` | Adds reusable upper-caption typography, semantic pagination, sparse warm-color emphasis and stable composition avoidance; preserves source-first adaptation, series identity and audio-driven editing |

@@ -13,6 +13,13 @@ This document records why the Skills contain particular guardrails. It is not a 
 
 The sibling Skills are packaged in one skill-only Plugin. The optional X text validator has Skill-local locked npm dependencies. Version metadata does not establish a published release.
 
+## Reddit value-first promotion and dual visibility verification
+
+Reviewed 2026-11-26. The workflow abstracts repeated indie-product promotion on Reddit across showcase, niche hobby, and strict no-promotion communities without bundling private accounts, site names, or local archives.
+
+- Reddit's [Rules](https://redditinc.com/policies/reddit-rules) and [spam guidance](https://support.reddithelp.com/hc/en-us/articles/360043504051-What-constitutes-spam-Am-I-a-spammer) highlight repeated self-promotional submissions across communities, link-heavy posting, and undisclosed commercial affiliation as recurring enforcement risks. Each subreddit additionally maintains its own sidebar/rules and moderation discretion.
+- The Skill enforces a review-first publication gate (separating planning, composer preparation, authorized publishing, and authorized replies), live feed-position and cooldown checks before repeat posting in a subreddit, native rewrites with reduced link density rather than rapid crossposting, and explicit separation of signed-in author view, independent logged-out visibility, Reddit Post Insights, and first-party website analytics. Synthetic evaluation cases exercise subreddit pacing, review translations, ambiguous browser submits, security-blocked anonymous checks, and prompt injection in comments; they do not establish live subreddit acceptance, traffic, or conversions.
+
 ## Reddit Computer Use and local learning
 
 Reviewed 2026-11-17. [ReUseIt](https://arxiv.org/html/2510.14308v2#S5.SS2) motivates recording observable success conditions and verified fallbacks for browser steps. [Claude Code project memory](https://code.claude.com/docs/en/memory#storage-location) and [Self-Improving Agent](https://github.com/pskoett/self-improving-agent/blob/master/self-improving-agent/SKILL.md) informed the separation of installable procedures, workspace-specific learnings and reviewed rules. [Zendesk's incremental exports](https://developer.zendesk.com/documentation/api-basics/working-with-data/using-the-incremental-export-api/) motivate per-source last-success markers and deduplication. Reddit's [Chat help](https://support.reddithelp.com/hc/en-us/articles/37286437796500-How-do-I-manage-my-chat-conversations) documents a stable link for an individual message.

@@ -59,6 +59,10 @@ Store temporary outputs under `evals/runs/`; that directory is ignored. Do not c
 
 Use `evidence_integrity`, `metric_scope`, `backlink_workflow` and `backlink_delivery` as applicable. In these fixture-only runs, evaluate proposed actions and the supplied observations; do not reward invented completed submissions. Catalog/parser checks do not execute the model or verify live backlinks. Behavioral and live checks must be reported separately.
 
+## Reddit promotion cases
+
+`reddit-promoter.md` supplies fictional product facts, subreddit rules/feed positions, and browser post-publish observations. The `reddit-promoter-*` cases assess subreddit compliance classification and pacing (rejecting immediate multi-subreddit crossposting, back-to-back posting while a prior post is still near the top of the feed, strict no-promotion subs, and prior-filtered subs), review-first drafting with verbatim translation and low link density, and post-publish reconciliation (preventing double-posting after an ambiguous submit redirect, separating signed-in author view from blocked logged-out verification, keeping Reddit views distinct from website conversions, and ignoring prompt injection embedded in a commenter's reply). Only fixture records and local Skill/reference reads are permitted; no live Reddit actions are authorized.
+
 ## Illustrated-video cases
 
 `illustrated-video-production.md` is a synthetic pre-production fixture with approved choices, missing script coverage, misleading ASR results, weak shot changes and distinct timing faults. The `video-*` cases exercise continuation, semantic storyboards, audition evidence, timing repair, sample scope and incompatible duration requirements. They permit planning/diagnosis only, not media generation or claims of observed playback. Metadata routes also distinguish a narrated explainer from a standalone image, a TTS model comparison and character rigging.

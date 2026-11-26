@@ -1,7 +1,7 @@
 {
   "name": "opc-skills",
-  "version": "0.8.0",
-  "description": "Product and SEO research, backlink acquisition, AI/tech topics, X drafting, illustrated explainers, and Reddit inbox triage.",
+  "version": "0.9.0",
+  "description": "Product and SEO research, backlink acquisition, AI/tech topics, X drafting, illustrated explainers, Reddit promotion, and Reddit inbox triage.",
   "repository": "https://github.com/boh5/opc-skills",
   "homepage": "https://github.com/boh5/opc-skills#readme",
   "author": {
@@ -21,13 +21,14 @@
     "x-writing",
     "illustrated-video",
     "backlink-building",
+    "reddit-promoter",
     "reddit-inbox"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "OPC Skills",
     "shortDescription": "Research, backlinks, content",
-    "longDescription": "Discover product and SEO opportunities, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, or produce illustrated Chinese explainers. Use Computer Use to check Reddit replies and Chat, draft responses, and verify authorized replies. The video series uses separately configured local voice assets.",
+    "longDescription": "Discover product and SEO opportunities, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, run review-gated Reddit product promotion with dual visibility verification, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
     "developerName": "OPC Skills contributors",
     "category": "Education & Research",
     "capabilities": [
@@ -39,6 +40,7 @@
       "AI and technology topic discovery",
       "Source-backed X drafting",
       "Curiosity-driven everyday human explainer series",
+      "Review-gated Reddit promotion with subreddit checks and dual visibility verification",
       "Reddit inbox triage and verified replies through Computer Use"
     ],
     "defaultPrompt": [

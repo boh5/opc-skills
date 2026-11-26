@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reddit Promoter"
+  short_description: "Promote products on Reddit with value-first posts"
+  default_prompt: "Use $reddit-promoter to plan and draft a value-first Reddit post for my product or website, check subreddit rules and recent posting history, prepare visuals and copy for my review, and verify public visibility after I approve publishing."
