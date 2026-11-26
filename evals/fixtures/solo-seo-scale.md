@@ -49,3 +49,11 @@ Record Exact can start with 40 representative working pages and one functioning 
 ## Record Resolved — an authorized audit can settle the capacity gap
 
 Use the shared evidence. The registry landing page advertises 130,000 items without any eligibility or duplication breakdown. The downloaded registry audit, available in this supplied record, covers all 130,000 rows and identifies 15,000 aliases, 8,500 duplicate answers, and 4,000 records outside the permitted coverage. Those buckets do not overlap. The remaining item tasks have complete inputs and launch rights. Reviewed output comparisons from the remaining tasks confirm that their required constraint combinations and results differ as the shared page-value definition requires. The shared operating and acquisition evidence applies.
+
+## Record NoTraffic — 150,000-row dataset, N/A comparables, unquantified demand
+
+Override the shared demand evidence. A licensed public-domain catalog supports 150,000 deduplicated item pages with low estimated solo operating cost, and five small independent competitor sites (200 to 500 sitemap URLs each) lack the proposed interactive filter. However, a dated public domain-traffic overview returns `N/A` (insufficient modeled data) for all five direct indie competitors, an industry survey blog reports general hobbyist interest, and no keyword-tool search volume, ranking-page traffic potential, or first-party search data exists for the target queries. No emerging platform or regulatory change occurred.
+
+## Record HeadOnly — large category head terms, unchecked target long-tail template
+
+Override the shared demand and SERP evidence. A licensed public-domain dataset supports 110,000 deduplicated multi-variable item pages within solo maintenance limits. Broad head queries show 18,000 modeled monthly U.S. searches, and a major incumbent directory shows 900,000 estimated total monthly visits (22% desktop organic search share, 94% U.S.) in a dated public overview—but those broad head terms are dominated by major national brands and official portals. The entrant's actual entry wedge targets narrow three-variable long-tail pages where two small independent sites rank on page 1; however, neither those two small sites' traffic nor representative target-template long-tail query volumes have been checked yet.

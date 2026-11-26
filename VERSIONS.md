@@ -11,11 +11,11 @@ OPC Skills uses semantic versions for the published suite and for each independe
 | `ai-tech-topic-scout` | `0.7.0` | Prioritizes material for sharp judgments, informative facts and worthwhile discoveries, preserving support and inference boundaries |
 | `x-post-writer` | `0.31.0` | Drafts meaning directly with optional voice examples, checks reader comprehension and supports actual demos or experiments when they improve the post |
 | `product-opportunity-finder` | `0.1.0` | Discovers understandable product opportunities from current social, community, product, and market signals, audits alternatives and success paths, and returns a ranked entry decision |
-| `seo-idea-finder` | `1.0.0` | Defaults to solo-maintainable, SEO-led opportunities supporting at least 100,000 independently useful pages and a verified product gap; explicit selection criteria can override defaults |
-| `site-opportunity-scout` | `0.2.0` | Site, operator, acquisition, and reproducibility audit |
-| `keyword-demand-validator` | `0.2.0` | Demand, intent, trend, and metric-boundary validation |
+| `seo-idea-finder` | `1.1.0` | Sizes real search demand and comparable organic traffic before deep dataset audits; actively uses compliant available traffic/keyword surfaces, blocks unquantified evergreen demand and `N/A`-comparable false whitespace, and separates head-term demand from target-template queries |
+| `site-opportunity-scout` | `0.3.0` | Checks accessible traffic surfaces before leaving traffic unknown, inspects organic share and seasonality, and refuses to cite `N/A`/tiny comparables as SEO demand proof |
+| `keyword-demand-validator` | `0.3.0` | Checks accessible authorized or public demand surfaces before marking volume unquantified, separates head-term from target-page cluster demand, and treats `N/A`-traffic comparables as a warning rather than demand proof |
 | `serp-competition-auditor` | `0.2.0` | Query-level SERP, operator, page, and entry-thesis audit |
-| `solo-business-evaluator` | `1.1.0` | Investigates evidence gaps that could change the decision before issuing a verdict, within the user’s explicit limits |
+| `solo-business-evaluator` | `1.2.0` | Requires evidenced search-demand scale before build/scale recommendations and keeps unquantified evergreen demand or `N/A`-only comparables out of `Build now` |
 
 ## Version policy
 

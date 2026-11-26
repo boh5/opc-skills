@@ -1,4 +1,4 @@
 interface:
   display_name: "SEO Idea Finder"
-  short_description: "Find solo SEO sites with 100k useful pages"
-  default_prompt: "Use $seo-idea-finder to find SEO site opportunities I can build and maintain alone, with capacity for at least 100,000 independently useful pages and little recurring marketing work."
+  short_description: "Find solo SEO sites with proven search demand and 100k useful pages"
+  default_prompt: "Use $seo-idea-finder to find SEO site opportunities in evidenced search-demand pools that I can build and maintain alone, with capacity for at least 100,000 independently useful pages and little recurring marketing work."

@@ -4,7 +4,7 @@ Use this rubric to compare finalists, not to manufacture certainty. Apply hard g
 
 ## Hard gates
 
-Unless explicitly overridden by the user or project context, require a solo-manageable product, SEO as the primary acquisition channel without dependence on continual manual posting/sales/paid ads, sustainable capacity for at least 100,000 independently valuable pages, and a concrete improvement over current alternatives. Evidence of failure rejects the current plan; decisive missing evidence blocks `Build now` and public page expansion. The page floor is a user-defined selection target, not a Google rule or launch quota.
+Unless explicitly overridden by the user or project context, require a solo-manageable product, SEO as the primary acquisition channel in an evidenced search-demand pool without dependence on continual manual posting/sales/paid ads, sustainable capacity for at least 100,000 independently valuable pages, and a concrete improvement over current alternatives. Evidence of failure rejects the current plan; decisive missing evidence (including unquantified evergreen search demand or only `N/A`-traffic comparables with no query-volume proof) blocks `Build now` and public page expansion. The page floor is a user-defined selection target, not a Google rule or launch quota.
 
 Reject or redesign an idea that requires:
 
@@ -25,7 +25,7 @@ Rate each as `strong`, `mixed`, `weak`, or `unknown` and cite the decisive evide
 | --- | --- | --- |
 | User job | Repeated, costly or valuable task; product completes it | Vague interest; content already completes the task |
 | Entry thesis | Closest current alternatives were checked and a material product, segment, data, workflow, distribution, trust, support, speed, or economics edge survives | Competitors are rejected mechanically, or the claimed feature already exists and no other edge is identified |
-| Demand | Current market-specific evidence across compatible sources | Social excitement or stale/unscoped volume only |
+| Demand | Current market-specific query-volume and comparable organic-search traffic evidence for both the category and target page cluster across compatible sources | Social excitement, industry hype, large open datasets, `N/A`-traffic comparables alone, or stale/unscoped/head-term-only volume |
 | SERP opening | Page-level gap the proposed product can materially fill | Low domain metric or low KD without page audit |
 | Click necessity | Interaction, fresh data, workflow, transaction, or primary source is needed | AI/snippet/official result completes the task |
 | Founder advantage | Existing code, expertise, data, audience, or distribution | No relevant edge and high learning burden |

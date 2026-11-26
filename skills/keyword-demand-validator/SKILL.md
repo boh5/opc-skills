@@ -2,7 +2,7 @@
 name: keyword-demand-validator
 description: Use when a user asks whether people search for a keyword or topic, whether demand is real or growing, which query variant matters, or what the intent, geography, seasonality, and click potential look like. It validates one keyword or query cluster and reconciles Search Console, keyword-tool, Trends, autocomplete, and community evidence without confusing search volume, ad competition, SEO difficulty, traffic, or social interest.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Keyword Demand Validator
@@ -44,9 +44,11 @@ Start with exact candidate queries. Group them only after checking whether they 
 - Never sum their volumes unless the source guarantees mutually exclusive counts.
 - Do not create one page for every lexical variant. Define a canonical intent and a useful page boundary.
 - Separate branded, navigational, informational, commercial, transactional, and task-completion intent.
-- Separate head terms from long-tail questions; a long phrase is not automatically low competition.
+- Separate head terms from long-tail questions; a long phrase is not automatically low competition, and high broad head-term volume does not establish that a narrower target-page long-tail template has meaningful search demand. Keep category/head-term demand distinct from target-page cluster demand.
 
 ## Triangulate demand
+
+Before leaving demand `unquantified` or `unknown` in a live study, actively check all authorized sources available within the active tool policy and workload budget—including first-party Search Console/analytics, authorized keyword APIs, already signed-in browser tools (without unauthorized logins), and accessible public/free keyword-volume or domain-traffic overview tools (without bypassing CAPTCHAs, paywalls, rate limits, or Google's automated-query policy). Never report a search volume or traffic figure from memory or search snippets as an observed metric.
 
 Use the strongest available sources for the claim:
 
@@ -80,7 +82,7 @@ For each primary query or intent cluster, evaluate:
 
 Questions that require calculation, interaction, fresh proprietary data, comparison, upload, monitoring, configuration, play, or transaction often preserve more click value. Treat that as a hypothesis to verify on the live SERP, not a universal rule.
 
-Competitor presence can support the existence of a job or market, but it neither proves accessible search demand nor disqualifies an entrant. This Skill does not decide competitive attainability: keep demand and entry advantage separate.
+Competitor presence can support the existence of a job or market, but it neither proves accessible search demand nor disqualifies an entrant. Likewise, if direct competitors show `N/A` or negligible estimated traffic in traffic tools, treat that as a warning that the search pool may be too small—do not cite those sites as proof of demand unless direct query-volume or first-party evidence establishes uncaptured search demand. This Skill does not decide competitive attainability: keep demand and entry advantage separate.
 
 ## Handle missing or weak data
 

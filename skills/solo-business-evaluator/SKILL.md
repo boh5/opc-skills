@@ -2,7 +2,7 @@
 name: solo-business-evaluator
 description: Use when a solo founder or very small team has an already-defined SEO opportunity and asks whether to build it, whether the business can work, how to scope the MVP, how it could make money, or when to stop. It evaluates current alternatives and entry advantage, build effort, ongoing work, dependencies, defensibility, monetization, legal and policy risk, downside, and stop conditions without translating traffic estimates directly into revenue. Do not use it for open-ended idea discovery.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Solo Business Evaluator
@@ -22,7 +22,7 @@ If `.agents/opportunity-research.md` exists and is readable, use only its explic
 Unless the user or explicit project context overrides them, apply these selection requirements:
 
 - One person can build and maintain the product within their time and cash budget.
-- SEO is the primary acquisition channel; the model does not depend on continual manual posting, sales, or paid ads.
+- SEO is the primary acquisition channel; the model does not depend on continual manual posting, sales, or paid ads, and sits in an evidenced, meaningful search-demand pool (not merely an open dataset or no-traffic competitors).
 - The opportunity can sustainably support at least **100,000 pages with independent user value**.
 - Current alternatives have a specific, evidenced shortcoming the proposed product can improve.
 
@@ -32,7 +32,7 @@ State the evaluation depth. Use `quick` when validated evidence is supplied (abo
 
 ## Resolve decisive evidence gaps
 
-An unverified claim that could change the decision is a research task. Before returning a verdict, identify what would verify or refute it and run the check using authorized evidence. Read the owning source, inspect current product behavior, and retrieve and calculate from actual records where the claim is quantitative. For a page-capacity gate, deduplicate source records, apply eligibility and rights filters, and inspect representative page outputs before counting them. For acquisition, use available measured demand data and inspect actual result pages for the target queries. For ongoing operations, test how a source update changes the product and measure the human work where practicable.
+An unverified claim that could change the decision is a research task. Before returning a verdict, identify what would verify or refute it and run the check using authorized evidence. Read the owning source, inspect current product behavior, and retrieve and calculate from actual records where the claim is quantitative. For a page-capacity gate, deduplicate source records, apply eligibility and rights filters, and inspect representative page outputs before counting them. For acquisition, check available measured demand data, comparable sites' organic search traffic (via first-party data, authorized tools, already signed-in sessions, or accessible public traffic/keyword lookup surfaces within policy boundaries), and actual result pages for the target queries—do not defer basic search-demand sizing until after building an MVP, and keep broad category/head-term demand separate from accessible target-page cluster demand. For ongoing operations, test how a source update changes the product and measure the human work where practicable.
 
 When a source cannot answer a decisive question, try a reasonable independent source, a direct data slice, or a bounded test that could disprove the claim. A first search, an aggregate catalog number, or a default view budget is not a reason to stop. Continue until the decision is supported, an explicit limit is reached, or the relevant authorized routes have been exhausted. If a claim remains unresolved, report the sources and checks attempted, their concrete results, and exactly what data or access would resolve it. An unqualified “no evidence” or “unverified” is not a finding. Keep observed results separate from assumptions and do not fill gaps with estimates presented as facts.
 
@@ -116,9 +116,9 @@ Read [references/decision-rubric.md](references/decision-rubric.md) for a compar
 
 Recommend `do not build` when the proposed model depends on deception, unauthorized data use, unlicensed material, unsafe or regulated claims outside the builder's capacity, an unaffordable dependency, or scaled low-value pages.
 
-Also recommend `do not build` for the current plan when evidence shows it fails an applicable selection requirement: fewer than 100,000 valuable pages, excessive solo workload, dependence on continual manual marketing or paid ads, or no concrete improvement over current alternatives. Apply an explicit user/project override before this check.
+Also recommend `do not build` for the current plan when evidence shows it fails an applicable selection requirement: verified negligible search demand for the target market, fewer than 100,000 valuable pages, excessive solo workload, dependence on continual manual marketing or paid ads, or no concrete improvement over current alternatives. Apply an explicit user/project override before this check.
 
-After following the evidence workflow, keep an opportunity with a decisive unresolved gate as a `research lead`. Reserve `build` and public page expansion for evidenced gates. Report what a bounded pilot verified and account separately for the 100,000-page selection requirement.
+After following the evidence workflow, keep an opportunity with a decisive unresolved gate—including unquantified evergreen search demand or only `N/A`-traffic comparables with no direct query-volume evidence—as a `research lead`. Reserve `build` and public page expansion for evidenced gates. Report what a bounded pilot verified and account separately for the 100,000-page selection requirement.
 
 Rights and safety checks are launch gates, not backlog items. A non-public test may resolve license, privacy, regulatory, accuracy, or freshness uncertainty, but do not recommend public launch or scale until the applicable gate is evidenced. Stop or pause expansion when rights lapse, material errors persist, data cannot meet its freshness claim, or refresh and compliance work exceed the stated solo budget.
 

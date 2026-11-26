@@ -53,7 +53,13 @@ Community frequency establishes language and urgency, not Google demand. The que
 
 ## Open-ended portfolio discovery
 
-Use this mode for requests such as “find me one good SEO product idea” when no niche is supplied. Do not ask the model to brainstorm industries and then search for support.
+Use this mode for requests such as “find me one good SEO product idea” when no niche is supplied. Do not ask the model to brainstorm industries—or hunt for large public datasets first—and then search for support.
+
+Start from **proven SEO demand and organic traffic pools**, not from obscure datasets or small-sitemap niches:
+
+- Avoid the **dataset-first / obscurity trap**: finding a 100,000-row public registry or specialist compliance catalog proves data exists, not that people search for it at meaningful scale.
+- Avoid the **empty-niche / no-traffic-competitor trap**: finding several tiny indie sites with small sitemaps and `N/A` or negligible traffic in traffic tools is a warning sign that the search pool may be too small, not proof of wide-open whitespace.
+- Size the search-demand pool first: check comparable sites' estimated traffic, **organic search share**, target-country concentration, and seasonality, alongside representative query volumes for **both** the category and the entrant's actual target page template. Only then invest time auditing 100k+ datasets, sitemaps, and product architectures.
 
 ### Preferred primary data spine
 
@@ -69,34 +75,39 @@ The exact provider is optional; the source record is not. Preserve provider metr
 
 ### Site-first loop
 
-1. Identify a small, new, recently growing, or otherwise informative site record.
-2. Establish the operator, launch timing, product, acquisition mix, and whether the growth signal is organic, paid, social, referral, direct, or unknown.
+1. Identify a small, new, recently growing, or otherwise informative site record with **evidenced organic search traffic** (not `N/A` or unverified memory claims).
+2. Establish the operator, launch timing, product, acquisition mix, geography, seasonality, and whether the growth signal is organic, paid, social, referral, direct, or unknown.
 3. Inspect its top or newly ranking pages and associated query families.
 4. Translate each page into the exact user job and the product that fulfills it.
 5. Test whether timing, brand, links, proprietary data, an existing audience, or paid spend make the result non-reproducible.
-6. Carry only reproducible jobs into the admission gate.
+6. Carry only reproducible jobs with evidenced target-cluster demand into the admission gate.
 
 ### Keyword-first loop
 
-1. Start from provider query rows or query families, not generated keyword lists.
-2. Inspect the pages that actually receive traffic from the topic and estimate topic-level traffic potential.
+1. Start from observed provider or public keyword-tool query rows and query families, not generated keyword lists.
+2. Inspect the pages that actually receive traffic from the topic and estimate topic-level traffic potential; check representative queries for the entrant's actual target page template, not only broad head terms dominated by mega-brands.
 3. Identify parent intent and avoid splitting lexical variants into fake separate opportunities.
 4. Check result type, operator concentration, page quality, link or authority requirements, and click necessity.
 5. Convert the query cluster into a concrete product and test its business potential.
 
 ### Public-web fallback
 
-When no keyword platform, first-party export, or authorized provider is accessible, use named public records such as current SERPs viewed through an allowed interface, primary product pages, public launch records, case studies, compatible Trends requests, autocomplete or related-question surfaces, and dated site evidence.
+When no paid keyword platform, first-party export, or authorized provider report is supplied, do not passively skip traffic and search-volume verification:
 
-This remains a weaker discovery mode, but a candidate may still pass when its source record, directional demand, current SERP, product comparison, and solo-business thesis are all observed strongly enough. Keep unavailable volume, traffic, and difficulty metrics unknown. Do not call this comprehensive or platform-backed research.
+1. Check what is legitimately accessible within the active tool policy and platform rules—including already signed-in browser sessions (without unauthorized logins) and **publicly accessible domain-traffic overviews or free keyword-volume tools** (without bypassing CAPTCHAs, paywalls, rate limits, or Google's automated-query policy).
+2. Pair those observations with named public records such as current SERPs viewed through an allowed interface, primary product pages, public launch records, case studies, compatible Trends requests, and autocomplete or related-question surfaces.
+3. Keep truly unavailable volume, traffic, and difficulty metrics `unknown`. Label the research as public-web discovery and never call it comprehensive or platform-backed research. Never cite traffic or volume figures from memory or search snippets as observed metrics.
+
+A candidate may pass public-web discovery only when its source record, **evidenced search demand** (or compatible rising Trends + dated change for an emerging-term sprint), current SERP, product comparison, and solo-business thesis are all observed strongly enough. If direct comparables all show `N/A` or negligible traffic and no direct query-volume evidence proves meaningful search demand, reject the candidate. If no compliant demand-sizing surface is accessible at all for an evergreen site, report the missing demand verification and mark the study incomplete rather than admitting an unquantified candidate for a scaled build.
 
 Mine records incrementally and use this order:
 
-1. Turn observed records into concrete user-job, query, and product candidates.
-2. Apply the cheap source, directional-demand, current-SERP, click-necessity, feasibility, and rights screen.
-3. Run the semantic current-alternative audit on the strongest survivors before collecting a full demand, SERP, and business dossier.
-4. When an opened current product invalidates the candidate's only entry thesis, record the decisive rejection and return to discovery immediately. Do not finish a long report for a dead candidate.
-5. Deep-check only candidates still competing for a final slot. Stop ordinary discovery when `N` candidates pass; do not keep mining “just in case” unless the user asks for a wider landscape.
+1. Check comparable organic traffic and representative query volumes to confirm a real search-demand pool before deep dataset or sitemap work.
+2. Turn observed records from viable pools into concrete user-job, query, and product candidates.
+3. Apply the cheap source, evidenced-demand, current-SERP, click-necessity, feasibility, and rights screen.
+4. Run the semantic current-alternative audit on the strongest survivors before collecting a full demand, SERP, and business dossier.
+5. When an opened current product invalidates the candidate's only entry thesis, record the decisive rejection and return to discovery immediately. Do not finish a long report for a dead candidate.
+6. Deep-check only candidates still competing for a final slot. Stop ordinary discovery when `N` candidates pass; do not keep mining “just in case” unless the user asks for a wider landscape.
 
 Continue until `N` candidates pass or a genuine stopping condition in the main Skill is reached. Do not create a fixed `4N` pool of imagined ideas or impose an arbitrary query/page target. Efficiency comes from ordering decisive checks early, not from weakening the admission gate.
 

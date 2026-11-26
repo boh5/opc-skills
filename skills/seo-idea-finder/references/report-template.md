@@ -35,7 +35,7 @@ For each final idea, use a concrete product name or plain product description as
 2. **User and job:** who searches, in what situation, and what must be completed.
 3. **Search entry:** the exact query or coherent intent cluster.
 4. **Origin:** the observed site, page, query, customer record, or dated change that surfaced the idea.
-5. **Demand:** the strongest directional demand or ranking-page traffic-potential evidence, with source, market, date, metric definition, and limitation.
+5. **Demand:** concrete SEO demand and traffic-pool evidence, clearly separating (a) comparable sites' estimated visits, organic search share, target-country share, and seasonality (never citing `N/A`/tiny sites as demand proof), and (b) representative query volumes or ranking-page traffic potential—explicitly distinguishing broad category/head terms from the entrant's actual target page-template queries without summing overlapping variants—with source, market, date, metric definition, and limitation.
 6. **SERP and alternatives:** what currently ranks, whether operators are consolidated, what result features remove clicks, which functional product fingerprint was checked, and which closest primary product surfaces were opened. Phrase non-observation as bounded by the checked sources and date.
 7. **Surviving edge:** the material product, segment, data, workflow, distribution, trust, service, speed, or economics advantage that remains.
 8. **Why a click is necessary:** the interaction, calculation, comparison, upload, configuration, monitoring, play, transaction, or proprietary information the search result cannot finish.

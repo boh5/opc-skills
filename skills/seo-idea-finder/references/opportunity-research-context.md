@@ -20,6 +20,8 @@ Suggested structure:
 
 ## Product and risk boundaries
 - Preferred product shapes:
+- Target audience preference (e.g., mainstream consumer vs. specialist/B2B):
+- Minimum target search-demand or comparable organic-traffic floor (if any):
 - Minimum independently useful page capacity (default: 100,000; explicit alternatives override):
 - Primary acquisition channel and acceptable recurring marketing work:
 - Excluded categories:
