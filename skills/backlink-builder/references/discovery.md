@@ -25,8 +25,9 @@ Use the platform's current public rules and final submission route. Check:
 
 - Eligible product type and category: a developer-tool directory does not accept every website built by a developer.
 - Existing listing, pending review, prior PR, launch date, account and age requirements.
-- Free tier limits, moderation delay, paid-only review, required reciprocal badge, uploaded asset constraints and marketing opt-ins.
-- Whether it creates a public product page, a private dashboard, a queued application or only an outbound tracking link.
+- Free tier limits, moderation delay, paid-only review, required reciprocal badge, uploaded asset constraints (prefer PNG/JPG derivatives when a site ships only `.svg` logos or `.webp` covers) and marketing opt-ins.
+- Explicit human-only / no-AI-agent submission policies, text or math anti-bot questions, and hidden or "leave this field empty" honeypot traps.
+- Whether it creates a durable indexable public product page, an ephemeral or `noindex` launch wall (e.g., rolling N-item cap), a private dashboard, a queued application or only an outbound tracking link.
 
 Availability can change between a list, landing page and final form. Recheck a stale “free, no account” claim instead of repeatedly attempting the old route. A queue is not a live link. An estimated wait is the platform's claim, not a deadline guarantee.
 

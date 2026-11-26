@@ -11,27 +11,28 @@ Record only what is needed to avoid duplicate actions and substantiate the resul
 | Target | Product and canonical domain; approved contact identity reference, without credentials |
 | Source | Discovery URL, competitor referring page or supplied record; actual observation date/time |
 | Platform | Canonical platform/operator and submission URL; distinguish different services using the same form host |
-| Qualification | Audience/category fit, current rules URL, actual price, reciprocal link, account or subscription conditions |
+| Qualification | Audience/category fit, current rules URL, actual price, reciprocal link, indexability/`noindex` or retention cap, human-only/anti-bot policy, account or subscription conditions |
 | Authority | Provider/metric, value or unknown, rated domain/subdomain, observation/data dates and source; keep historical claims labeled |
-| Submission | `prepared`, `submitted`, `blocked`, `skipped`, `rejected` or `unknown_result`; timestamp, actual action, receipt/ID/PR and reason |
-| Publication | `not_checked`, `pending`, `account_only`, `public_verified`, `removed` or `unknown`; destination URL and visibility evidence |
-| Link | Exact anchor target, redirect destination if checked, observed `rel` tokens, placement type and check time; unknown stays unknown |
+| Submission | `prepared`, `submitted`, `blocked`, `skipped`, `rejected` or `unknown_result`; timestamp, actual action, receipt/ID/PR and reason (e.g., `human_only_policy`, `anti_bot_challenge`, `paid_only`, `noindex_ephemeral`) |
+| Publication | `not_checked`, `pending`, `account_only`, `unverifiable_bot_wall`, `public_verified`, `removed` or `unknown`; destination URL and verification method (`anonymous_public_html`, `anonymous_browser_rendered`, `signed_in_only`, `unverifiable_bot_wall`) |
+| Link | Exact anchor target, redirect destination if checked, observed `rel` tokens, `noindex` observation, placement type and check time; unknown stays unknown |
 | Outcome | Separate indexing evidence/date, referral traffic window or conversions if actually available |
 | Next action | Required owner step or later review, existing follow-up identifier when applicable; otherwise none |
 
-`submitted` requires an actual receipt or equivalent confirmation. `public_verified` requires an independently opened public page containing the usable link. A past `public_verified` record is historical until rechecked; disappearance does not erase that earlier observation. Append transitions or preserve previous evidence when updating the latest status.
+`submitted` requires an actual receipt or equivalent confirmation. `public_verified` requires an independently opened anonymous public page (raw HTML or zero-cookie rendered browser DOM for client-rendered directories) containing the usable link. When anonymous checks hit a bot or Cloudflare challenge (`unverifiable_bot_wall`), keep that record separate from `public_verified` even if a signed-in page renders live. A past `public_verified` record is historical until rechecked; disappearance does not erase that earlier observation. Append transitions or preserve previous evidence when updating the latest status.
 
-Optional local screenshot/HTML references can preserve an observation when writes are authorized. Otherwise quote the short relevant UI result and describe the checked link in the response. Never store passwords, session data, OAuth tokens or unrelated mailbox contents. Synthetic test records remain synthetic.
+Optional local screenshot/HTML references can preserve an observation when writes are authorized. Otherwise quote the short relevant UI result and describe the checked link in the response. Never store passwords, session data, OAuth tokens, private edit links, signed progress receipt URLs, API access tokens or unrelated mailbox contents. Synthetic test records remain synthetic.
 
 ## Reconcile a batch
 
 Report separate totals for:
 
-1. New independently verified public placements, with attributes and provenance.
+1. New independently verified anonymous public placements, with attributes, `noindex` status and provenance (separate newly promoted prior pending submissions from new current-batch placements).
 2. Newly verified referring domains versus additional pages on a previously linked domain, using the same domain definition as the baseline.
-3. New successful submission receipts, and how many still await publication or email confirmation.
-4. Prepared, blocked, skipped, rejected and unknown-result attempts, without adding them to successful submissions.
-5. Actual spend; unknown charges must not be silently reported as zero.
+3. Live signed-in-only or bot-wall-blocked placements (`account_only` / `unverifiable_bot_wall`) kept outside the independently verified anonymous count.
+4. New successful submission receipts, and how many still await publication or email confirmation.
+5. Prepared, blocked (including `human_only_policy` and CAPTCHA/math anti-bot gates), skipped (including `paid_only` and `noindex_ephemeral`), rejected and unknown-result attempts, without adding them to successful submissions.
+6. Actual spend; unknown charges must not be silently reported as zero.
 
 A submitted application can later become a public placement, so these totals are separate views and must not be added together as “total backlinks.” A PR URL is a contribution receipt; a merge still needs the deployed page checked. A product's signed-in status page cannot establish anonymous access. A visible homepage URL may be plain text rather than a clickable anchor.
 
