@@ -2,7 +2,7 @@
 name: everyday-human-explainer
 description: Find strong source material, prioritizing English while including Chinese articles, videos and podcasts, then translate or adapt it into Chinese illustrated explainers about everyday human questions. Use for series sourcing, scripts, next episodes, revisions, Remotion production and user-requested Douyin publishing with fixed A-Tai artwork and F2 narration. Preserve explicit alternative project choices. Not for general translation, standalone illustrations or TTS comparisons.
 metadata:
-  version: "2.3.0"
+  version: "2.4.0"
 ---
 
 # Everyday Human Explainer
@@ -34,6 +34,8 @@ metadata:
 ## 先让旁白和分镜成立
 
 先让选定原作的好问题、具体内容和有效推进进入中文稿；译文与原文逐段核对，改编不凭空加事实、个案或反转。文章可以拆长句、转书面语、补必要衔接，把适合展示的内容交给画面；不因它原本不是视频就重造一篇。原文缺失时继续取原文或换可用来源，不能凭标题或摘要冒充翻译；具体使用方式见译写参考。
+
+**写的是视频口播，不是论文汇报。** 参考外部视频或长文时，先取得并读完实际正文、字幕或逐字稿，看清它靠什么抓人、怎样推进，再按授权边界翻译或基于一手事实独立组织中文口播；不能只凭简介和章节提纲硬写大纲扩写稿。正文去掉论文引用腔（默认不顺嘴报学者全名、发表年份、期刊名或“人类学家观察过”），把抽象机制翻译成观众一秒能看见的直观桥段和动作；实物与证据细节克制在两三个强记忆点，不报菜名；核心答案落地并回收开场呼应后干净收尾，不在最高点后硬加一段公众号式排比复盘。详细要求见 [原文到中文口播](references/source-adaptation.md) 与 [系列叙事与声画节奏](references/storytelling-rhythm.md)。
 
 凡制作或重剪视频，先读 [分镜与画面](references/visual-storytelling.md)，按整稿的视觉任务规划素材，再生图。**音频场景不是镜头单位**：一句话里的新动作、物件、反应、比较或因果步骤都可能需要独立画面，不能给每个配音段机械分配相同的几张图。开场尽快给具体情境和有分量的推进，不能只铺垫到样片结束。
 
