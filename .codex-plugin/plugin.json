@@ -1,7 +1,7 @@
 {
   "name": "opc-skills",
-  "version": "0.9.0",
-  "description": "Product and SEO research, backlink acquisition, AI/tech topics, X drafting, illustrated explainers, Reddit promotion, and Reddit inbox triage.",
+  "version": "0.10.0",
+  "description": "Product and SEO research, backlink acquisition, AI/tech topics, X drafting, illustrated explainers, Reddit account warmup, Reddit promotion, and Reddit inbox triage.",
   "repository": "https://github.com/boh5/opc-skills",
   "homepage": "https://github.com/boh5/opc-skills#readme",
   "author": {
@@ -21,6 +21,7 @@
     "x-writing",
     "illustrated-video",
     "backlink-building",
+    "reddit-warmup",
     "reddit-promoter",
     "reddit-inbox"
   ],
@@ -28,7 +29,7 @@
   "interface": {
     "displayName": "OPC Skills",
     "shortDescription": "Research, backlinks, content",
-    "longDescription": "Discover product and SEO opportunities, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, run review-gated Reddit product promotion with dual visibility verification, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
+    "longDescription": "Discover product and SEO opportunities, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, build authentic Reddit account credibility and Comment Karma safely, run review-gated Reddit product promotion with dual visibility verification, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
     "developerName": "OPC Skills contributors",
     "category": "Education & Research",
     "capabilities": [
@@ -40,6 +41,7 @@
       "AI and technology topic discovery",
       "Source-backed X drafting",
       "Curiosity-driven everyday human explainer series",
+      "Reddit account warmup with CQS/Karma ladder, anti-AI voice and survival audits",
       "Review-gated Reddit promotion with subreddit checks and dual visibility verification",
       "Reddit inbox triage and verified replies through Computer Use"
     ],

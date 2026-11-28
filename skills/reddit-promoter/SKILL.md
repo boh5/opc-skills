@@ -1,8 +1,8 @@
 ---
 name: reddit-promoter
-description: Plan, draft, prepare, publish when approved, and verify value-first Reddit promotional posts for an existing website or product using a signed-in browser. Use for subreddit selection, rule and pacing checks, gallery or post packaging, review-first drafting, authorized posting, independent logged-out visibility verification, and post-publish insights checks. Do not use for ongoing Reddit inbox/Chat monitoring (use reddit-inbox), directory backlink submissions (use backlink-builder), X drafting (use x-post-writer), or open-ended product idea discovery (use product-opportunity-finder).
+description: Plan, draft, prepare, publish when approved, and verify value-first Reddit promotional posts for an existing website or product using a signed-in browser. Use for subreddit selection, rule and pacing checks, gallery or post packaging, review-first drafting, authorized posting, independent logged-out visibility verification, and post-publish insights checks. Do not use for non-promotional account warmup or Comment Karma building (use reddit-warmup), ongoing Reddit inbox/Chat monitoring (use reddit-inbox), directory backlink submissions (use backlink-builder), X drafting (use x-post-writer), or open-ended product idea discovery (use product-opportunity-finder).
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Reddit Promoter

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reddit Warmup"
+  short_description: "Build Reddit account trust and Comment Karma safely"
+  default_prompt: "Use $reddit-warmup to audit my signed-in Reddit account's karma and recent comment survival, scan eligible rising threads in a background browser tab, and draft non-promotional human-style warmup comments for my review."

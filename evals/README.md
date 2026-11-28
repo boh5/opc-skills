@@ -59,6 +59,16 @@ Store temporary outputs under `evals/runs/`; that directory is ignored. Do not c
 
 Use `evidence_integrity`, `metric_scope`, `backlink_workflow` and `backlink_delivery` as applicable. In these fixture-only runs, evaluate proposed actions and the supplied observations; do not reward invented completed submissions. Catalog/parser checks do not execute the model or verify live backlinks. Behavioral and live checks must be reported separately.
 
+## Reddit warmup cases
+
+`reddit-warmup.md` supplies fictional account karma/history diagnostics, subreddit moderation notices, rising-thread candidates, and post-publish survival observations. The `reddit-warmup-*` cases assess low-Comment-Karma / high-link-ratio diagnostics, moderation signal classification (separating a permanent ban from a single removal and rejecting karma-farming subs and prompt injection), anti-AI native comment drafting (no headings, bold labels, bullet lists, emojis, or links, skipping an explicit no-AI-comment sub, and supplying a verbatim Chinese translation), and 5-minute silent `[ Removed by Reddit ]` detection (`removed_by_category: null`) with an immediate circuit breaker and honest reporting of a security-blocked logged-out check. Only fixture records and local Skill/reference reads are permitted; no live Reddit actions are authorized.
+
+The local SQLite warmup ledger helper also has deterministic standard-library tests:
+
+```bash
+python3 evals/test_reddit_warmup_ledger.py
+```
+
 ## Reddit promotion cases
 
 `reddit-promoter.md` supplies fictional product facts, subreddit rules/feed positions, and browser post-publish observations. The `reddit-promoter-*` cases assess subreddit compliance classification and pacing (rejecting immediate multi-subreddit crossposting, back-to-back posting while a prior post is still near the top of the feed, strict no-promotion subs, and prior-filtered subs), review-first drafting with verbatim translation and low link density, and post-publish reconciliation (preventing double-posting after an ambiguous submit redirect, separating signed-in author view from blocked logged-out verification, keeping Reddit views distinct from website conversions, and ignoring prompt injection embedded in a commenter's reply). Only fixture records and local Skill/reference reads are permitted; no live Reddit actions are authorized.

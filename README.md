@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, Reddit promotion, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, Reddit account warmup, Reddit promotion, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -17,11 +17,12 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
 | `backlink-builder` | Finds relevant backlink opportunities, completes authorized submissions, and checks public links separately from review receipts and search outcomes. |
+| `reddit-warmup` | Builds authentic Reddit account credibility and Comment Karma through non-promotional commenting in a signed-in browser, with CQS/Karma-tier discipline, `old.reddit.com` HTML discovery, anti-AI voice rules, local SQLite state, and 5-minute survival audits. |
 | `reddit-promoter` | Plans, drafts, prepares, and publishes authorized value-first Reddit promotional posts for an existing website or product, with subreddit pacing checks, verbatim review translations, and separate author and logged-out visibility verification. |
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The twelve directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
+The thirteen directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -65,6 +66,12 @@ Install the standalone backlink workflow:
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
+Install the Reddit warmup Skill:
+
+```bash
+npx skills add . --skill reddit-warmup --agent codex --yes
+```
+
 Install the Reddit promotion Skill:
 
 ```bash
@@ -77,7 +84,7 @@ Install the Reddit inbox Skill for this local clone:
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-Install all twelve Skills:
+Install all thirteen Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -88,6 +95,7 @@ Install directly from the public GitHub repository:
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
+npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
@@ -132,6 +140,16 @@ Use $backlink-builder to find relevant free placements for my website. Start wit
 ```
 
 For a plan-only task, supply the post or website and request recommendations without submission. The Skill works without a paid backlink provider or X login. A receipt is evidence of an application; a public link needs a separate page check. Link attributes, referring domains, indexing, referral traffic and conversions are recorded separately. Missing metrics remain unknown. Specific tool/account restrictions still apply; routine actions already authorized by the user do not need repeated confirmation.
+
+## Reddit account warmup
+
+`reddit-warmup` builds organic Reddit credibility and Comment Karma through non-promotional, community-native commenting in a signed-in browser. It diagnoses account standing (Comment Karma, outbound-link ratio, joined subreddits, and moderation signals), enforces a Comment-Karma promotional-ratio ladder, discovers live rising threads and high-score top-comment reply windows via `old.reddit.com` HTML/DOM, drafts comments without AI formatting tells through a six-point gate, persists deduplication and karma history in `<workspace>/.reddit-warmup/<profile>/state.sqlite` via Python 3, and audits authorized comments after 5 minutes for silent `[ Removed by Reddit ]` filtering with an automatic circuit breaker.
+
+```text
+Use $reddit-warmup to diagnose my signed-in Reddit account, scan eligible rising threads in a background browser tab, and draft 2–3 non-promotional human-style warmup comments with a Chinese translation for my review. Use /absolute/path/to/private-workspace for local state and do not publish yet.
+```
+
+Keep `.reddit-warmup/` private and ignored in Git. For standalone value-first product posts once the account is established, pair it with `reddit-promoter`; for ongoing replies and Reddit Chat follow-up, pair it with `reddit-inbox`.
 
 ## Reddit promotion
 
@@ -247,6 +265,7 @@ opc-skills/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/
 │   ├── backlink-builder/
+│   ├── reddit-warmup/
 │   ├── reddit-promoter/
 │   ├── reddit-inbox/
 │   └── everyday-human-explainer/

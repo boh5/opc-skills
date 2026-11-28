@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、Reddit 社区推广、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、Reddit 账号养号、Reddit 社区推广、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 十二个平级 Skill
+## 十三个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -15,6 +15,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会，完成已授权的提交，分别核验回执、公开链接与后续搜索效果。 |
+| `reddit-warmup` | 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma，包含 CQS/Karma 阶梯风控、`old.reddit.com` HTML 选帖、去 AI 味写作、本地 SQLite 台账与发后 5 分钟存活熔断复查。 |
 | `reddit-promoter` | 为已有网站或产品策划、起草、装填并在你审查批准后发布价值优先的 Reddit 推广帖，检查版规与发帖错峰、提供逐句中文审校翻译，并分开核验作者态与独立匿名可见性。 |
 | `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
 | `everyday-human-explainer` | 先搜集优秀的现成文章、播客和视频，英文优先，经翻译校订与口播改编，制作人类日常问题解说；沿用阿苔、粗墨线平涂画风与 F2 声音，以真实音频驱动 Remotion 切镜和字幕。 |
@@ -63,6 +64,12 @@ npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
+安装 Reddit 账号养号 Skill：
+
+```bash
+npx skills add . --skill reddit-warmup --agent codex --yes
+```
+
 安装 Reddit 社区推广 Skill：
 
 ```bash
@@ -75,7 +82,7 @@ npx skills add . --skill reddit-promoter --agent codex --yes
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-安装全部十二个 Skill：
+安装全部十三个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -86,6 +93,7 @@ npx skills add . --skill '*' --agent codex --global --yes
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
+npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
@@ -108,6 +116,16 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
 
 只需要方案时，提供帖子或网站并说明不提交。Skill 不要求付费外链数据库或 X 登录。回执只能证明申请已送出，公开外链要另开页面核验；链接属性、新增引用域名、搜索收录、来源流量和转化分别记录，未知指标保持未知。遵守宿主实际的账号与工具限制，已经授权的常规动作不逐站重复确认。
+
+## Reddit 账号养号
+
+`reddit-warmup` 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma。它会先诊断账号实时状态（Comment Karma、外链占比、已加入版块与版主消息信号），按 Comment Karma 阶梯严格限制推广比例，通过 `old.reddit.com` HTML/DOM 扫描 Rising 前排帖与高赞楼层二层回复机会，按去 AI 排版味规范和 6 项门禁起草评论，用 Python 3 在工作区 `<workspace>/.reddit-warmup/<profile>/state.sqlite` 维护去重与 Karma 台账，并在已授权发评后 5 分钟复查 `body` 抓静默删评（`[ Removed by Reddit ]`）并触发熔断。
+
+```text
+用 $reddit-warmup 诊断我已登录的 Reddit 账号状态，在后台标签页扫描适合养号的 Rising 帖子，帮我起草 2–3 条零外链、真人语气的英文评论并附中文翻译供我审查。本地台账保存在 /absolute/path/to/private-workspace，先不要发布。
+```
+
+请把 `.reddit-warmup/` 保持私有并在 Git 中忽略。账号养稳后发独立推广帖可配合 `reddit-promoter`，持续跟进帖子回复和私信可配合 `reddit-inbox`。
 
 ## Reddit 社区推广
 
