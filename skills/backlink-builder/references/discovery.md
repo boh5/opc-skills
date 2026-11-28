@@ -25,9 +25,10 @@ Use the platform's current public rules and final submission route. Check:
 
 - Eligible product type and category: a developer-tool directory does not accept every website built by a developer.
 - Existing listing, pending review, prior PR, launch date, account and age requirements.
-- Free tier limits, moderation delay, paid-only review, required reciprocal badge, uploaded asset constraints (prefer PNG/JPG derivatives when a site ships only `.svg` logos or `.webp` covers) and marketing opt-ins.
-- Explicit human-only / no-AI-agent submission policies, text or math anti-bot questions, and hidden or "leave this field empty" honeypot traps.
-- Whether it creates a durable indexable public product page, an ephemeral or `noindex` launch wall (e.g., rolling N-item cap), a private dashboard, a queued application or only an outbound tracking link.
+- Free tier limits, actual queue wait times (skip soft-paywall waitlists such as 60-week backlogs or "free slots booked into next year"), moderation delay, paid-only review, pre-selected paid/badge defaults (check whether a separate free, badge-free `nofollow` tier exists on the form), required reciprocal badge, uploaded asset constraints (prefer PNG/JPG derivatives when a site ships only `.svg` logos or `.webp` covers), forced third-party voting gates, ID verification requirements and mandatory newsletter enrollment bundled into login/OAuth.
+- Explicit human-only / no-AI-agent submission policies, text or math anti-bot questions, client-side proof-of-work verification gates, and hidden or "leave this field empty" honeypot traps (including hidden CMS inputs such as ACF `_validate_email`).
+- For curated GitHub repositories or awesome-lists, recent closed-PR `merged_at` history (not just star count or `pushed_at`) to confirm external product PRs are actually merged rather than routinely closed.
+- Whether it creates a durable indexable public product page, an ephemeral or `noindex` launch wall (e.g., rolling N-item cap), a private dashboard, a queued application or only an outbound tracking link, and whether multiple directories share the same operator/template across separate root domains.
 
 Availability can change between a list, landing page and final form. Recheck a stale “free, no account” claim instead of repeatedly attempting the old route. A queue is not a live link. An estimated wait is the platform's claim, not a deadline guarantee.
 

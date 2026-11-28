@@ -13,7 +13,7 @@ Record only what is needed to avoid duplicate actions and substantiate the resul
 | Platform | Canonical platform/operator and submission URL; distinguish different services using the same form host |
 | Qualification | Audience/category fit, current rules URL, actual price, reciprocal link, indexability/`noindex` or retention cap, human-only/anti-bot policy, account or subscription conditions |
 | Authority | Provider/metric, value or unknown, rated domain/subdomain, observation/data dates and source; keep historical claims labeled |
-| Submission | `prepared`, `submitted`, `blocked`, `skipped`, `rejected` or `unknown_result`; timestamp, actual action, receipt/ID/PR and reason (e.g., `human_only_policy`, `anti_bot_challenge`, `paid_only`, `noindex_ephemeral`) |
+| Submission | `prepared`, `submitted`, `blocked`, `skipped`, `rejected` or `unknown_result`; timestamp, actual action, receipt/ID/PR and reason (e.g., `human_only_policy`, `anti_bot_challenge`, `identity_verification_required`, `paid_only`, `free_queue_soft_paywall`, `forced_reciprocal_badge`, `forced_third_party_voting_gate`, `mandatory_newsletter_subscription`, `unmerged_pr_backlog`, `noindex_ephemeral`) |
 | Publication | `not_checked`, `pending`, `account_only`, `unverifiable_bot_wall`, `public_verified`, `removed` or `unknown`; destination URL and verification method (`anonymous_public_html`, `anonymous_browser_rendered`, `signed_in_only`, `unverifiable_bot_wall`) |
 | Link | Exact anchor target, redirect destination if checked, observed `rel` tokens, `noindex` observation, placement type and check time; unknown stays unknown |
 | Outcome | Separate indexing evidence/date, referral traffic window or conversions if actually available |
@@ -21,7 +21,7 @@ Record only what is needed to avoid duplicate actions and substantiate the resul
 
 `submitted` requires an actual receipt or equivalent confirmation. `public_verified` requires an independently opened anonymous public page (raw HTML or zero-cookie rendered browser DOM for client-rendered directories) containing the usable link. When anonymous checks hit a bot or Cloudflare challenge (`unverifiable_bot_wall`), keep that record separate from `public_verified` even if a signed-in page renders live. A past `public_verified` record is historical until rechecked; disappearance does not erase that earlier observation. Append transitions or preserve previous evidence when updating the latest status.
 
-Optional local screenshot/HTML references can preserve an observation when writes are authorized. Otherwise quote the short relevant UI result and describe the checked link in the response. Never store passwords, session data, OAuth tokens, private edit links, signed progress receipt URLs, API access tokens or unrelated mailbox contents. Synthetic test records remain synthetic.
+Optional local screenshot/HTML references can preserve an observation when writes are authorized. Otherwise quote the short relevant UI result and describe the checked link in the response. Never store passwords, session data, OAuth tokens, private edit links, signed progress or post-submit upsell/promote receipt URLs, API access tokens or unrelated mailbox contents. When two distinct root-domain directories appear to share the same operator or platform template, note that observation transparently alongside the distinct root-domain count. Synthetic test records remain synthetic.
 
 ## Reconcile a batch
 

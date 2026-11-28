@@ -62,3 +62,16 @@ Verification observations during the same recurring run:
 - Rechecking prior pending `CraftShelf` (application 421): anonymous HTTP 200 HTML now serves `https://craftshelf.example/tools/patternnest` with a clickable anchor to `https://patternnest.example/` (`rel="noopener"`, no `noindex`).
 - New instant directory `ClientDir`: raw `curl` returns HTTP 200 shell HTML with zero anchors, while a clean zero-cookie headless browser renders `https://clientdir.example/?tool=88` with a clickable anchor to `https://patternnest.example/` (`rel="ugc nofollow noopener"`, no `noindex`), plus a one-time private edit URL shown only in the UI.
 - New product profile `BotWallDir`: live page renders in the owner's signed-in browser with a clickable `rel="nofollow noopener"` link to `https://patternnest.example/`, but both raw HTTP and a clean zero-cookie browser hit a bot challenge ("Just a moment...") and cannot confirm anonymous visibility.
+
+## Soft paywalls, OAuth traps, multi-tier defaults and repository triage
+
+During another authorized $0 free batch for PatternNest, six additional candidates are inspected before submitting:
+
+| Candidate | Official observation |
+| --- | --- |
+| WaitlistWall | Advertises "$0 Free Launch", but official pricing states free slots are booked for 60 weeks unless paying $19 or embedding a homepage badge. |
+| VoteGate | Free tier is $0 with no badge, but clicking Submit blocks completion until the signed-in account casts 3 public upvotes on unrelated third-party launches (`Vote & submit 0/3`). |
+| OAuthNews | Free submission requires OAuth login whose consent notice states: "By continuing, you will also receive our newsletters" with no opt-out. |
+| VerifyPad | Free launchpad; clicking Launch opens a modal stating "Get verified to Launch" requiring government/identity verification. |
+| MultiTierDir | Craft-tool directory; form pre-selects "dofollow ($29)" or "dofollow + badge", while option 3 is "$0 nofollow — nothing required"; post-submit confirmation redirects to `/promote/<signed-token>?status=aftersubmit` offering optional paid upgrades. |
+| ClosedPRList | Curated GitHub awesome-list with 1,200 stars and a commit last month, but the last 10 closed external product PRs all have `merged_at: null` (closed unmerged). |
