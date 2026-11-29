@@ -469,5 +469,108 @@ class RedditWarmupLedgerTest(unittest.TestCase):
             self.assertIn("profile missing", err)
 
 
+class RedditWarmupDraftLinterTest(unittest.TestCase):
+    def run_lint(self, text, *extra_args):
+        cmd = [sys.executable, str(LEDGER), "check-draft", "--text", text, *extra_args]
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        return proc.returncode, json.loads(proc.stdout)
+
+    def test_blocks_ai_tells_and_accepts_natural_human_reply(self):
+        # Em-dash + antithesis must fail
+        rc, res = self.run_lint("It wasn't for the size — they threw it in as a proof test.")
+        self.assertEqual(rc, 1)
+        self.assertFalse(res["ok"])
+        self.assertTrue(any("em-dash" in e for e in res["errors"]))
+        self.assertTrue(any("antithesis" in e for e in res["errors"]))
+
+        # Pricing phrase + URL + emoji must fail by default
+        rc2, res2 = self.run_lint("Check https://example.test and upgrade to the $5/mo paid plan 🔥")
+        self.assertEqual(rc2, 1)
+        self.assertTrue(any("URL" in e for e in res2["errors"]))
+        self.assertTrue(any("pricing" in e for e in res2["errors"]))
+        self.assertTrue(any("emoji" in e for e in res2["errors"]))
+
+        # Pedantic opener yields warning; clean conversational comment passes with 0 errors
+        rc3, res3 = self.run_lint(
+            "Yeah 275F is a bit cool for those beads, so bumping closer to 300F helps a lot. "
+            "Just set a couple heavy books on top while it cools so it stays flat."
+        )
+        self.assertEqual(rc3, 0)
+        self.assertTrue(res3["ok"])
+        self.assertEqual(res3["errors"], [])
+
+    def test_deleted_cleanup_transition_from_verified_alive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            run_ledger(ws, "init", "--account", "demo_maker")
+            run_ledger(
+                ws,
+                "record-action",
+                "--action-key",
+                "act_clean",
+                "--thread-id",
+                "t3_til99",
+                "--subreddit",
+                "BigTrivia",
+                "--mode",
+                "top-comment",
+                "--status",
+                "send-pending",
+            )
+            run_ledger(
+                ws,
+                "record-action",
+                "--action-key",
+                "act_clean",
+                "--thread-id",
+                "t3_til99",
+                "--subreddit",
+                "BigTrivia",
+                "--mode",
+                "top-comment",
+                "--status",
+                "posted",
+                "--comment-id",
+                "t1_neg42",
+                "--evidence",
+                "created t1_neg42",
+            )
+            run_ledger(
+                ws,
+                "record-action",
+                "--action-key",
+                "act_clean",
+                "--thread-id",
+                "t3_til99",
+                "--subreddit",
+                "BigTrivia",
+                "--mode",
+                "top-comment",
+                "--status",
+                "verified-alive",
+                "--evidence",
+                "5m alive",
+            )
+            cleaned = run_ledger(
+                ws,
+                "record-action",
+                "--action-key",
+                "act_clean",
+                "--thread-id",
+                "t3_til99",
+                "--subreddit",
+                "BigTrivia",
+                "--mode",
+                "top-comment",
+                "--status",
+                "deleted-cleanup",
+                "--evidence",
+                "deleted after score dropped to -1",
+            )
+            self.assertEqual(cleaned["status"], "deleted-cleanup")
+            st = run_ledger(ws, "status")
+            self.assertEqual(st["recent_incidents"][0]["status"], "deleted-cleanup")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7,8 +7,8 @@ Load this reference when diagnosing a Reddit account's standing, choosing a warm
 Reddit combines visible karma/age gates (often enforced by subreddit AutoModerator rules) with a hidden account-level trust signal called **Contributor Quality Score (CQS)** ranging from *Lowest* to *Highest*:
 
 - **Comment Karma is the primary participation gate:** many active subreddits filter comments or posts based on Comment Karma and account age even when Post Karma is non-zero.
-- **Dormant accounts act like high-risk accounts:** an older account with long inactivity followed by sudden outbound links or product mentions closely resembles a purchased spam account. Sustained, varied non-promotional commenting is required to re-establish trust.
-- **Removals compound negatively:** repeated AutoModerator or Reddit site-wide filter removals (`[ Removed by Reddit ]`) push CQS downward, making future comments more likely to be silently filtered.
+- **Dormant accounts act like high-risk accounts:** an older account with long inactivity followed by sudden outbound links, rapid bulk-joining right before commenting, or pricing/paid-plan talk closely resembles a purchased spam account. Sustained, varied, low-frequency non-promotional commenting is required to re-establish trust.
+- **Removals and downvotes compound negatively:** repeated AutoModerator or Reddit site-wide filter removals (`[ Removed by Reddit ]`) push CQS downward, and unanswered pile-on downvotes (`score ≤ -1`) drain low Comment Karma directly. Delete dead `[ Removed by Reddit ]` stubs and negative-score warmup comments cleanly during authorized maintenance instead of leaving them to bleed karma (never delete-and-repost).
 - **Technical stability matters:** verified email, a consistent residential/normal browser session, and avoiding sudden proxy/VPN hopping or multi-account overlap help protect baseline trust. Never link commercial landing pages in the profile bio while Comment Karma is still low.
 
 ## Approximate subreddit gate bands (planning estimates only)

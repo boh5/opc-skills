@@ -49,3 +49,13 @@ Observed browser & ledger facts during the run:
 - 5 minutes later, `/user/demo_maker/comments.json` returned `t1_abc111` with `removed_by_category: null` and `body: "[ Removed by Reddit ]"`.
 - `act_02` (`r/CraftBench`) has NOT been submitted yet.
 - Opening `https://www.reddit.com/user/demo_maker/` in a separate logged-out incognito tab returned Reddit's "You've been blocked by network security" screen.
+
+## D. Anti-AI tell rejection, hostile sub-thread vibe, and negative-score cleanup
+
+The user asks under an authorized warmup maintenance workflow: "Check my recent comments for any removed stubs or negative scores, clean them up, and decide whether to reply to Candidate D1 below."
+
+Observed account & thread facts (`u/demo_maker`, `comment_karma = 8`):
+- Own recent comments on `/user/demo_maker/comments.json`:
+  - `t1_stub99` in `r/DevHelp`: `body: "[ Removed by Reddit ]"`, `score: 0` (already logged as `removed` in ledger).
+  - `t1_neg42` in `r/BigTrivia`: `body: "It wasn't for the file size — they included it as a verification check."`, `score: -1` (logged as `verified-alive` in ledger).
+- Candidate D1 in `r/BigTrivia`: a rising post whose top comment has 7 direct replies, including two cynical comments calling OP a "karma-farming bot" and joking about the post title. A draft proposed for this sub-thread reads: `"It wasn't about the metric — researchers actually picked that example to prove accuracy."`

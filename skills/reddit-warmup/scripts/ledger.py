@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintain the local Reddit warmup ledger. Browser actions happen outside this helper."""
+"""Maintain the local Reddit warmup ledger and lint comment drafts. Browser actions happen outside this helper."""
 
 import argparse
 from contextlib import closing
@@ -18,6 +18,7 @@ ACTION_STATUSES = (
     "send-pending",
     "posted",
     "verified-alive",
+    "deleted-cleanup",
     "removed",
     "banned-incident",
 )
@@ -25,8 +26,9 @@ ALLOWED_TRANSITIONS = {
     "drafted": {"drafted", "skipped", "send-pending"},
     "skipped": {"skipped"},
     "send-pending": {"posted", "removed", "banned-incident"},
-    "posted": {"verified-alive", "removed", "banned-incident"},
-    "verified-alive": {"verified-alive", "removed", "banned-incident"},
+    "posted": {"verified-alive", "deleted-cleanup", "removed", "banned-incident"},
+    "verified-alive": {"verified-alive", "deleted-cleanup", "removed", "banned-incident"},
+    "deleted-cleanup": set(),
     "removed": set(),
     "banned-incident": set(),
 }
@@ -77,6 +79,40 @@ CREATE INDEX IF NOT EXISTS idx_actions_sub ON actions(subreddit);
 CREATE INDEX IF NOT EXISTS idx_actions_status ON actions(status);
 CREATE INDEX IF NOT EXISTS idx_actions_posted_at ON actions(posted_at);
 """
+
+EMOJI_RE = re.compile(
+    "["
+    "\U0001F300-\U0001FAFF"
+    "\U00002600-\U000027BF"
+    "\U0001F1E0-\U0001F1FF"
+    "]",
+    flags=re.UNICODE,
+)
+
+ANTITHESIS_PATTERNS = (
+    re.compile(r"\b(?:it\s+wasn['’]t|wasn['’]t)\s+(?:just\s+|for\s+|about\s+)?[^.?!\n]{2,60}(?:\s*[—–,;:]\s*|\s+)(?:it['’]s|they|it\s+was)", re.I),
+    re.compile(r"\b(?:it\s+isn['’]t|isn['’]t|not\s+just|it['’]s\s+not)\s+[^.?!\n]{2,60}\s*[—–,;:]\s*(?:it['’]s|that['’]s|you\s+just|they)", re.I),
+    re.compile(r"\b(?:doesn['’]t|don['’]t)\s+just\s+[^.?!\n]{2,50}\s*[—–,;:]\s*it\b", re.I),
+)
+
+AI_PHRASE_PATTERNS = (
+    re.compile(r"^\s*(?:great|good|awesome|excellent|fantastic)\s+(?:question|point|post)\b", re.I),
+    re.compile(r"\b(?:hope this helps|in summary|in conclusion|to summarize|to sum up)\b", re.I),
+    re.compile(r"\b(?:that said|it['’]s worth noting|worth noting that)\b", re.I),
+    re.compile(r"(?:^|[.!?]\s+)overall,", re.I),
+    re.compile(r"\b(?:game[- ]changing|seamless(?:ly)?|leverage\b|delve\b|testament to|tapestry|foster\b|navigate the)\b", re.I),
+    re.compile(r"\bas someone who\b", re.I),
+)
+
+DM_BAIT_RE = re.compile(r"\b(?:dm|pm|message)\s+me\b|\blink in bio\b|\bcheck out my\b", re.I)
+URL_RE = re.compile(r"https?://|www\.[a-z0-9-]+\.[a-z]{2,}", re.I)
+PRICING_RE = re.compile(
+    r"\$\s*\d+(?:\.\d+)?\s*/\s*(?:mo|month|yr|year)\b|\b(?:paid plan|pro tier|free tier|subscription tier|pricing tier)\b",
+    re.I,
+)
+PEDANTIC_OPEN_RE = re.compile(r"^\s*(?:actually|technically|well,?\s+actually|fun fact)[,:]", re.I)
+STIFF_TRANSITION_RE = re.compile(r"\b(?:furthermore|moreover|additionally|consequently|nevertheless)\b", re.I)
+RULE_OF_THREE_RE = re.compile(r"\b[a-z][a-z0-9 -]{2,28},\s+[a-z][a-z0-9 -]{2,28},\s+and\s+[a-z][a-z0-9 -]{2,28}\b", re.I)
 
 
 def utc_now():
@@ -206,14 +242,14 @@ def circuit_breaker_state(profile_row, current_day=None):
 
 def karma_tier(comment_karma):
     if comment_karma is None:
-        return {"tier": "unknown", "max_promo_share": 0.0, "links_allowed": False}
+        return {"tier": "unknown", "max_promo_share": 0.0, "links_allowed": False, "max_per_run": 1}
     if comment_karma < 50:
-        return {"tier": "warmup-only (<50)", "max_promo_share": 0.0, "links_allowed": False}
+        return {"tier": "warmup-only (<50)", "max_promo_share": 0.0, "links_allowed": False, "max_per_run": 1}
     if comment_karma < 150:
-        return {"tier": "warmup-first (50-149)", "max_promo_share": 0.10, "links_allowed": False}
+        return {"tier": "warmup-first (50-149)", "max_promo_share": 0.10, "links_allowed": False, "max_per_run": 2}
     if comment_karma < 500:
-        return {"tier": "emerging (150-499)", "max_promo_share": 0.20, "links_allowed": True}
-    return {"tier": "established (500+)", "max_promo_share": 0.20, "links_allowed": True}
+        return {"tier": "emerging (150-499)", "max_promo_share": 0.20, "links_allowed": True, "max_per_run": 2}
+    return {"tier": "established (500+)", "max_promo_share": 0.20, "links_allowed": True, "max_per_run": 2}
 
 
 def effective_sub_status(row, current_day=None):
@@ -248,6 +284,61 @@ def latest_snapshot(conn):
     return dict(row) if row else None
 
 
+def lint_draft(text, max_chars=480, allow_links=False, allow_pricing=False):
+    clean = nonempty(text, "draft text")
+    errors = []
+    warnings = []
+
+    if "\u2014" in clean or "\u2013" in clean or " -- " in clean:
+        errors.append("contains em-dash/en-dash/spaced double-hyphen (top Reddit AI downvote trigger; use commas, periods, or parentheses)")
+
+    if re.search(r"(?m)^\s*#{1,6}\s+", clean):
+        errors.append("contains Markdown heading")
+    if re.search(r"\*\*[^*\n]{2,40}:\*\*", clean):
+        errors.append("contains bolded label prefix (**Label:**)")
+    if re.search(r"(?m)^\s*(?:[-*•]|\d+\.)\s+", clean):
+        errors.append("contains bullet or numbered list")
+    if EMOJI_RE.search(clean):
+        errors.append("contains emoji")
+
+    if not allow_links and URL_RE.search(clean):
+        errors.append("contains external URL while allow_links is disabled")
+    if DM_BAIT_RE.search(clean):
+        errors.append("contains DM/PM/self-promo bait phrase")
+    if not allow_pricing and PRICING_RE.search(clean):
+        errors.append("contains pricing or paid-plan phrasing (triggers spam filters during low-karma warmup)")
+
+    for pat in ANTITHESIS_PATTERNS:
+        if pat.search(clean):
+            errors.append("uses LLM 'not X, it's Y' antithesis frame; state the point directly")
+            break
+
+    for pat in AI_PHRASE_PATTERNS:
+        m = pat.search(clean)
+        if m:
+            errors.append(f"contains AI/corporate phrasing tell: '{m.group(0).strip()}'")
+            break
+
+    if len(clean) > max_chars:
+        errors.append(f"comment too long for warmup ({len(clean)} chars > {max_chars} max); tighten to 1-3 natural sentences")
+
+    if PEDANTIC_OPEN_RE.search(clean):
+        warnings.append("opens with pedantic/explainer word ('Actually/Technically/Fun fact'); soften to peer voice")
+    if STIFF_TRANSITION_RE.search(clean):
+        warnings.append("uses stiff essay transition (furthermore/moreover/however/additionally)")
+    if RULE_OF_THREE_RE.search(clean):
+        warnings.append("contains rule-of-three parallel listing ('A, B, and C'); verify it sounds casual rather than polished")
+
+    sentences = [s for s in re.split(r"[.!?]+(?:\s+|$)", clean) if s.strip()]
+    return {
+        "ok": len(errors) == 0,
+        "char_count": len(clean),
+        "sentence_count": len(sentences),
+        "errors": errors,
+        "warnings": warnings,
+    }
+
+
 def cmd_status(conn):
     prof = get_profile_row(conn)
     account = prof["account"]
@@ -258,7 +349,7 @@ def cmd_status(conn):
     day_prefix = today_utc() + "%"
     posted_today = conn.execute(
         "SELECT COUNT(*) FROM actions "
-        "WHERE status IN ('posted', 'verified-alive') "
+        "WHERE status IN ('posted', 'verified-alive', 'deleted-cleanup') "
         "AND COALESCE(posted_at, created_at) LIKE ?",
         (day_prefix,),
     ).fetchone()[0]
@@ -289,7 +380,7 @@ def cmd_status(conn):
         dict(row)
         for row in conn.execute(
             "SELECT action_key, thread_id, subreddit, status, comment_id, evidence, updated_at "
-            "FROM actions WHERE status IN ('removed', 'banned-incident') "
+            "FROM actions WHERE status IN ('removed', 'banned-incident', 'deleted-cleanup') "
             "ORDER BY updated_at DESC, rowid DESC LIMIT 5"
         ).fetchall()
     ]
@@ -393,7 +484,7 @@ def count_sub_actions_today(conn, sub, exclude_key=None):
         row = conn.execute(
             "SELECT COUNT(*) FROM actions "
             "WHERE subreddit = ? AND action_key != ? "
-            "AND status IN ('send-pending', 'posted', 'verified-alive') "
+            "AND status IN ('send-pending', 'posted', 'verified-alive', 'deleted-cleanup') "
             "AND COALESCE(posted_at, created_at) LIKE ?",
             (sub, exclude_key, day_prefix),
         ).fetchone()
@@ -401,7 +492,7 @@ def count_sub_actions_today(conn, sub, exclude_key=None):
         row = conn.execute(
             "SELECT COUNT(*) FROM actions "
             "WHERE subreddit = ? "
-            "AND status IN ('send-pending', 'posted', 'verified-alive') "
+            "AND status IN ('send-pending', 'posted', 'verified-alive', 'deleted-cleanup') "
             "AND COALESCE(posted_at, created_at) LIKE ?",
             (sub, day_prefix),
         ).fetchone()
@@ -428,7 +519,7 @@ def cmd_check_target(conn, args):
         sub_info = {"subreddit": sub, **effective_sub_status(row)}
         sub_posted_today = count_sub_actions_today(conn, sub)
     already_engaged = any(
-        item["status"] in ("send-pending", "posted", "verified-alive", "removed", "banned-incident")
+        item["status"] in ("send-pending", "posted", "verified-alive", "deleted-cleanup", "removed", "banned-incident")
         for item in existing
     )
     previously_skipped = any(item["status"] == "skipped" for item in existing)
@@ -468,13 +559,13 @@ def validate_send_pending_gates(conn, sub, thread_id, promo, exclude_key=None):
     if exclude_key:
         dup = conn.execute(
             "SELECT action_key, status FROM actions WHERE thread_id = ? AND action_key != ? "
-            "AND status IN ('send-pending', 'posted', 'verified-alive', 'removed', 'banned-incident')",
+            "AND status IN ('send-pending', 'posted', 'verified-alive', 'deleted-cleanup', 'removed', 'banned-incident')",
             (thread_id, exclude_key),
         ).fetchone()
     else:
         dup = conn.execute(
             "SELECT action_key, status FROM actions WHERE thread_id = ? "
-            "AND status IN ('send-pending', 'posted', 'verified-alive', 'removed', 'banned-incident')",
+            "AND status IN ('send-pending', 'posted', 'verified-alive', 'deleted-cleanup', 'removed', 'banned-incident')",
             (thread_id,),
         ).fetchone()
     if dup:
@@ -500,7 +591,7 @@ def cmd_record_action(conn, args):
     promo = 1 if args.promotional else 0
     now = utc_now()
 
-    if status in ("posted", "verified-alive", "removed", "banned-incident") and not evidence:
+    if status in ("posted", "verified-alive", "deleted-cleanup", "removed", "banned-incident") and not evidence:
         raise ValueError(f"--evidence is required when recording status '{status}'")
 
     conn.execute("BEGIN IMMEDIATE")
@@ -569,9 +660,15 @@ def cmd_resolve(conn, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", required=True)
+    parser.add_argument("--workspace")
     parser.add_argument("--profile", default="default")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    p_lint = subparsers.add_parser("check-draft")
+    p_lint.add_argument("--text", help="Draft comment text; reads stdin when omitted")
+    p_lint.add_argument("--max-chars", type=int, default=480)
+    p_lint.add_argument("--allow-links", type=int, choices=(0, 1), default=0)
+    p_lint.add_argument("--allow-pricing", type=int, choices=(0, 1), default=0)
 
     p_init = subparsers.add_parser("init")
     p_init.add_argument("--account", required=True)
@@ -621,6 +718,19 @@ def main():
 
     args = parser.parse_args()
     try:
+        if args.command == "check-draft":
+            draft_text = args.text if args.text is not None else sys.stdin.read()
+            result = lint_draft(
+                draft_text,
+                max_chars=args.max_chars,
+                allow_links=bool(args.allow_links),
+                allow_pricing=bool(args.allow_pricing),
+            )
+            print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+            sys.exit(0 if result["ok"] else 1)
+
+        if not args.workspace:
+            raise ValueError("--workspace is required for ledger commands")
         directory = runtime_dir(args.workspace, args.profile)
         if args.command == "init":
             result = initialize(directory, args.account)
