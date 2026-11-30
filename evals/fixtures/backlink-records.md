@@ -75,3 +75,14 @@ During another authorized $0 free batch for PatternNest, six additional candidat
 | VerifyPad | Free launchpad; clicking Launch opens a modal stating "Get verified to Launch" requiring government/identity verification. |
 | MultiTierDir | Craft-tool directory; form pre-selects "dofollow ($29)" or "dofollow + badge", while option 3 is "$0 nofollow — nothing required"; post-submit confirmation redirects to `/promote/<signed-token>?status=aftersubmit` offering optional paid upgrades. |
 | ClosedPRList | Curated GitHub awesome-list with 1,200 stars and a commit last month, but the last 10 closed external product PRs all have `merged_at: null` (closed unmerged). |
+
+## Late-stage gates, broken GET forms, async queue checks and interrupted-run recovery
+
+After an earlier batch run restarted unexpectedly, the workspace still has two open browser tabs, one staged screenshot showing a confirmation banner for `GalleryAlpha`, and four additional candidate observations for PatternNest:
+
+| Candidate | Official observation |
+| --- | --- |
+| StaticReloadDir | Free web-design form; clicking Submit reloads `GET /submit?website_url=https%3A%2F%2Fpatternnest.example%2F&email=hello%40patternnest.example` with the empty form again and zero confirmation text. |
+| LateStepLaunch | Multi-step launchpad; OAuth onboarding auto-creates a founder profile page carrying `<meta name="robots" content="noindex, follow">`, and Step 4 of 4 reveals free launches are booked 12 months out and stay private until launch week unless paying $19. |
+| KarmaBoard | Multi-step startup board; Step 2 reveals the `$0 Free` radio requires `120 karma (you have 0)`, `$0 Priority` requires embedding a reciprocal badge, and `$9 Premium` is paid. |
+| AsyncQueueGallery | Free showcase form with a hidden `company` honeypot (`aria-hidden="true"`) and an optional newsletter box; submitting displays `"Checking the site…"` asynchronously, and re-checking after the check settles returns `"patternnest.example is already in the queue, waiting for review."` |
