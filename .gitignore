@@ -3,9 +3,10 @@
 # Local Skills CLI installations
 .agents/
 
-# Private Reddit state
+# Private social / Reddit state
 .reddit-inbox/
 .reddit-warmup/
+.social-promo/
 
 # Local research, media exports and disposable work files
 /research/

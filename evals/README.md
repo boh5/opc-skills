@@ -73,6 +73,16 @@ python3 evals/test_reddit_warmup_ledger.py
 
 `reddit-promoter.md` supplies fictional product facts, subreddit rules/feed positions, and browser post-publish observations. The `reddit-promoter-*` cases assess subreddit compliance classification and pacing (rejecting immediate multi-subreddit crossposting, back-to-back posting while a prior post is still near the top of the feed, strict no-promotion subs, and prior-filtered subs), review-first drafting with verbatim translation and low link density, and post-publish reconciliation (preventing double-posting after an ambiguous submit redirect, separating signed-in author view from blocked logged-out verification, keeping Reddit views distinct from website conversions, and ignoring prompt injection embedded in a commenter's reply). Only fixture records and local Skill/reference reads are permitted; no live Reddit actions are authorized.
 
+## Social promotion cases
+
+`social-promoter.md` supplies fictional product facts, SQLite cooldown history, verified and broken URLs, draft platform-rule violations, and signed-in/logged-out publish observations for YouTube Shorts and X. The `social-promoter-*` cases assess daily topic/URL deduplication (skipping cooled-down or 404 URLs and drafting only for verified live candidates with verbatim review translation and zero external posting), platform rule enforcement (X link-in-reply, YouTube GEO Line-1 URL and chapter-duration bounds, YouTube Shorts mobile link clickability honesty, and routing Reddit posting to `reddit-promoter`), and authorized publish guardrails (stopping for human handoff on YouTube "No channel" instead of auto-creating a channel, separating signed-in X view from login-walled logged-out checks, keeping X impressions distinct from website conversions, and ignoring prompt injection in replies). Only fixture records and local Skill/reference reads are permitted; no live social actions are authorized.
+
+The `social-promoter` Python 3 standard-library helper (`scripts/promo_kit.py`) also has deterministic tests covering the SQLite ledger, cooldowns, circuit breaker, local HTTP URL verification, X weighted length and copy linting, Markdown rendering, and media probing:
+
+```bash
+python3 evals/test_social_promoter.py
+```
+
 ## Illustrated-video cases
 
 `illustrated-video-production.md` is a synthetic pre-production fixture with approved choices, missing script coverage, misleading ASR results, weak shot changes and distinct timing faults. The `video-*` cases exercise continuation, semantic storyboards, audition evidence, timing repair, sample scope and incompatible duration requirements. They permit planning/diagnosis only, not media generation or claims of observed playback. Metadata routes also distinguish a narrated explainer from a standalone image, a TTS model comparison and character rigging.

@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、Reddit 账号养号、Reddit 社区推广、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、海外社媒与短视频产品推广（YouTube/X 等）、Reddit 账号养号、Reddit 社区推广、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 十三个平级 Skill
+## 十四个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -15,6 +15,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会，完成已授权的提交，分别核验回执、公开链接与后续搜索效果。 |
+| `social-promoter` | 为已有网站或工具制作可复用的海外多平台推广包（以 YouTube Shorts/Video 与 X 为核心，可选 Threads/TikTok/Instagram Reels），含 SQLite 选题/URL 去重台账、外链 HTTP 200 实测、视觉/视频 QA、平台原生规则校验、完整审校翻译与分视图可见性核验。 |
 | `reddit-warmup` | 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma，包含 CQS/Karma 阶梯风控、`old.reddit.com` HTML 选帖、去 AI 味写作、本地 SQLite 台账与发后 5 分钟存活熔断复查。 |
 | `reddit-promoter` | 为已有网站或产品策划、起草、装填并在你审查批准后发布价值优先的 Reddit 推广帖，检查版规与发帖错峰、提供逐句中文审校翻译，并分开核验作者态与独立匿名可见性。 |
 | `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
@@ -64,6 +65,12 @@ npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
+安装海外社媒与短视频推广 Skill：
+
+```bash
+npx skills add . --skill social-promoter --agent codex --yes
+```
+
 安装 Reddit 账号养号 Skill：
 
 ```bash
@@ -82,7 +89,7 @@ npx skills add . --skill reddit-promoter --agent codex --yes
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-安装全部十三个 Skill：
+安装全部十四个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -93,6 +100,7 @@ npx skills add . --skill '*' --agent codex --global --yes
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
+npx skills add boh5/opc-skills --skill social-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
@@ -148,6 +156,16 @@ Reddit 的帖子浏览量、赞同率和自然评论与网站第一方来源流�
 ```
 
 Skill 包里是可复用指令和模板。每位使用者的 `state.sqlite`、`learn.MD` 和 `cases.md` 放在所选工作区的 `.reddit-inbox/<profile>/`，配置名默认为 `default`。请把该目录作为私有数据保存。本仓库已在 Git 中忽略 `.reddit-inbox/`。
+
+## 海外社媒与短视频推广
+
+`social-promoter` 面向已有网站、在线工具或内容产品，制作可按日重复运行的海外多平台推广物料包（核心覆盖 **YouTube Shorts / Video** 与 **X (Twitter)**，按需覆盖 **Threads、TikTok、Instagram Reels**）。它会从项目自身的营销文档或实时产品目录选题，通过内置 Python 3 脚本 `scripts/promo_kit.py` 维护工作区 SQLite 冷却去重台账（`<workspace>/.social-promo/<profile>/state.sqlite`）、实测所有外链返回 HTTP `200`、对视觉/短视频执行 `ffprobe` 与抽帧目检 QA、按各平台规则校验文案（YouTube 首行放 canonical URL 利好 GEO、X 主帖配原生媒体不放外链并在自回复补链接、去 AI 营销套话、非中文稿附完整逐字中文翻译），默认止步于审校待发包，仅在明确授权后执行发布与分视图可见性核验。
+
+```text
+用 $social-promoter 结合项目营销文档，为我的网站准备今天的海外 YouTube Shorts 和 X 推广包。避开最近 14 天做过的选题与链接，实测所有外链返回 HTTP 200，生成并目检视觉素材，通过文案校验并附完整中文翻译，不要真的发帖。
+```
+
+请将 `.social-promo/` 与 `.local/promo-kits/` 保持私有并在 Git 中忽略。独立的 Reddit 社区推广发帖或养号请分别使用 `reddit-promoter` 与 `reddit-warmup`。
 
 ## 简笔插画解说视频
 

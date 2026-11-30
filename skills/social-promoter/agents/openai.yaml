@@ -1,0 +1,4 @@
+interface:
+  display_name: "Social Promoter"
+  short_description: "Promote products on YouTube, X, and social"
+  default_prompt: "Use $social-promoter to plan a non-duplicate overseas product promotion kit for my website across YouTube Shorts/Video and X (plus optional Threads/TikTok/Reels), verify every URL returns HTTP 200, produce and QA visual assets, lint and translate the copy for my review, and stop without posting."

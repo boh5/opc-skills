@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, Reddit account warmup, Reddit promotion, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, overseas social/short-video product promotion, Reddit account warmup, Reddit promotion, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -17,12 +17,13 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
 | `backlink-builder` | Finds relevant backlink opportunities, completes authorized submissions, and checks public links separately from review receipts and search outcomes. |
+| `social-promoter` | Plans, produces/QAs visual or short-video assets, drafts, lints, and optionally publishes overseas multi-platform product promotion kits across YouTube (Shorts/Video), X (native media + link-in-reply), and companion channels (Threads, TikTok, Reels) with live HTTP 200 URL checks and SQLite cooldown ledgers. |
 | `reddit-warmup` | Builds authentic Reddit account credibility and Comment Karma through non-promotional commenting in a signed-in browser, with CQS/Karma-tier discipline, `old.reddit.com` HTML discovery, anti-AI voice rules, local SQLite state, and 5-minute survival audits. |
 | `reddit-promoter` | Plans, drafts, prepares, and publishes authorized value-first Reddit promotional posts for an existing website or product, with subreddit pacing checks, verbatim review translations, and separate author and logged-out visibility verification. |
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The thirteen directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
+The fourteen directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -66,6 +67,12 @@ Install the standalone backlink workflow:
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
+Install the overseas social promotion Skill:
+
+```bash
+npx skills add . --skill social-promoter --agent codex --yes
+```
+
 Install the Reddit warmup Skill:
 
 ```bash
@@ -84,7 +91,7 @@ Install the Reddit inbox Skill for this local clone:
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-Install all thirteen Skills:
+Install all fourteen Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -95,6 +102,7 @@ Install directly from the public GitHub repository:
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
+npx skills add boh5/opc-skills --skill social-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
@@ -172,6 +180,16 @@ Use $reddit-inbox to review new Reddit notifications, chats, and requests for u/
 ```
 
 The installed package carries reusable instructions and templates. Each installation keeps `state.sqlite`, `learn.MD`, and `cases.md` under its chosen workspace in `.reddit-inbox/<profile>/`. The default profile is `default`. Keep that directory private. This repository already ignores `.reddit-inbox/` in Git.
+
+## Overseas social promotion
+
+`social-promoter` prepares repeatable overseas product promotion kits for an existing website or web tool across **YouTube (Shorts & Video)**, **X (Twitter)**, and optional companion channels (**Threads**, **TikTok**, **Instagram Reels**). It reads the project's own marketing context and live catalog, enforces topic and URL cooldowns via a local Python 3 SQLite ledger (`<workspace>/.social-promo/<profile>/state.sqlite`), verifies every outbound URL returns live HTTP `200`, produces or probes visual/video assets with mandatory visual QA, enforces platform-native mechanics (GEO Line-1 canonical URL on YouTube, native media + zero-link main post + link-in-reply on X), lints copy deterministically via `scripts/promo_kit.py`, and provides verbatim review translations before any authorized publish.
+
+```text
+Use $social-promoter to prepare today's overseas YouTube Shorts and X promotion kit for my website from our product marketing context. Avoid repeating topics from the last 14 days, verify every URL returns HTTP 200, produce and inspect visual assets, lint and translate the copy for my review, and stop without posting.
+```
+
+Keep `.social-promo/` and `.local/promo-kits/` private and ignored in Git. For standalone Reddit community posts or non-promotional warmup, pair it with `reddit-promoter` and `reddit-warmup`.
 
 ## Illustrated explainer videos
 
@@ -265,6 +283,7 @@ opc-skills/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/
 │   ├── backlink-builder/
+│   ├── social-promoter/
 │   ├── reddit-warmup/
 │   ├── reddit-promoter/
 │   ├── reddit-inbox/
