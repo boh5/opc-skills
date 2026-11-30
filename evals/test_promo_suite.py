@@ -1,0 +1,539 @@
+"""Deterministic tests for promo-studio, youtube-promoter, x-promoter, tiktok-promoter, and pinterest-promoter helpers."""
+
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import zlib
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PROMO_HUB = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "promo_hub.py"
+CHECK_YT = REPO_ROOT / "skills" / "youtube-promoter" / "scripts" / "check_youtube.py"
+CHECK_X = REPO_ROOT / "skills" / "x-promoter" / "scripts" / "check_x.py"
+CHECK_TT = REPO_ROOT / "skills" / "tiktok-promoter" / "scripts" / "check_tiktok.py"
+CHECK_PIN = REPO_ROOT / "skills" / "pinterest-promoter" / "scripts" / "check_pinterest.py"
+
+
+def run_py(script: Path, *args, expect_ok: bool = True):
+    proc = subprocess.run([sys.executable, str(script), *args], capture_output=True, text=True)
+    if expect_ok and proc.returncode != 0:
+        raise AssertionError(
+            f"Expected exit 0 for {script.name} {args}, got {proc.returncode}\nstdout={proc.stdout}\nstderr={proc.stderr}"
+        )
+    if not expect_ok and proc.returncode == 0:
+        raise AssertionError(f"Expected non-zero exit for {script.name} {args}, got stdout={proc.stdout}")
+    raw = proc.stdout.strip() or proc.stderr.strip()
+    return json.loads(raw) if raw.startswith("{") else raw
+
+
+def make_tiny_png(path: Path, width: int = 1000, height: int = 1500) -> None:
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    raw = b"".join(b"\x00" + b"\x10\x20\x30" * width for _ in range(height))
+    idat = zlib.compress(raw)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b""))
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/ok":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b"<html><head><title>Live Craft Page</title></head><body>OK</body></html>")
+        elif self.path == "/soft404":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b"<html><head><title>404 Page Not Found</title></head><body>Missing</body></html>")
+        elif self.path == "/gated":
+            self.send_response(302)
+            self.send_header("Location", "/login")
+            self.end_headers()
+        elif self.path == "/login":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b"<html><head><title>Account</title></head><body>Login</body></html>")
+        else:
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(b"Not found")
+
+    def log_message(self, format, *args):
+        return
+
+
+class PromoStudioHubTest(unittest.TestCase):
+    def test_shared_and_local_channel_locks_and_dispatch_enforcement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws_a = root / "project-a"
+            ws_b = root / "project-b"
+            locks = root / "shared-channels.json"
+
+            # Init two separate projects sharing one account-level channel lock file
+            res_a = run_py(PROMO_HUB, "init", "--workspace", str(ws_a), "--project", "MeltDots", "--origin", "https://meltdots.com/", "--channel-locks", str(locks))
+            res_b = run_py(PROMO_HUB, "init", "--workspace", str(ws_b), "--project", "SeatVP", "--origin", "https://seatvp.com/", "--channel-locks", str(locks))
+            self.assertTrue(res_a["initialized"] and res_b["initialized"])
+
+            # Pause reddit globally via shared lock (simulating shadowban on shared Reddit account)
+            run_py(PROMO_HUB, "channel-set", "reddit", "--state", "paused", "--scope", "shared", "--reason", "Shadowban appeal pending", "--channel-locks", str(locks))
+
+            # Disable tiktok only locally for project-a
+            run_py(PROMO_HUB, "channel-set", "tiktok", "--state", "disabled", "--scope", "local", "--reason", "Not using TikTok yet", "--workspace", str(ws_a), "--channel-locks", str(locks))
+
+            # Check resolved channels for Project A vs Project B
+            ch_a = run_py(PROMO_HUB, "channels", "--workspace", str(ws_a), "--channel-locks", str(locks))
+            ch_b = run_py(PROMO_HUB, "channels", "--workspace", str(ws_b), "--channel-locks", str(locks))
+            self.assertFalse(ch_a["channels"]["reddit"]["allowed"])
+            self.assertEqual(ch_a["channels"]["reddit"]["source"], "shared")
+            self.assertFalse(ch_a["channels"]["tiktok"]["allowed"])
+            self.assertEqual(ch_a["channels"]["tiktok"]["source"], "local")
+            self.assertTrue(ch_a["channels"]["x"]["allowed"])
+
+            # Project B automatically inherits shared reddit pause, while tiktok stays enabled!
+            self.assertFalse(ch_b["channels"]["reddit"]["allowed"])
+            self.assertTrue(ch_b["channels"]["tiktok"]["allowed"])
+            self.assertTrue(ch_b["channels"]["youtube"]["allowed"])
+
+            # Attempting drafted OR send-pending on paused reddit in Project B MUST FAIL, while skipped (without --format/--canonical-url) succeeds
+            blocked_draft = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-bts-reddit-draft",
+                "--topic-key", "bts-sg",
+                "--channel", "reddit",
+                "--format", "play-a-reply",
+                "--canonical-url", "https://seatvp.com/venues/sg",
+                "--status", "drafted",
+                expect_ok=False,
+            )
+            self.assertIn("paused", blocked_draft["error"])
+
+            skipped_row = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-bts-reddit-skip",
+                "--topic-key", "bts-sg",
+                "--channel", "reddit",
+                "--status", "skipped",
+                "--notes", "Skipped due to shared shadowban pause",
+            )
+            self.assertEqual(skipped_row["dispatch"]["status"], "skipped")
+            self.assertEqual(skipped_row["dispatch"]["format"], "skipped")
+
+            # Dry-run drafted on healthy channel does NOT burn 14d cooldown
+            run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-bts-x",
+                "--topic-key", "bts-sg",
+                "--channel", "x",
+                "--format", "visual-card",
+                "--canonical-url", "https://seatvp.com/venues/sg",
+                "--status", "drafted",
+            )
+            chk_dry = run_py(PROMO_HUB, "check-candidate", "--workspace", str(ws_b), "--topic-key", "bts-sg", "--url", "https://seatvp.com/venues/sg")
+            self.assertTrue(chk_dry["eligible"])
+
+            # Healthy channel (x) advances drafted -> send-pending -> published; verified-public rejects --verified-logged-out 0
+            run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-bts-x",
+                "--topic-key", "bts-sg",
+                "--channel", "x",
+                "--format", "visual-card",
+                "--canonical-url", "https://seatvp.com/venues/sg",
+                "--status", "send-pending",
+            )
+            pub = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-bts-x",
+                "--topic-key", "bts-sg",
+                "--channel", "x",
+                "--format", "visual-card",
+                "--canonical-url", "https://seatvp.com/venues/sg",
+                "--status", "published",
+                "--post-url", "https://x.com/demo/status/999",
+                "--verified-logged-out", "0",
+            )
+            self.assertEqual(pub["dispatch"]["status"], "published")
+
+            # verified-public MUST reject verified_logged_out=0 and succeed only with 1
+            bad_vp = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-bts-x",
+                "--topic-key", "bts-sg",
+                "--channel", "x",
+                "--format", "visual-card",
+                "--canonical-url", "https://seatvp.com/venues/sg",
+                "--status", "verified-public",
+                "--verified-logged-out", "0",
+                expect_ok=False,
+            )
+            self.assertIn("verified-logged-out 1", bad_vp["error"])
+
+            ok_vp = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-bts-x",
+                "--topic-key", "bts-sg",
+                "--channel", "x",
+                "--format", "visual-card",
+                "--canonical-url", "https://seatvp.com/venues/sg",
+                "--status", "verified-public",
+                "--verified-logged-out", "1",
+            )
+            self.assertEqual(ok_vp["dispatch"]["status"], "verified-public")
+
+            # Pausing channel mid-flight blocks advancing in-flight send-pending -> published; --scope both sets local+shared
+            run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-yt-inflight",
+                "--topic-key", "bts-sg-2",
+                "--channel", "youtube",
+                "--format", "shorts",
+                "--canonical-url", "https://seatvp.com/venues/sg-2",
+                "--status", "send-pending",
+            )
+            both_res = run_py(
+                PROMO_HUB,
+                "channel-set", "youtube",
+                "--state", "paused",
+                "--scope", "both",
+                "--reason", "No YouTube channel created yet",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+            )
+            self.assertFalse(both_res["effective"]["allowed"])
+            blocked_pub = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-yt-inflight",
+                "--topic-key", "bts-sg-2",
+                "--channel", "youtube",
+                "--format", "shorts",
+                "--canonical-url", "https://seatvp.com/venues/sg-2",
+                "--status", "published",
+                "--post-url", "https://youtube.com/shorts/abc",
+                expect_ok=False,
+            )
+            self.assertIn("paused", blocked_pub["error"])
+
+            # Cooldown blocks repeating published topic/URL in Project B
+            chk = run_py(PROMO_HUB, "check-candidate", "--workspace", str(ws_b), "--topic-key", "other", "--url", "https://SEATVP.COM/venues/sg/")
+            self.assertFalse(chk["eligible"])
+
+    def test_pack_validation_probe_media_and_verify_urls(self):
+        server = HTTPServer(("127.0.0.1", 0), _Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            ok_u = run_py(PROMO_HUB, "verify-urls", f"http://127.0.0.1:{port}/ok")
+            self.assertTrue(ok_u["ok"])
+            self.assertEqual(ok_u["results"][0]["title"], "Live Craft Page")
+
+            bad_u = run_py(PROMO_HUB, "verify-urls", f"http://127.0.0.1:{port}/soft404", f"http://127.0.0.1:{port}/gated", expect_ok=False)
+            self.assertFalse(bad_u["ok"])
+            self.assertIn("soft-404", bad_u["results"][0]["soft_error"])
+            self.assertIn("Redirected to login/error path", bad_u["results"][1]["soft_error"])
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            pin = d / "pin.png"
+            make_tiny_png(pin, 1000, 1500)
+            pr = run_py(PROMO_HUB, "probe-media", "--file", str(pin))
+            self.assertTrue(pr["ok"])
+            self.assertEqual(pr["aspect"], "2:3")
+
+            pack = run_py(PROMO_HUB, "schema")
+            pack["primary_url"] = "https://craft-demo.test/tool"
+            pack["verified_urls"] = {"https://craft-demo.test/tool": 200}
+            pack["media"]["assets"] = [{"id": "pin-1", "role": "pin_vertical", "tier": "pin_2x3", "path": str(pin), "qa_passed": True}]
+            pf = d / "pack.json"
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            self.assertTrue(run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media")["ok"])
+
+            # Fail-closed honesty: plan_only cannot claim qa_passed=true or omit shotlist
+            pack["media"] = {"assets": [{"id": "p1", "role": "shotlist_plan", "tier": "plan_only", "qa_passed": True}], "shotlist": []}
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            bad_p = run_py(PROMO_HUB, "validate-pack", "--file", str(pf), expect_ok=False)
+            self.assertIn("qa_passed must be false", "\n".join(bad_p["errors"]))
+            self.assertIn("media.shotlist is required", "\n".join(bad_p["errors"]))
+
+            # --strict-media fails when qa_passed_asset_count == 0, and send-pending --pack-dir enforces per-format fail-closed QA
+            pack["media"] = {
+                "assets": [
+                    {"id": "v1", "role": "primary_video", "tier": "video_9x16", "path": str(pin), "qa_passed": False},
+                    {"id": "pin-ok", "role": "pin_vertical", "tier": "pin_2x3", "path": str(pin), "qa_passed": True},
+                ],
+                "shotlist": [],
+            }
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            ws = d / "ws"
+            run_py(PROMO_HUB, "init", "--workspace", str(ws), "--project", "craft", "--origin", "https://craft-demo.test")
+            # Video channel blocked by fail-closed media gate; Pinterest still channel passes!
+            blocked_vid = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "yt-fail-closed",
+                "--topic-key", "t1",
+                "--channel", "youtube",
+                "--format", "shorts",
+                "--canonical-url", "https://craft-demo.test/tool",
+                "--status", "send-pending",
+                "--pack-dir", str(d),
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed media gate", blocked_vid["error"])
+            ok_pin = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "pin-ok-still",
+                "--topic-key", "t1",
+                "--channel", "pinterest",
+                "--format", "standard-pin",
+                "--canonical-url", "https://craft-demo.test/tool",
+                "--status", "send-pending",
+                "--pack-dir", str(d),
+            )
+            self.assertEqual(ok_pin["dispatch"]["status"], "send-pending")
+
+            # Pack with 0 qa_passed assets fails --strict-media
+            pack["media"]["assets"] = [{"id": "p1", "role": "shotlist_plan", "tier": "plan_only", "qa_passed": False}]
+            pack["media"]["shotlist"] = [{"time": "0:00-0:03", "visual": "Demo", "overlay": "Demo"}]
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            strict_zero = run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media", expect_ok=False)
+            self.assertIn("qa_passed=true", "\n".join(strict_zero["errors"]))
+
+
+class PlatformLintersTest(unittest.TestCase):
+    def test_youtube_linter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "yt.json"
+            good = {
+                "synthetic": True,
+                "format": "shorts",
+                "content_language": "en",
+                "review_language": "zh-CN",
+                "verified_urls": {"https://tool.test/a": 200, "https://tool.test/b": 200},
+                "duration_sec": 24,
+                "thumbnail_text": "15m vs 105m",
+                "title": "Metro Dome 3D Seat Views: Floor vs Upper Deck",
+                "description": (
+                    "Free 3D map (no login): https://tool.test/a\n"
+                    "Compare seats: https://tool.test/b\n\n"
+                    "0:00 Floor PIT2 vs Lower Bowl\n"
+                    "0:08 Side-by-side comparison\n"
+                    "0:18 Upper deck elevation\n\n"
+                    "#SeatView #ConcertSeats #MetroDome"
+                ),
+                "pinned_comment": "Desktop compare tool: https://tool.test/b",
+                "review_translation": {
+                    "title": "Metro Dome 3D 座位视角：内场 vs 上层看台",
+                    "description": "免费 3D 地图（https://tool.test/a）。对比工具（https://tool.test/b）。",
+                    "pinned_comment": "电脑端对比工具（https://tool.test/b）。",
+                },
+            }
+            f.write_text(json.dumps(good, ensure_ascii=False), encoding="utf-8")
+            res = run_py(CHECK_YT, "--file", str(f))
+            self.assertTrue(res["ok"])
+
+            # Bad Shorts: clickable-link claim, chapter >= duration, missing line-1 URL, duplicate thumbnail text, failed media QA
+            bad = dict(good)
+            bad["media_path"] = "assets/broken.mp4"
+            bad["media_qa_passed"] = False
+            bad["thumbnail_text"] = "Metro Dome Seat Views"
+            bad["description"] = "Tap the link in my Shorts description!\n0:00 Intro\n0:26 Past end\nhttps://tool.test/a"
+            f.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+            bres = run_py(CHECK_YT, "--file", str(f), expect_ok=False)
+            joined = "\n".join(bres["errors"])
+            self.assertIn("Line 1 must contain a verified canonical URL", joined)
+            self.assertIn("tap/click links", joined)
+            self.assertIn("video duration", joined)
+            self.assertIn("media_qa_passed is false", joined)
+            self.assertTrue(any("thumbnail_text mostly duplicates" in w for w in bres["warnings"]))
+
+            # Linkless community-post poll succeeds without verified_urls
+            poll = {"synthetic": True, "format": "community-post", "content_language": "en", "post_text": "Which venue should we map next: Tokyo Dome or Wembley?"}
+            f.write_text(json.dumps(poll), encoding="utf-8")
+            self.assertTrue(run_py(CHECK_YT, "--file", str(f))["ok"])
+
+    def test_x_linter_multi_format(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "x.json"
+            # 1) Thread with zero links on Tweet 1, shell filename allowed, link in self_reply
+            thread = {
+                "synthetic": True,
+                "format": "thread",
+                "content_language": "en",
+                "review_language": "zh-CN",
+                "verified_urls": {"https://tool.test/pdf": 200},
+                "link_in_reply": True,
+                "tweets": [
+                    "Replaced our clunky resize.sh script with true 1:1 browser PDF tiling for Perler pegboards. Here is how the math works:",
+                    "1/ Standard 5 mm Perler beads sit on a 29x29 pegboard (145 mm square). Most image prints drift by 4-8% unless scaled at exact nominal pitch.",
+                    "2/ Browser-side tiling splits large grids across US Letter or A4 pages with row/column markers and a full bead count legend.",
+                ],
+                "self_reply": "Try the free browser converter (no login): https://tool.test/pdf",
+                "review_translation": {
+                    "tweets": ["第一条", "第二条", "第三条"],
+                    "self_reply": "免费工具（https://tool.test/pdf）。",
+                },
+            }
+            f.write_text(json.dumps(thread, ensure_ascii=False), encoding="utf-8")
+            self.assertTrue(run_py(CHECK_X, "--file", str(f))["ok"])
+
+            # 2) Listening-reply batch
+            replies = {
+                "synthetic": True,
+                "format": "listening-reply",
+                "content_language": "en",
+                "verified_urls": {"https://tool.test/compare": 200},
+                "replies": [
+                    {
+                        "target_tweet_url": "https://x.com/fan123/status/1899999999999999999",
+                        "reply_text": "Sec 138 row 1 sits around 45 m out at 3.2 m height vs ~73 m at the back. I built a free 3D view compare if you want to inspect rows: https://tool.test/compare",
+                    }
+                ],
+            }
+            f.write_text(json.dumps(replies), encoding="utf-8")
+            self.assertTrue(run_py(CHECK_X, "--file", str(f))["ok"])
+
+            # 3) Violations: bare .test domain in main_post, CJK overflow, failed media QA, quote-tweet linkless default
+            bad = {
+                "synthetic": True,
+                "format": "visual-card",
+                "content_language": "ja",
+                "media_path": "assets/bad.png",
+                "media_qa_passed": False,
+                "verified_urls": {"https://stageview.test/a": 200},
+                "link_in_reply": True,
+                "main_post": "あ" * 135 + " stageview.test",
+                "self_reply": "https://stageview.test/a",
+            }
+            f.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
+            bres = run_py(CHECK_X, "--file", str(f), expect_ok=False)
+            joined = "\n".join(bres["errors"])
+            self.assertIn("exceeds 280 weighted chars", joined)
+            self.assertIn("bare domain", joined)
+            self.assertIn("media_qa_passed is false", joined)
+
+            # Linkless quote-tweet passes by default without forcing link_in_reply=false
+            qt = {
+                "synthetic": True,
+                "format": "quote-tweet",
+                "content_language": "en",
+                "target_tweet_url": "https://x.com/fan/status/1900000000000000002",
+                "main_post": "Tip #1 for stadium end bowls: check track distance before paying lower-tier prices.",
+            }
+            f.write_text(json.dumps(qt), encoding="utf-8")
+            self.assertTrue(run_py(CHECK_X, "--file", str(f))["ok"])
+
+    def test_tiktok_and_pinterest_linters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tf = Path(tmp) / "tt.json"
+            tt_good = {
+                "synthetic": True,
+                "format": "photo-mode",
+                "content_language": "en",
+                "review_language": "zh-CN",
+                "ai_modified": False,
+                "media_paths": ["s1.png", "s2.png", "s3.png", "s4.png"],
+                "media_qa_passed": True,
+                "caption": "Photo to 1:1 printable Perler bead PDF in 3 steps.\n\nConvert directly in your browser across 20 bead palettes free at meltdots.com (link in bio).\n\n#PerlerBeads #FuseBeads #BeadPattern #DIYCrafts",
+                "review_translation": {"caption": "3 步把照片转成 1:1 可打印拼豆 PDF。"},
+            }
+            tf.write_text(json.dumps(tt_good, ensure_ascii=False), encoding="utf-8")
+            self.assertTrue(run_py(CHECK_TT, "--file", str(tf), "--for-publish")["ok"])
+
+            tt_bad = dict(tt_good)
+            tt_bad["media_qa_passed"] = False
+            tt_bad["caption"] = "DM me for link and click the link in my caption! #a #b #c #d #e #f #g #h #i"
+            tf.write_text(json.dumps(tt_bad), encoding="utf-8")
+            tb = run_py(CHECK_TT, "--file", str(tf), expect_ok=False)
+            self.assertIn("DM me", "\n".join(tb["errors"]))
+            self.assertIn("not have clickable links", "\n".join(tb["errors"]))
+            self.assertIn("too many hashtags", "\n".join(tb["errors"]))
+            self.assertIn("media_qa_passed is false", "\n".join(tb["errors"]))
+
+            pf = Path(tmp) / "pin.json"
+            pin_good = {
+                "synthetic": True,
+                "format": "standard-pin",
+                "content_language": "en",
+                "review_language": "zh-CN",
+                "media_path": "assets/pin.png",
+                "media_qa_passed": True,
+                "verified_urls": {"https://tool.test/animals": 200},
+                "destination_url": "https://tool.test/animals",
+                "board": "Perler Bead Patterns",
+                "tagged_topics": ["Perler beads", "Fuse beads", "Animal crafts", "Pixel art"],
+                "ai_modified": False,
+                "title": "Animal Perler Bead Patterns: Cat, Dog, Rabbit and Panda",
+                "description": "Browse free animal fuse bead patterns with exact 26x26 grid sizes, color codes, and bead counts. Open any pattern in your browser to customize colors and export a free PNG or 1:1 printable PDF without signing in.",
+                "alt_text": "Four 26 by 26 fuse bead animal patterns arranged in a two-by-two grid: cat, dog, rabbit, and panda.",
+                "review_translation": {
+                    "title": "动物拼豆图纸：猫、狗、兔与熊猫",
+                    "description": "免费浏览动物拼豆图纸，支持免登录导出 PNG 与 1:1 可打印 PDF。",
+                    "alt_text": "2x2 网格展示 4 张 26x26 动物拼豆图纸。",
+                },
+            }
+            pf.write_text(json.dumps(pin_good, ensure_ascii=False), encoding="utf-8")
+            self.assertTrue(run_py(CHECK_PIN, "--file", str(pf), "--for-publish")["ok"])
+
+            pin_bad = dict(pin_good)
+            del pin_bad["ai_modified"]
+            pin_bad["media_qa_passed"] = False
+            pin_bad["alt_text"] = pin_bad["title"]
+            pin_bad["description"] = "Short #a #b #c"
+            pin_bad["destination_url"] = "https://tool.test/unverified"
+            pf.write_text(json.dumps(pin_bad), encoding="utf-8")
+            pb = run_py(CHECK_PIN, "--file", str(pf), expect_ok=False)
+            joined = "\n".join(pb["errors"])
+            self.assertIn("ai_modified boolean is required", joined)
+            self.assertIn("duplicating title verbatim", joined)
+            self.assertIn("too many hashtags", joined)
+            self.assertIn("destination_url", joined)
+            self.assertIn("media_qa_passed is false", joined)
+
+
+if __name__ == "__main__":
+    unittest.main()

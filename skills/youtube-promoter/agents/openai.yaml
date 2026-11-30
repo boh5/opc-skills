@@ -1,0 +1,4 @@
+interface:
+  display_name: "YouTube Promoter"
+  short_description: "YouTube Shorts, videos, GEO SEO & Studio"
+  default_prompt: "Use $youtube-promoter to adapt a promo pack or product topic into YouTube Shorts, standard 16:9 video, or Community Post metadata with GEO Line-1 URLs, thumbnail-title checks, deterministic linting, and authorized Studio upload verification."

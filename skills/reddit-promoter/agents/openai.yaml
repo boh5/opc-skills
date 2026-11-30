@@ -1,4 +1,4 @@
 interface:
   display_name: "Reddit Promoter"
-  short_description: "Promote products on Reddit with value-first posts"
-  default_prompt: "Use $reddit-promoter to plan and draft a value-first Reddit post for my product or website, check subreddit rules and recent posting history, prepare visuals and copy for my review, and verify public visibility after I approve publishing."
+  short_description: "Reddit galleries, videos & Play A replies"
+  default_prompt: "Use $reddit-promoter to check channel locks, subreddit rules, and pacing, then adapt a promo pack or product topic into a value-first Reddit gallery, native video, walkthrough, or Play A custom-image reply, with 5-minute survival and dual visibility verification when authorized to publish."

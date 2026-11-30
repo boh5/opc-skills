@@ -1,0 +1,4 @@
+interface:
+  display_name: "TikTok Promoter"
+  short_description: "TikTok 9:16 videos, Photo Mode & Studio"
+  default_prompt: "Use $tiktok-promoter to adapt a promo pack or product topic into a TikTok 9:16 video or swipeable Photo Mode carousel with safe-zone QA, searchable captions, deterministic linting, and authorized TikTok Studio upload verification."

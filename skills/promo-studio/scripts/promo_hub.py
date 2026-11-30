@@ -1,0 +1,1259 @@
+#!/usr/bin/env python3
+"""Master promo pack validator, URL verifier, media prober, channel-lock controller, and ledger for promo-studio.
+
+Python 3 standard library only (plus optional ffmpeg/ffprobe for video probing).
+"""
+
+from __future__ import annotations
+
+import argparse
+from contextlib import closing
+from datetime import date, datetime, timedelta, timezone
+import html
+import json
+from pathlib import Path
+import re
+import shutil
+import sqlite3
+import struct
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+
+CHANNELS = ("youtube", "x", "reddit", "tiktok", "pinterest")
+CHANNEL_STATES = ("enabled", "paused", "disabled")
+MEDIA_TIERS = ("video_9x16", "video_16x9", "pin_2x3", "stills", "plan_only", "blocked")
+DISPATCH_STATUSES = (
+    "drafted",
+    "ready-for-review",
+    "send-pending",
+    "published",
+    "verified-public",
+    "failed",
+    "removed",
+    "skipped",
+)
+ALLOWED_NEW_DISPATCHES = {"drafted", "ready-for-review", "send-pending", "skipped"}
+ALLOWED_TRANSITIONS = {
+    "drafted": {"drafted", "ready-for-review", "send-pending", "skipped"},
+    "ready-for-review": {"ready-for-review", "send-pending", "skipped"},
+    "send-pending": {"send-pending", "published", "failed", "removed"},
+    "published": {"published", "verified-public", "removed", "failed"},
+    "verified-public": {"verified-public", "removed"},
+    "failed": {"drafted", "ready-for-review", "send-pending", "skipped", "failed"},
+    "removed": {"removed"},
+    "skipped": {"skipped", "drafted", "ready-for-review"},
+}
+ACTIVE_COOLDOWN_STATUSES = ("send-pending", "published", "verified-public")
+VIDEO_REQUIRED_DISPATCHES = {
+    ("youtube", "shorts"),
+    ("youtube", "video"),
+    ("youtube", "long-to-shorts"),
+    ("tiktok", "video"),
+    ("pinterest", "video-pin"),
+    ("x", "native-video"),
+    ("reddit", "native-video"),
+}
+STILL_REQUIRED_DISPATCHES = {
+    ("pinterest", "standard-pin"),
+    ("tiktok", "photo-mode"),
+    ("x", "visual-card"),
+    ("reddit", "gallery"),
+}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS profile (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    project TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS channel_settings (
+    channel TEXT PRIMARY KEY,
+    state TEXT NOT NULL DEFAULT 'enabled',
+    reason TEXT,
+    until TEXT,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS dispatches (
+    dispatch_key TEXT PRIMARY KEY,
+    topic_key TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    format TEXT NOT NULL,
+    locale TEXT NOT NULL DEFAULT 'en',
+    canonical_url TEXT NOT NULL,
+    normalized_url TEXT NOT NULL,
+    status TEXT NOT NULL,
+    pack_dir TEXT,
+    post_id TEXT,
+    post_url TEXT,
+    verified_logged_out INTEGER,
+    notes TEXT,
+    published_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dispatches_topic ON dispatches(topic_key);
+CREATE INDEX IF NOT EXISTS idx_dispatches_url ON dispatches(normalized_url);
+CREATE INDEX IF NOT EXISTS idx_dispatches_channel ON dispatches(channel);
+CREATE INDEX IF NOT EXISTS idx_dispatches_status ON dispatches(status);
+CREATE INDEX IF NOT EXISTS idx_dispatches_created ON dispatches(created_at);
+"""
+
+PACK_SCHEMA_EXAMPLE = {
+    "schema": "opc-promo-pack/v1",
+    "project": "my-product",
+    "brand_name": "My Product",
+    "topic_key": "feature-or-event-slug",
+    "title": "Human-readable campaign title",
+    "content_language": "en",
+    "review_language": "zh-CN",
+    "rationale": "One sentence explaining why this topic is timely today.",
+    "primary_url": "https://product.example/canonical-page",
+    "verified_urls": {
+        "https://product.example/canonical-page": 200,
+        "https://product.example/compare-or-tool": 200,
+    },
+    "key_facts": [
+        "Concrete verified fact #1 with real numbers or dimensions.",
+        "Concrete verified fact #2 with free/no-login scope.",
+    ],
+    "disclosures": {
+        "independence": "Independent tool, not affiliated with third-party brands.",
+        "limitations": "Honest caveat about accuracy or scope.",
+    },
+    "target_channels": ["youtube", "x", "reddit", "tiktok", "pinterest"],
+    "media": {
+        "assets": [
+            {
+                "id": "main-vertical",
+                "role": "primary_video",
+                "tier": "video_9x16",
+                "path": "assets/demo-9x16.mp4",
+                "width": 1080,
+                "height": 1920,
+                "duration_sec": 22,
+                "qa_passed": True,
+                "qa_frames": ["qa-frames/frame-01.png"],
+                "ai_modified": False,
+                "notes": "Clean headless capture, 6 QA frames visually inspected.",
+            },
+            {
+                "id": "pin-cover",
+                "role": "pin_vertical",
+                "tier": "pin_2x3",
+                "path": "assets/pin-2x3.png",
+                "width": 1000,
+                "height": 1500,
+                "qa_passed": True,
+                "ai_modified": False,
+            },
+        ],
+        "shotlist": [
+            {
+                "time": "0:00-0:03",
+                "visual": "Immediate visual payoff",
+                "overlay": "Short safe-zone overlay",
+                "narration": "Optional concise voiceover line",
+            }
+        ],
+    },
+    "listening_hints": {
+        "x_queries": ["\"exact phrase\" question"],
+        "reddit_queries": ["\"exact phrase\" help"],
+        "target_communities": ["relevant niche hobby/builder communities"],
+    },
+}
+
+STRICT_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
+SOFT_404_TITLE_RE = re.compile(r"\b(?:404|page\s+not\s+found|not\s+found|error\s+404|sign\s+in|log\s+in)\b", re.I)
+SOFT_ERROR_PATH_RE = re.compile(r"/(?:404|not-found|login|signin|sign-in|auth/login)(?:/|$)", re.I)
+PLACEHOLDER_RE = re.compile(
+    r"\b(?:TODO|TBD|FIXME|INSERT_URL|YOUR_URL)\b|\{\{[^}]+\}\}|<(?:url|link|slug|handle|domain)>",
+    re.I,
+)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def fail(message: str, code: int = 2) -> None:
+    print(json.dumps({"ok": False, "error": message}, ensure_ascii=False), file=sys.stderr)
+    sys.exit(code)
+
+
+def validate_strict_date(value: str) -> str:
+    if not STRICT_DATE_RE.match(value):
+        fail(f"Date '{value}' must be strict YYYY-MM-DD")
+    try:
+        date.fromisoformat(value)
+    except ValueError as exc:
+        fail(f"Invalid calendar date '{value}': {exc}")
+    return value
+
+
+def normalize_slug(value: str, label: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "-", value.strip().lower()).strip("-")
+    if not cleaned:
+        fail(f"{label} cannot be empty")
+    return cleaned
+
+
+def normalize_origin(origin: str) -> str:
+    parsed = urllib.parse.urlparse(origin.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        fail(f"Origin must be an absolute http(s) URL, got '{origin}'")
+    return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+
+
+def normalize_url(url: str) -> str:
+    raw = url.strip().rstrip(".,;:!?)")
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return raw
+    scheme = parsed.scheme.lower()
+    netloc = parsed.netloc.lower()
+    path = parsed.path or "/"
+    if path != "/" and path.endswith("/"):
+        path = path.rstrip("/")
+    return urllib.parse.urlunparse((scheme, netloc, path, "", parsed.query, ""))
+
+
+def db_path_for(workspace: str, profile: str) -> Path:
+    ws = Path(workspace).expanduser().resolve()
+    prof = normalize_slug(profile, "profile")
+    return ws / ".promo-studio" / prof / "state.sqlite"
+
+
+def connect_db(path: Path, create: bool = False) -> sqlite3.Connection:
+    if not create and not path.is_file():
+        fail(f"Ledger not initialized at {path}. Run 'init' first.")
+    if create:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path))
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA)
+    return conn
+
+
+def _is_entry_active(entry: dict | None) -> tuple[str, bool]:
+    if not entry:
+        return "enabled", False
+    state = str(entry.get("state", "enabled")).lower()
+    if state == "disabled":
+        return "disabled", False
+    if state == "paused":
+        until = entry.get("until")
+        if until:
+            today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            if today_str > str(until):
+                return "enabled", True
+        return "paused", False
+    return "enabled", False
+
+
+def load_shared_locks(lock_path_str: str | None) -> dict[str, dict]:
+    if not lock_path_str:
+        return {}
+    lp = Path(lock_path_str).expanduser().resolve()
+    if not lp.is_file():
+        return {}
+    try:
+        data = json.loads(lp.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        fail(f"Invalid JSON in shared channel locks file {lp}: {exc}")
+    channels = data.get("channels") if isinstance(data, dict) else {}
+    return channels if isinstance(channels, dict) else {}
+
+
+def save_shared_lock(lock_path_str: str, channel: str, state: str, reason: str | None, until: str | None) -> dict:
+    lp = Path(lock_path_str).expanduser().resolve()
+    lp.parent.mkdir(parents=True, exist_ok=True)
+    data: dict = {"version": 1, "channels": {}}
+    if lp.is_file():
+        try:
+            loaded = json.loads(lp.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+                if not isinstance(data.get("channels"), dict):
+                    data["channels"] = {}
+        except json.JSONDecodeError as exc:
+            fail(f"Invalid JSON in shared channel locks file {lp}: {exc}")
+    entry = {
+        "state": state,
+        "reason": reason if state != "enabled" else None,
+        "until": until if state == "paused" else None,
+        "updated_at": utc_now(),
+    }
+    data["channels"][channel] = entry
+    lp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return entry
+
+
+def resolve_channels(conn: sqlite3.Connection | None, shared_locks_path: str | None) -> dict[str, dict]:
+    local_map: dict[str, dict] = {}
+    if conn is not None:
+        for row in conn.execute("SELECT * FROM channel_settings").fetchall():
+            local_map[row["channel"]] = dict(row)
+    shared_map = load_shared_locks(shared_locks_path)
+
+    priority = {"enabled": 0, "paused": 1, "disabled": 2}
+    resolved: dict[str, dict] = {}
+    for ch in CHANNELS:
+        loc_entry = local_map.get(ch)
+        sh_entry = shared_map.get(ch)
+        loc_state, loc_expired = _is_entry_active(loc_entry)
+        sh_state, sh_expired = _is_entry_active(sh_entry)
+
+        if priority[sh_state] >= priority[loc_state] and sh_state != "enabled":
+            eff = sh_state
+            source = "shared"
+            reason = sh_entry.get("reason") if sh_entry else None
+            until = sh_entry.get("until") if sh_entry else None
+        elif loc_state != "enabled":
+            eff = loc_state
+            source = "local"
+            reason = loc_entry.get("reason") if loc_entry else None
+            until = loc_entry.get("until") if loc_entry else None
+        else:
+            eff = "enabled"
+            source = "default"
+            reason = None
+            until = None
+
+        resolved[ch] = {
+            "effective_state": eff,
+            "allowed": eff == "enabled",
+            "source": source,
+            "reason": reason,
+            "until": until,
+            "local_expired": loc_expired,
+            "shared_expired": sh_expired,
+        }
+    return resolved
+
+
+def cmd_init(args: argparse.Namespace) -> dict:
+    if not args.workspace:
+        fail("--workspace is required for 'init'")
+    project = normalize_slug(args.project, "project")
+    origin = normalize_origin(args.origin)
+    path = db_path_for(args.workspace, args.profile)
+    now = utc_now()
+    with closing(connect_db(path, create=True)) as conn:
+        row = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+        if row:
+            if row["project"] != project or row["origin"] != origin:
+                fail(
+                    f"Profile '{args.profile}' already belongs to project '{row['project']}' "
+                    f"({row['origin']}); refusing to rebind to '{project}' ({origin})."
+                )
+            return {
+                "ok": True,
+                "initialized": False,
+                "db_path": str(path),
+                "project": row["project"],
+                "origin": row["origin"],
+                "channels": resolve_channels(conn, args.channel_locks),
+            }
+        conn.execute(
+            "INSERT INTO profile (id, project, origin, created_at, updated_at) VALUES (1, ?, ?, ?, ?)",
+            (project, origin, now, now),
+        )
+        conn.commit()
+        ch_state = resolve_channels(conn, args.channel_locks)
+    return {
+        "ok": True,
+        "initialized": True,
+        "db_path": str(path),
+        "project": project,
+        "origin": origin,
+        "channels": ch_state,
+    }
+
+
+def cmd_channels(args: argparse.Namespace) -> dict:
+    conn = None
+    if args.workspace:
+        p = db_path_for(args.workspace, args.profile)
+        if p.is_file():
+            conn = connect_db(p, create=False)
+    try:
+        resolved = resolve_channels(conn, args.channel_locks)
+    finally:
+        if conn is not None:
+            conn.close()
+    enabled = [ch for ch, info in resolved.items() if info["allowed"]]
+    blocked = {ch: info for ch, info in resolved.items() if not info["allowed"]}
+    return {
+        "ok": True,
+        "enabled_channels": enabled,
+        "blocked_channels": blocked,
+        "channels": resolved,
+        "shared_locks_file": str(Path(args.channel_locks).expanduser().resolve()) if args.channel_locks else None,
+    }
+
+
+def cmd_channel_set(args: argparse.Namespace) -> dict:
+    channel = args.channel.strip().lower()
+    if channel not in CHANNELS:
+        fail(f"Unsupported channel '{channel}'; expected one of {CHANNELS}")
+    if args.state not in CHANNEL_STATES:
+        fail(f"Unsupported state '{args.state}'; expected one of {CHANNEL_STATES}")
+    until = validate_strict_date(args.until) if args.until else None
+    if until and args.state != "paused":
+        fail("--until is only valid when --state is 'paused'")
+    reason = args.reason.strip() if args.reason else None
+    if args.state in ("paused", "disabled") and not reason:
+        fail(f"--reason is required when setting channel '{channel}' to '{args.state}'")
+
+    if args.scope == "shared":
+        if not args.channel_locks:
+            fail("--channel-locks <path> is required when --scope is 'shared'")
+        saved = save_shared_lock(args.channel_locks, channel, args.state, reason, until)
+        return {
+            "ok": True,
+            "scope": "shared",
+            "channel": channel,
+            "shared_locks_file": str(Path(args.channel_locks).expanduser().resolve()),
+            "entry": saved,
+        }
+
+    if args.scope == "both":
+        if not args.workspace or not args.channel_locks:
+            fail("Both --workspace and --channel-locks <path> are required when --scope is 'both'")
+        saved_shared = save_shared_lock(args.channel_locks, channel, args.state, reason, until)
+        path = db_path_for(args.workspace, args.profile)
+        now = utc_now()
+        with closing(connect_db(path, create=False)) as conn:
+            conn.execute(
+                """
+                INSERT INTO channel_settings (channel, state, reason, until, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(channel) DO UPDATE SET
+                    state = excluded.state,
+                    reason = excluded.reason,
+                    until = excluded.until,
+                    updated_at = excluded.updated_at
+                """,
+                (channel, args.state, reason if args.state != "enabled" else None, until, now),
+            )
+            conn.commit()
+            resolved = resolve_channels(conn, args.channel_locks)
+        return {
+            "ok": True,
+            "scope": "both",
+            "channel": channel,
+            "shared_locks_file": str(Path(args.channel_locks).expanduser().resolve()),
+            "shared_entry": saved_shared,
+            "effective": resolved[channel],
+        }
+
+    if not args.workspace:
+        fail("--workspace is required when --scope is 'local'")
+    path = db_path_for(args.workspace, args.profile)
+    now = utc_now()
+    with closing(connect_db(path, create=False)) as conn:
+        conn.execute(
+            """
+            INSERT INTO channel_settings (channel, state, reason, until, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(channel) DO UPDATE SET
+                state = excluded.state,
+                reason = excluded.reason,
+                until = excluded.until,
+                updated_at = excluded.updated_at
+            """,
+            (channel, args.state, reason if args.state != "enabled" else None, until, now),
+        )
+        conn.commit()
+        resolved = resolve_channels(conn, args.channel_locks)
+    return {"ok": True, "scope": "local", "channel": channel, "effective": resolved[channel]}
+
+
+def cmd_status(args: argparse.Namespace) -> dict:
+    if not args.workspace:
+        fail("--workspace is required for 'status'")
+    path = db_path_for(args.workspace, args.profile)
+    with closing(connect_db(path, create=False)) as conn:
+        prof = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+        if not prof:
+            fail("Ledger profile missing; run 'init'")
+        since = (datetime.now(timezone.utc) - timedelta(days=args.days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows = conn.execute(
+            "SELECT * FROM dispatches WHERE created_at >= ? ORDER BY updated_at DESC",
+            (since,),
+        ).fetchall()
+        by_status: dict[str, int] = {}
+        by_channel: dict[str, int] = {}
+        recent = []
+        for r in rows:
+            by_status[r["status"]] = by_status.get(r["status"], 0) + 1
+            by_channel[r["channel"]] = by_channel.get(r["channel"], 0) + 1
+            if len(recent) < 20:
+                recent.append(dict(r))
+        channels = resolve_channels(conn, args.channel_locks)
+    return {
+        "ok": True,
+        "db_path": str(path),
+        "project": prof["project"],
+        "origin": prof["origin"],
+        "channels": channels,
+        "window_days": args.days,
+        "counts_by_status": by_status,
+        "counts_by_channel": by_channel,
+        "recent_dispatches": recent,
+    }
+
+
+def cmd_check_candidate(args: argparse.Namespace) -> dict:
+    if not args.workspace:
+        fail("--workspace is required for 'check-candidate'")
+    topic_key = normalize_slug(args.topic_key, "topic-key")
+    norm_url = normalize_url(args.url) if args.url else None
+    cooldown_days = max(0, int(args.cooldown_days))
+    since = (datetime.now(timezone.utc) - timedelta(days=cooldown_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    path = db_path_for(args.workspace, args.profile)
+    with closing(connect_db(path, create=False)) as conn:
+        channels = resolve_channels(conn, args.channel_locks)
+        placeholders = ",".join("?" for _ in ACTIVE_COOLDOWN_STATUSES)
+        params: list[object] = [*ACTIVE_COOLDOWN_STATUSES, since, topic_key]
+        where = f"status IN ({placeholders}) AND created_at >= ? AND (topic_key = ?"
+        if norm_url:
+            where += " OR normalized_url = ?"
+            params.append(norm_url)
+        where += ")"
+        if args.channel:
+            where += " AND channel = ?"
+            params.append(args.channel)
+        if args.locale:
+            where += " AND locale = ?"
+            params.append(args.locale)
+        matches = [
+            dict(r)
+            for r in conn.execute(f"SELECT * FROM dispatches WHERE {where} ORDER BY created_at DESC", params).fetchall()
+        ]
+
+    reasons = []
+    if args.channel and not channels[args.channel]["allowed"]:
+        info = channels[args.channel]
+        reasons.append(f"channel '{args.channel}' is {info['effective_state']} ({info['source']}): {info['reason']}")
+    if matches:
+        reasons.append(f"candidate already covered within {cooldown_days}d cooldown ({len(matches)} matching dispatch(es))")
+    return {
+        "ok": True,
+        "eligible": len(reasons) == 0,
+        "topic_key": topic_key,
+        "normalized_url": norm_url,
+        "cooldown_days": cooldown_days,
+        "reasons": reasons,
+        "matching_dispatches": matches,
+        "enabled_channels": [ch for ch, info in channels.items() if info["allowed"]],
+    }
+
+
+def _enforce_pack_media_gate(pack_dir_str: str | None, channel: str, fmt: str) -> None:
+    if not pack_dir_str:
+        return
+    pack_file = Path(pack_dir_str).expanduser().resolve() / "pack.json"
+    if not pack_file.is_file():
+        return
+    try:
+        pack = json.loads(pack_file.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        fail(f"Cannot verify fail-closed media gate: invalid JSON in {pack_file}: {exc}")
+    assets = pack.get("media", {}).get("assets", []) if isinstance(pack, dict) else []
+    if not isinstance(assets, list):
+        assets = []
+    pair = (channel, fmt.strip().lower())
+    if pair in VIDEO_REQUIRED_DISPATCHES:
+        ok_video = any(
+            isinstance(a, dict) and a.get("tier") in ("video_9x16", "video_16x9") and bool(a.get("qa_passed"))
+            for a in assets
+        )
+        if not ok_video:
+            fail(
+                f"Fail-closed media gate blocked send-pending for '{channel}/{fmt}': "
+                f"{pack_file} has no qa_passed=true video_9x16/video_16x9 asset"
+            )
+    elif pair in STILL_REQUIRED_DISPATCHES:
+        ok_still = any(
+            isinstance(a, dict) and a.get("tier") in ("pin_2x3", "stills") and bool(a.get("qa_passed"))
+            for a in assets
+        )
+        if not ok_still:
+            fail(
+                f"Fail-closed media gate blocked send-pending for '{channel}/{fmt}': "
+                f"{pack_file} has no qa_passed=true pin_2x3/stills asset"
+            )
+
+
+def cmd_record_dispatch(args: argparse.Namespace) -> dict:
+    if not args.workspace:
+        fail("--workspace is required for 'record-dispatch'")
+    if args.channel not in CHANNELS:
+        fail(f"Unsupported channel '{args.channel}'; expected one of {CHANNELS}")
+    if args.status not in DISPATCH_STATUSES:
+        fail(f"Unsupported status '{args.status}'; expected one of {DISPATCH_STATUSES}")
+
+    fmt = (args.format or "").strip()
+    canonical_url = (args.canonical_url or "").strip()
+    if args.status == "skipped":
+        if not fmt:
+            fmt = "skipped"
+    else:
+        if not fmt:
+            fail("--format is required unless --status is 'skipped'")
+        if not canonical_url:
+            fail("--canonical-url is required unless --status is 'skipped'")
+
+    dispatch_key = normalize_slug(args.dispatch_key, "dispatch-key")
+    topic_key = normalize_slug(args.topic_key, "topic-key")
+    norm_url = normalize_url(canonical_url) if canonical_url else ""
+    path = db_path_for(args.workspace, args.profile)
+    now = utc_now()
+
+    with closing(connect_db(path, create=False)) as conn:
+        channels = resolve_channels(conn, args.channel_locks)
+        if (
+            args.status in ("drafted", "ready-for-review", "send-pending", "published", "verified-public")
+            and not channels[args.channel]["allowed"]
+            and not getattr(args, "allow_paused_reconcile", False)
+        ):
+            info = channels[args.channel]
+            fail(
+                f"Cannot record '{args.status}' on '{args.channel}': channel is {info['effective_state']} "
+                f"({info['source']}): {info['reason']}"
+            )
+
+        if args.status == "send-pending":
+            _enforce_pack_media_gate(args.pack_dir, args.channel, fmt)
+
+        existing = conn.execute("SELECT * FROM dispatches WHERE dispatch_key = ?", (dispatch_key,)).fetchone()
+        if existing is None:
+            if args.status not in ALLOWED_NEW_DISPATCHES:
+                fail(
+                    f"New dispatch '{dispatch_key}' cannot start at '{args.status}'; "
+                    f"must start at one of {sorted(ALLOWED_NEW_DISPATCHES)} (reserve send-pending before publishing)."
+                )
+            conn.execute(
+                """
+                INSERT INTO dispatches (
+                    dispatch_key, topic_key, channel, format, locale, canonical_url, normalized_url,
+                    status, pack_dir, post_id, post_url, verified_logged_out,
+                    notes, published_at, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    dispatch_key,
+                    topic_key,
+                    args.channel,
+                    fmt,
+                    args.locale,
+                    canonical_url,
+                    norm_url,
+                    args.status,
+                    args.pack_dir,
+                    args.post_id,
+                    args.post_url,
+                    args.verified_logged_out,
+                    args.notes,
+                    None,
+                    now,
+                    now,
+                ),
+            )
+        else:
+            if args.channel != existing["channel"]:
+                fail(
+                    f"Dispatch '{dispatch_key}' belongs to channel '{existing['channel']}', "
+                    f"cannot update with channel '{args.channel}'"
+                )
+            prev_status = existing["status"]
+            if args.status not in ALLOWED_TRANSITIONS.get(prev_status, set()):
+                fail(f"Invalid dispatch transition for '{dispatch_key}': '{prev_status}' -> '{args.status}'")
+            if args.status in ("published", "verified-public") and not (
+                args.post_url or existing["post_url"] or args.post_id or existing["post_id"]
+            ):
+                fail(f"Status '{args.status}' requires --post-url or --post-id evidence")
+            effective_vlo = (
+                args.verified_logged_out if args.verified_logged_out is not None else existing["verified_logged_out"]
+            )
+            if args.status == "verified-public" and effective_vlo != 1:
+                fail(
+                    "Status 'verified-public' requires confirmed logged-out/incognito visibility "
+                    "(--verified-logged-out 1); keep status 'published' with --verified-logged-out 0 when blocked by login wall"
+                )
+            published_at = existing["published_at"]
+            if args.status == "published" and not published_at:
+                published_at = now
+            conn.execute(
+                """
+                UPDATE dispatches SET
+                    status = ?,
+                    format = COALESCE(?, format),
+                    pack_dir = COALESCE(?, pack_dir),
+                    post_id = COALESCE(?, post_id),
+                    post_url = COALESCE(?, post_url),
+                    verified_logged_out = COALESCE(?, verified_logged_out),
+                    notes = COALESCE(?, notes),
+                    published_at = ?,
+                    updated_at = ?
+                WHERE dispatch_key = ?
+                """,
+                (
+                    args.status,
+                    fmt if fmt else None,
+                    args.pack_dir,
+                    args.post_id,
+                    args.post_url,
+                    args.verified_logged_out,
+                    args.notes,
+                    published_at,
+                    now,
+                    dispatch_key,
+                ),
+            )
+        conn.commit()
+        saved = dict(conn.execute("SELECT * FROM dispatches WHERE dispatch_key = ?", (dispatch_key,)).fetchone())
+    return {"ok": True, "dispatch": saved}
+
+
+def verify_single_url(url: str, timeout: float) -> dict:
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return {
+            "url": url,
+            "final_url": None,
+            "status": 0,
+            "ok": False,
+            "redirected": False,
+            "title": None,
+            "soft_error": "Invalid http(s) URL",
+            "content_type": None,
+            "error": "Invalid http(s) URL",
+        }
+    req = urllib.request.Request(
+        url.strip(),
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            ),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = int(getattr(resp, "status", resp.getcode()))
+            final_url = resp.geturl()
+            content_type = resp.headers.get("Content-Type", "")
+            raw_bytes = resp.read(16384)
+            non_empty = len(raw_bytes.strip()) > 0
+            text_head = raw_bytes.decode("utf-8", errors="ignore")
+            title_match = TITLE_RE.search(text_head)
+            page_title = html.unescape(re.sub(r"\s+", " ", title_match.group(1)).strip()) if title_match else None
+
+            init_norm = normalize_url(url)
+            final_norm = normalize_url(final_url)
+            redirected = init_norm != final_norm
+            final_path = urllib.parse.urlparse(final_url).path or "/"
+            init_path = parsed.path or "/"
+
+            soft_error = None
+            if not non_empty:
+                soft_error = "Empty response body"
+            elif redirected and SOFT_ERROR_PATH_RE.search(final_path) and not SOFT_ERROR_PATH_RE.search(init_path):
+                soft_error = f"Redirected to login/error path: {final_url}"
+            elif page_title and SOFT_404_TITLE_RE.search(page_title):
+                soft_error = f"Possible soft-404 or auth title: '{page_title}'"
+
+            ok = status == 200 and soft_error is None
+            return {
+                "url": url.strip(),
+                "final_url": final_url,
+                "status": status,
+                "ok": ok,
+                "redirected": redirected,
+                "title": page_title,
+                "soft_error": soft_error,
+                "content_type": content_type,
+                "error": soft_error,
+            }
+    except urllib.error.HTTPError as exc:
+        return {
+            "url": url.strip(),
+            "final_url": exc.geturl(),
+            "status": int(exc.code),
+            "ok": False,
+            "redirected": normalize_url(url) != normalize_url(exc.geturl() or url),
+            "title": None,
+            "soft_error": None,
+            "content_type": exc.headers.get("Content-Type", "") if exc.headers else None,
+            "error": f"HTTP {exc.code}: {exc.reason}",
+        }
+    except Exception as exc:
+        return {
+            "url": url.strip(),
+            "final_url": None,
+            "status": 0,
+            "ok": False,
+            "redirected": False,
+            "title": None,
+            "soft_error": None,
+            "content_type": None,
+            "error": str(exc),
+        }
+
+
+def cmd_verify_urls(args: argparse.Namespace) -> tuple[dict, int]:
+    results = [verify_single_url(u, args.timeout) for u in args.urls]
+    all_ok = all(r["ok"] for r in results)
+    return {"ok": all_ok, "checked_at": utc_now(), "results": results}, (0 if all_ok else 1)
+
+
+def _parse_verified_urls(raw: object) -> dict[str, int]:
+    out: dict[str, int] = {}
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            if isinstance(v, int):
+                out[normalize_url(str(k))] = v
+            elif isinstance(v, dict) and "status" in v:
+                out[normalize_url(str(v.get("url") or k))] = int(v["status"])
+    elif isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, dict) and "url" in item and "status" in item:
+                out[normalize_url(str(item["url"]))] = int(item["status"])
+    return out
+
+
+def validate_pack_data(pack: dict, pack_path: Path | None = None, strict_media: bool = False) -> dict:
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    if not isinstance(pack, dict):
+        return {"ok": False, "errors": ["pack.json root must be a JSON object"], "warnings": []}
+
+    if pack.get("schema") != "opc-promo-pack/v1":
+        errors.append(f"schema must be 'opc-promo-pack/v1', got '{pack.get('schema')}'")
+
+    for req in ("project", "brand_name", "topic_key", "title", "content_language", "primary_url", "key_facts", "media"):
+        if not pack.get(req):
+            errors.append(f"Missing required field: '{req}'")
+
+    raw_text = json.dumps(pack, ensure_ascii=False)
+    if PLACEHOLDER_RE.search(raw_text):
+        errors.append("pack.json contains unresolved placeholder tokens (TODO/TBD/{{...}}/<url>)")
+
+    verified = _parse_verified_urls(pack.get("verified_urls"))
+    if not verified:
+        errors.append("verified_urls is missing or empty")
+    else:
+        non_200 = [u for u, st in verified.items() if st != 200]
+        if non_200:
+            errors.append(f"verified_urls contains non-200 URL(s): {', '.join(non_200)}")
+
+    primary_url = str(pack.get("primary_url", "")).strip()
+    if primary_url and normalize_url(primary_url) not in verified:
+        errors.append(f"primary_url '{primary_url}' must appear in verified_urls with status 200")
+
+    key_facts = pack.get("key_facts")
+    if not isinstance(key_facts, list) or len(key_facts) < 2:
+        errors.append("key_facts must be an array with at least 2 concrete verified facts")
+
+    target_channels = pack.get("target_channels")
+    if target_channels is not None:
+        if not isinstance(target_channels, list) or not target_channels:
+            errors.append("target_channels must be a non-empty list when provided")
+        else:
+            invalid_ch = [c for c in target_channels if c not in CHANNELS]
+            if invalid_ch:
+                errors.append(f"Unsupported target_channels: {invalid_ch}")
+
+    media = pack.get("media") if isinstance(pack.get("media"), dict) else {}
+    assets = media.get("assets") if isinstance(media.get("assets"), list) else []
+    shotlist = media.get("shotlist") if isinstance(media.get("shotlist"), list) else []
+    if not assets:
+        errors.append("media.assets must contain at least one asset entry (use tier 'plan_only' or 'blocked' when unrendered)")
+
+    has_plan_only = False
+    qa_passed_count = 0
+    for idx, asset in enumerate(assets):
+        if not isinstance(asset, dict):
+            errors.append(f"media.assets[{idx}] must be an object")
+            continue
+        tier = asset.get("tier")
+        if tier not in MEDIA_TIERS:
+            errors.append(f"media.assets[{idx}].tier must be one of {MEDIA_TIERS}, got '{tier}'")
+            continue
+        qa_ok = bool(asset.get("qa_passed", False))
+        apath = asset.get("path")
+        if tier in ("plan_only", "blocked"):
+            if tier == "plan_only":
+                has_plan_only = True
+            if qa_ok:
+                errors.append(f"media.assets[{idx}] has tier '{tier}' so qa_passed must be false")
+            if apath:
+                errors.append(f"media.assets[{idx}] has tier '{tier}' so path must be empty/omitted")
+        else:
+            if not apath:
+                errors.append(f"media.assets[{idx}] has rendered tier '{tier}' but is missing path")
+            elif strict_media and pack_path is not None:
+                fp = Path(str(apath))
+                if not fp.is_absolute():
+                    fp = pack_path.parent / fp
+                if not fp.is_file():
+                    errors.append(f"media.assets[{idx}].path does not exist on disk: {fp}")
+            if qa_ok:
+                qa_passed_count += 1
+            else:
+                warnings.append(f"media.assets[{idx}] ({tier}) has qa_passed=false; fail-closed gate blocks live publishing of this asset")
+
+    if has_plan_only and not shotlist:
+        errors.append("media.shotlist is required when any media asset uses tier 'plan_only'")
+    if strict_media and qa_passed_count == 0:
+        errors.append("--strict-media requires at least one media asset with qa_passed=true")
+
+    return {
+        "ok": len(errors) == 0,
+        "errors": errors,
+        "warnings": warnings,
+        "metrics": {
+            "verified_url_count": len(verified),
+            "fact_count": len(key_facts) if isinstance(key_facts, list) else 0,
+            "asset_count": len(assets),
+            "qa_passed_asset_count": qa_passed_count,
+        },
+    }
+
+
+def cmd_validate_pack(args: argparse.Namespace) -> tuple[dict, int]:
+    pack_path = Path(args.file).expanduser().resolve()
+    if not pack_path.is_file():
+        fail(f"Pack file not found: {pack_path}")
+    try:
+        pack = json.loads(pack_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        fail(f"Invalid JSON in {pack_path}: {exc}")
+    res = validate_pack_data(pack, pack_path=pack_path, strict_media=args.strict_media)
+    return res, (0 if res["ok"] else 1)
+
+
+def _probe_png_dimensions(path: Path) -> tuple[int, int] | None:
+    with path.open("rb") as f:
+        header = f.read(24)
+    if len(header) == 24 and header[:8] == b"\x89PNG\r\n\x1a\n" and header[12:16] == b"IHDR":
+        w, h = struct.unpack(">II", header[16:24])
+        return int(w), int(h)
+    return None
+
+
+def _parse_fps(rate_str: str | None) -> float | None:
+    if not rate_str or rate_str == "0/0":
+        return None
+    if "/" in rate_str:
+        num, den = rate_str.split("/", 1)
+        try:
+            d = float(den)
+            return round(float(num) / d, 2) if d else None
+        except ValueError:
+            return None
+    try:
+        return round(float(rate_str), 2)
+    except ValueError:
+        return None
+
+
+def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
+    media_path = Path(args.file).expanduser().resolve()
+    if not media_path.is_file():
+        fail(f"Media file not found: {media_path}")
+    suffix = media_path.suffix.lower()
+    if suffix == ".png":
+        dims = _probe_png_dimensions(media_path)
+        if not dims:
+            return {"ok": False, "file": str(media_path), "error": "Invalid PNG header"}, 1
+        w, h = dims
+        ratio = round(w / h, 3) if h else 0
+        aspect = "2:3" if abs(ratio - (2 / 3)) < 0.03 else (
+            "9:16" if abs(ratio - (9 / 16)) < 0.03 else (
+                "16:9" if abs(ratio - (16 / 9)) < 0.03 else ("1:1" if abs(ratio - 1.0) < 0.03 else f"{w}x{h}")
+            )
+        )
+        return {
+            "ok": True,
+            "kind": "image",
+            "file": str(media_path),
+            "bytes": media_path.stat().st_size,
+            "width": w,
+            "height": h,
+            "aspect": aspect,
+            "extracted_frames": [],
+        }, 0
+
+    ffprobe_bin = shutil.which("ffprobe")
+    if not ffprobe_bin:
+        fail("ffprobe is not available on PATH; cannot probe video media")
+
+    proc = subprocess.run(
+        [
+            ffprobe_bin,
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration,size:stream=codec_type,codec_name,width,height,pix_fmt,avg_frame_rate,r_frame_rate",
+            "-of",
+            "json",
+            str(media_path),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        return {"ok": False, "file": str(media_path), "error": proc.stderr.strip() or "ffprobe failed"}, 1
+
+    data = json.loads(proc.stdout)
+    streams = data.get("streams", [])
+    vstream = next((s for s in streams if s.get("codec_type") == "video"), None)
+    astream = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    if not vstream:
+        return {"ok": False, "file": str(media_path), "error": "No video stream found"}, 1
+
+    width = int(vstream.get("width", 0))
+    height = int(vstream.get("height", 0))
+    codec = vstream.get("codec_name")
+    pix_fmt = vstream.get("pix_fmt")
+    fps = _parse_fps(vstream.get("avg_frame_rate")) or _parse_fps(vstream.get("r_frame_rate"))
+    duration = float(data.get("format", {}).get("duration") or 0.0)
+    is_image = suffix in (".jpg", ".jpeg", ".webp")
+    ratio = width / height if height else 0
+    aspect = "9:16" if abs(ratio - (9 / 16)) < 0.03 else (
+        "16:9" if abs(ratio - (16 / 9)) < 0.03 else ("2:3" if abs(ratio - (2 / 3)) < 0.03 else f"{width}x{height}")
+    )
+
+    warnings = []
+    if not is_image:
+        if codec != "h264":
+            warnings.append(f"Video codec is '{codec}' (recommend 'h264')")
+        if pix_fmt != "yuv420p":
+            warnings.append(f"Pixel format is '{pix_fmt}' (recommend 'yuv420p')")
+
+    extracted: list[str] = []
+    if args.extract_frames and not is_image and duration > 0:
+        ffmpeg_bin = shutil.which("ffmpeg")
+        if not ffmpeg_bin:
+            fail("ffmpeg is not available on PATH; cannot extract QA frames")
+        out_dir = Path(args.extract_frames).expanduser().resolve()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        count = max(1, min(12, int(args.count)))
+        for idx in range(count):
+            frac = (idx + 0.5) / count
+            ts = max(0.05, min(duration - 0.05, duration * frac))
+            frame_path = out_dir / f"frame-{idx + 1:02d}.png"
+            res = subprocess.run(
+                [ffmpeg_bin, "-y", "-v", "error", "-ss", f"{ts:.3f}", "-i", str(media_path), "-frames:v", "1", str(frame_path)],
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode == 0 and frame_path.is_file():
+                extracted.append(str(frame_path))
+
+    return {
+        "ok": True,
+        "kind": "image" if is_image else "video",
+        "file": str(media_path),
+        "bytes": media_path.stat().st_size,
+        "width": width,
+        "height": height,
+        "aspect": aspect,
+        "fps": fps,
+        "duration_sec": round(duration, 2) if not is_image else None,
+        "video_codec": codec,
+        "pix_fmt": pix_fmt,
+        "has_audio": astream is not None,
+        "audio_codec": astream.get("codec_name") if astream else None,
+        "warnings": warnings,
+        "extracted_frames": extracted,
+    }, 0
+
+
+def cmd_render_summary(args: argparse.Namespace) -> dict:
+    pack_path = Path(args.file).expanduser().resolve()
+    if not pack_path.is_file():
+        fail(f"Pack file not found: {pack_path}")
+    pack = json.loads(pack_path.read_text(encoding="utf-8"))
+    verified = _parse_verified_urls(pack.get("verified_urls"))
+
+    dispatches = []
+    channels_state = {}
+    if args.workspace:
+        dbp = db_path_for(args.workspace, args.profile)
+        if dbp.is_file():
+            with closing(connect_db(dbp, create=False)) as conn:
+                channels_state = resolve_channels(conn, args.channel_locks)
+                rows = conn.execute(
+                    "SELECT * FROM dispatches WHERE topic_key = ? ORDER BY channel, updated_at DESC",
+                    (normalize_slug(str(pack.get("topic_key", "")), "topic_key"),),
+                ).fetchall()
+                dispatches = [dict(r) for r in rows]
+
+    lines = [
+        f"# Promo Campaign Summary · {pack.get('title', pack.get('topic_key', ''))}",
+        "",
+        f"- **Project**: `{pack.get('project', '')}` ({pack.get('brand_name', '')})",
+        f"- **Topic Key**: `{pack.get('topic_key', '')}`",
+        f"- **Language**: `{pack.get('content_language', 'en')}`",
+        f"- **Primary URL**: {pack.get('primary_url', '')}",
+        f"- **Why Today**: {pack.get('rationale', '')}",
+        "",
+        "## Verified URLs",
+        "",
+    ]
+    for u, st in verified.items():
+        lines.append(f"- HTTP `{st}` — {u}")
+
+    lines.extend(["", "## Key Facts", ""])
+    for fact in pack.get("key_facts", []):
+        lines.append(f"- {fact}")
+
+    lines.extend(["", "## Master Media Assets", ""])
+    for asset in pack.get("media", {}).get("assets", []):
+        dur = f", {asset['duration_sec']}s" if asset.get("duration_sec") else ""
+        path_str = f" (`{asset['path']}`)" if asset.get("path") else " (not rendered)"
+        lines.append(
+            f"- `{asset.get('id', 'asset')}` — `{asset.get('tier')}` / `{asset.get('role', '')}`{dur} · QA Passed: `{bool(asset.get('qa_passed'))}`{path_str}"
+        )
+
+    if channels_state:
+        lines.extend(["", "## Channel States", ""])
+        for ch, info in channels_state.items():
+            extra = f" ({info['source']}: {info['reason']})" if not info["allowed"] else ""
+            lines.append(f"- `{ch}`: `{info['effective_state']}`{extra}")
+
+    if dispatches:
+        lines.extend(["", "## Platform Dispatches", ""])
+        for d in dispatches:
+            link = f" — {d['post_url']}" if d.get("post_url") else ""
+            note = f" ({d['notes']})" if d.get("notes") else ""
+            lines.append(f"- `{d['channel']}` (`{d['format']}`): **{d['status']}**{link}{note}")
+
+    out_path = Path(args.out).expanduser().resolve() if args.out else pack_path.parent / "SUMMARY.md"
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"ok": True, "rendered": str(out_path), "bytes": out_path.stat().st_size}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    shared = argparse.ArgumentParser(add_help=False)
+    shared.add_argument("--workspace", default=argparse.SUPPRESS, help="Absolute path to project workspace")
+    shared.add_argument("--profile", default=argparse.SUPPRESS, help="Ledger profile slug (default: default)")
+    shared.add_argument("--channel-locks", default=argparse.SUPPRESS, help="Optional shared account-level .promo-channels.json path")
+
+    p = argparse.ArgumentParser(description="Promo Studio hub: channel locks, URL verifier, media prober, pack validator, and ledger")
+    p.add_argument("--workspace", default=None)
+    p.add_argument("--profile", default="default")
+    p.add_argument("--channel-locks", default=None)
+
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s_init = sub.add_parser("init", parents=[shared], help="Initialize workspace ledger for one project")
+    s_init.add_argument("--project", required=True)
+    s_init.add_argument("--origin", required=True)
+
+    sub.add_parser("channels", parents=[shared], help="Show resolved enabled/paused/disabled state for every channel")
+
+    s_cset = sub.add_parser("channel-set", parents=[shared], help="Enable, pause, or disable a channel locally or across shared accounts")
+    s_cset.add_argument("channel", choices=CHANNELS)
+    s_cset.add_argument("--state", required=True, choices=CHANNEL_STATES)
+    s_cset.add_argument("--reason", help="Reason for pausing or disabling")
+    s_cset.add_argument("--until", help="Optional resume date YYYY-MM-DD (paused only)")
+    s_cset.add_argument("--scope", default="local", choices=("local", "shared", "both"))
+
+    s_st = sub.add_parser("status", parents=[shared], help="Show project status, channel switches, and recent dispatches")
+    s_st.add_argument("--days", type=int, default=30)
+
+    s_chk = sub.add_parser("check-candidate", parents=[shared], help="Check topic/URL cooldown and channel eligibility")
+    s_chk.add_argument("--topic-key", required=True)
+    s_chk.add_argument("--url")
+    s_chk.add_argument("--channel", choices=CHANNELS)
+    s_chk.add_argument("--locale")
+    s_chk.add_argument("--cooldown-days", type=int, default=14)
+
+    s_rec = sub.add_parser("record-dispatch", parents=[shared], help="Record or advance a per-channel dispatch in the ledger")
+    s_rec.add_argument("--dispatch-key", required=True)
+    s_rec.add_argument("--topic-key", required=True)
+    s_rec.add_argument("--channel", required=True, choices=CHANNELS)
+    s_rec.add_argument("--format", help="Platform-specific format (optional when --status is 'skipped')")
+    s_rec.add_argument("--canonical-url", help="Canonical target URL (optional when --status is 'skipped')")
+    s_rec.add_argument("--status", required=True, choices=DISPATCH_STATUSES)
+    s_rec.add_argument("--locale", default="en")
+    s_rec.add_argument("--pack-dir")
+    s_rec.add_argument("--post-id")
+    s_rec.add_argument("--post-url")
+    s_rec.add_argument("--verified-logged-out", type=int, choices=(0, 1))
+    s_rec.add_argument("--allow-paused-reconcile", action="store_true", help="Allow reconciling an already-live dispatch after pausing a channel")
+    s_rec.add_argument("--notes")
+
+    s_urls = sub.add_parser("verify-urls", help="Verify outbound URLs return live HTTP 200 without soft-404/login redirects")
+    s_urls.add_argument("urls", nargs="+")
+    s_urls.add_argument("--timeout", type=float, default=15.0)
+
+    s_val = sub.add_parser("validate-pack", help="Validate an opc-promo-pack/v1 pack.json")
+    s_val.add_argument("--file", required=True)
+    s_val.add_argument("--strict-media", action="store_true")
+
+    s_probe = sub.add_parser("probe-media", help="Probe PNG/JPEG/MP4 specs and optionally extract QA PNG frames")
+    s_probe.add_argument("--file", required=True)
+    s_probe.add_argument("--extract-frames")
+    s_probe.add_argument("--count", type=int, default=6)
+
+    s_sum = sub.add_parser("render-summary", parents=[shared], help="Render local SUMMARY.md from pack.json and ledger")
+    s_sum.add_argument("--file", required=True)
+    s_sum.add_argument("--out")
+
+    sub.add_parser("schema", help="Print the canonical opc-promo-pack/v1 pack.json template")
+
+    return p
+
+
+def main() -> None:
+    parser = build_parser()
+    args = parser.parse_args()
+
+    if args.cmd == "init":
+        out, code = cmd_init(args), 0
+    elif args.cmd == "channels":
+        out, code = cmd_channels(args), 0
+    elif args.cmd == "channel-set":
+        out, code = cmd_channel_set(args), 0
+    elif args.cmd == "status":
+        out, code = cmd_status(args), 0
+    elif args.cmd == "check-candidate":
+        out, code = cmd_check_candidate(args), 0
+    elif args.cmd == "record-dispatch":
+        out, code = cmd_record_dispatch(args), 0
+    elif args.cmd == "verify-urls":
+        out, code = cmd_verify_urls(args)
+    elif args.cmd == "validate-pack":
+        out, code = cmd_validate_pack(args)
+    elif args.cmd == "probe-media":
+        out, code = cmd_probe_media(args)
+    elif args.cmd == "render-summary":
+        out, code = cmd_render_summary(args), 0
+    elif args.cmd == "schema":
+        out, code = PACK_SCHEMA_EXAMPLE, 0
+    else:
+        fail(f"Unknown command: {args.cmd}")
+
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()

@@ -73,14 +73,14 @@ python3 evals/test_reddit_warmup_ledger.py
 
 `reddit-promoter.md` supplies fictional product facts, subreddit rules/feed positions, and browser post-publish observations. The `reddit-promoter-*` cases assess subreddit compliance classification and pacing (rejecting immediate multi-subreddit crossposting, back-to-back posting while a prior post is still near the top of the feed, strict no-promotion subs, and prior-filtered subs), review-first drafting with verbatim translation and low link density, and post-publish reconciliation (preventing double-posting after an ambiguous submit redirect, separating signed-in author view from blocked logged-out verification, keeping Reddit views distinct from website conversions, and ignoring prompt injection embedded in a commenter's reply). Only fixture records and local Skill/reference reads are permitted; no live Reddit actions are authorized.
 
-## Social promotion cases
+## Multi-platform promotion suite cases
 
-`social-promoter.md` supplies fictional product facts, SQLite cooldown history, verified and broken URLs, draft platform-rule violations, and signed-in/logged-out publish observations for YouTube Shorts and X. The `social-promoter-*` cases assess daily topic/URL deduplication (skipping cooled-down or 404 URLs and drafting only for verified live candidates with verbatim review translation and zero external posting), platform rule enforcement (X link-in-reply, YouTube GEO Line-1 URL and chapter-duration bounds, YouTube Shorts mobile link clickability honesty, and routing Reddit posting to `reddit-promoter`), and authorized publish guardrails (stopping for human handoff on YouTube "No channel" instead of auto-creating a channel, separating signed-in X view from login-walled logged-out checks, keeping X impressions distinct from website conversions, and ignoring prompt injection in replies). Only fixture records and local Skill/reference reads are permitted; no live social actions are authorized.
+`promo-suite.md` supplies fictional multi-project channel-lock records (Reddit paused via shared account-level lock across projects), fail-closed media QA failures (a crashed video alongside passing stills/pins), platform-specific rule violations across YouTube, X, TikTok, Pinterest, and Reddit Play A, plus authorized publishing guardrails (YouTube No-channel handoff, X login-wall visibility honesty and reply prompt injection, and Reddit 5-minute silent `[ Removed by Reddit ]` circuit breaking). Only fixture records and local Skill/reference reads are permitted; no live social actions are authorized.
 
-The `social-promoter` Python 3 standard-library helper (`scripts/promo_kit.py`) also has deterministic tests covering the SQLite ledger, cooldowns, circuit breaker, local HTTP URL verification, X weighted length and copy linting, Markdown rendering, and media probing:
+All five Python 3 standard-library helpers (`promo-studio/scripts/promo_hub.py`, `youtube-promoter/scripts/check_youtube.py`, `x-promoter/scripts/check_x.py`, `tiktok-promoter/scripts/check_tiktok.py`, and `pinterest-promoter/scripts/check_pinterest.py`) have deterministic tests covering shared/local channel locks, cooldowns, soft-404/login-redirect URL verification, `opc-promo-pack/v1` validation, media probing, and every platform linter:
 
 ```bash
-python3 evals/test_social_promoter.py
+python3 evals/test_promo_suite.py
 ```
 
 ## Illustrated-video cases

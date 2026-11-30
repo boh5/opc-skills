@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pinterest Promoter"
+  short_description: "Pinterest 2:3 Pins, Video Pins & visual SEO"
+  default_prompt: "Use $pinterest-promoter to adapt a promo pack or product topic into a Pinterest Standard 2:3 Pin or Video Pin with visual-search SEO metadata, alt text, board/topic mapping, AI disclosure, deterministic linting, and authorized publishing verification."

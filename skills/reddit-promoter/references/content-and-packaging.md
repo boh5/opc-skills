@@ -1,48 +1,54 @@
-# Content and visual packaging
+# Content, Multi-Format Packaging, and Play A Replies
 
-Load this reference when selecting an angle, generating or checking visual slides, setting link density, or drafting copy and replies for Reddit promotion.
+Load this reference when choosing a Reddit format (gallery, native video, text walkthrough, or Play A comment reply), verifying visual/video quality, setting link density, or drafting community-native copy.
 
-## Value-first post shapes
+## Four value-first Reddit formats
 
-Choose a concrete artifact that stands on its own inside Reddit rather than a bare product announcement:
+Choose the format that fits the target community's culture and the available QA-passed assets (either from an upstream `opc-promo-pack/v1` bundle or standalone capture):
 
-- **Usable visual set (gallery):** 3–8 uniform-aspect slides (for example, `1600 × 1600` or `2000 × 2000` PNGs) where Slide 1 is an editorial cover summarizing the whole set and Slides 2–N provide usable charts, templates, comparisons, or breakdowns.
-- **Before/after or multi-format study:** show the same subject across formats, workflows, or iterations so readers see real craft and tradeoffs immediately.
-- **Interactive craft/help offer:** show 2–3 crisp sample results and invite readers to drop an input in the comments or DM for a free custom output, with a light mention of the self-serve tool.
+- **`gallery` (usable visual set):** `3–8` uniform-aspect PNGs (for example `1600×1600` or `2000×2000`) where Slide 1 is an editorial cover summarizing the set and Slides 2–N provide usable charts, templates, comparisons, or breakdowns.
+- **`native-video` (15–45s native MP4):** upload directly to Reddit (`v.redd.it`) rather than dropping an external YouTube link. Works especially well in builder/engineering subs (`r/SideProject`, `r/IMadeThis`, `r/threejs`, `r/webdev` Showoff Saturday) with open disclosure, or as a **0-link pure visual comparison** in fan/hobby subs where commenters can ask for the tool link organically.
+- **`text-walkthrough`:** concise, practical step-by-step comparison or benchmark using the community's real terminology, with low link density (`0–1` canonical HTTP `200` link).
+- **`play-a-reply` (exact-question custom-image replies):** highest survival and GEO citation share in strict hobby/concert/city communities where cold top-level link posts get removed:
+  1. Scout unlocked threads (`0–14` days old) using exact-phrase queries on `old.reddit.com/search?q="<Exact Entity>"+keyword&sort=new&t=month` (avoid unparenthesized `OR` chains, which Reddit parses loosely) or targeted sub searches.
+  2. Check `/r/<sub>/about.json` (`allowed_media_in_comments` includes `"static"` for inline PNG upload) and `/r/<sub>/about/rules.json`.
+  3. Capture or attach a **custom visual answering OP's exact question** (exact sections, exact dimensions/grid preview, exact comparison).
+  4. Write **80% direct factual help** (real numbers, trade-offs, caveats) + **inline custom PNG** + **1 casual line of honest builder disclosure** (`"I built a free browser tool for this (no login): <url>"`). In strict zero-self-promo subs, attach the PNG + mention the brand name with **zero raw URL**.
 
-## Visual quality checks
+## Visual & video quality checks (Fail-Closed)
 
-Inspect every rendered or selected image before uploading:
+Inspect every rendered PNG or video QA frame before uploading:
 
 - Keep all slides in a gallery at the exact same aspect ratio so Reddit's carousel does not crop inconsistently.
-- Make Slide 1 legible at mobile feed thumbnail size: clear title, generous margins, clean visual hierarchy, and no tiny unreadable tables.
-- Verify factual fidelity between image text, captions, and body copy (dimensions, counts, labels, units).
-- Check for text overlap, clipped footers, redundant color/code labels, or low-contrast numbers on dark/light backgrounds.
-- For strict no-promotion communities (only when the user explicitly requests a pure non-promotional community share), remove brand watermarks and website text from the images as well as the body.
+- Make Slide 1 (or video frame 1) legible at mobile feed thumbnail size: clear visual subject, generous margins, no tiny unreadable tables.
+- Verify factual fidelity between image/video text, captions, and body copy (dimensions, counts, distances, units).
+- Check for text overlap, clipped footers, loading spinners, or low-contrast labels. Never upload broken or uninspected media.
+- For strict no-promotion communities (when explicitly sharing pure zero-link community contributions), remove brand watermarks and website text from the images as well as the body.
 
-## Copycraft and link density
+## Copycraft, link density, and anti-burst rules
 
 Write like a real maker participating in that specific community:
 
-- Use the target subreddit's native terminology and practical details (for example, material sizes, setup steps, constraints, or trade-offs that community members actually care about).
-- Avoid marketing hype, exclamation-mark spam, vague superlatives, or generic AI filler.
+- Use the target subreddit's native terminology and practical constraints; avoid marketing hype, exclamation spam, vague superlatives, or generic AI filler (`game-changing`, `revolutionary`, `Hope this helps!`).
 - Disclose affiliation plainly (`I built ...`, `I run ...`) without apologizing or lecturing.
 - Match link density to community sensitivity:
-  - **Lowest risk (filter-sensitive niche communities):** pure gallery main post with helpful captions and **0 links in the main post**, paired with **1 clean canonical link** in the first OP top-level comment.
-  - **Low risk (niche communities allowing light self-promo):** **1 canonical link** (collection, demo, or tool page) placed naturally near the end of the body, with pure non-link captions on the gallery slides.
-  - **Showcase communities (e.g., builder/show-your-work communities):** optional Brand Affiliate toggle + direct links to the featured items when each link adds real utility (such as printable exports, source files, or interactive tools).
-- Verify every outbound URL returns live HTTP 200 before drafting or filling the composer.
+  - **Lowest risk (filter-sensitive niche communities):** pure gallery or native video main post with **0 links in the main post**, paired with **1 clean canonical link** in the first OP top-level comment (or only when commenters ask).
+  - **Low risk (niche communities allowing light self-promo):** **1 canonical link** placed naturally near the end of the body.
+  - **Showcase / builder communities:** optional Brand Affiliate toggle + direct verified links when each link adds real utility.
+- **Anti-burst domain rate limit (empirical rule):**
+  - Never post multiple comments with the same raw domain within minutes — posting the same domain **3 times in 3 minutes** from a `< 200` Karma account triggers Reddit's site-wide `[ Removed by Reddit ]` filter.
+  - Space raw-link replies **at least 4–6 hours apart** (max **1–2 raw-link comments/day** while Comment Karma `< 200`); use custom PNG + brand name (zero URL) for any additional same-day replies.
+- Verify every outbound URL returns live HTTP `200` before drafting or filling the composer.
 
 ## Review handoff and verbatim translation
 
-Before asking the user to approve publication:
+When operating in review-first or draft mode before publication:
 
-- State why the target subreddit was selected (rules checked, spacing since the account's previous post in that community, and excluded risky/filtered subreddits).
+- State why the target subreddit/thread was selected (rules checked, spacing since the account's previous post, excluded risky/filtered subreddits).
 - Show the exact target-language title, complete body, slide captions/links, and disclosure setting (`Brand Affiliate` on or off).
-- If the conversation language differs from the post language, provide a **complete, line-by-line translation** of the title, body, and captions rather than a short summary.
+- If the conversation language differs from the post language, provide a **complete, line-by-line verbatim translation** of every field rather than a short summary.
 
-## Comments and organic replies
+## Organic follow-up replies
 
-- If adding an OP conversion/resource comment, phrase it freshly per post rather than copy-pasting identical text across threads (to avoid duplicate-comment spam filtering).
-- When real Redditors leave casual comments or compliments, reply warmly and naturally as a peer **without inserting promotional links** unless they explicitly ask for a link or tool.
-- Never post a reply to another user without explicit authorization for that reply.
+- Phrase OP resource comments freshly per post rather than copy-pasting identical text across threads.
+- When real Redditors leave casual comments or compliments, reply warmly as a peer **without inserting promotional links** unless they explicitly ask. Never post unauthorized replies.

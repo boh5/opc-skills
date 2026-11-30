@@ -6,7 +6,8 @@
 # Private social / Reddit state
 .reddit-inbox/
 .reddit-warmup/
-.social-promo/
+.promo-studio/
+.promo-channels.json
 
 # Local research, media exports and disposable work files
 /research/

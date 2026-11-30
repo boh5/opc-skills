@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、海外社媒与短视频产品推广（YouTube/X 等）、Reddit 账号养号、Reddit 社区推广、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 十四个平级 Skill
+## 十八个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -13,11 +13,15 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `serp-competition-auditor` | 从页面、运营者、搜索意图和 SERP 功能层面检查真实竞争。 |
 | `solo-business-evaluator` | 判断机会是否适合独立开发者实施、维护、防守和变现。 |
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
-| `x-post-writer` | 自主构思观点、发现与讨论内容，写 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
+| `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会，完成已授权的提交，分别核验回执、公开链接与后续搜索效果。 |
-| `social-promoter` | 为已有网站或工具制作可复用的海外多平台推广包（以 YouTube Shorts/Video 与 X 为核心，可选 Threads/TikTok/Instagram Reels），含 SQLite 选题/URL 去重台账、外链 HTTP 200 实测、视觉/视频 QA、平台原生规则校验、完整审校翻译与分视图可见性核验。 |
+| `promo-studio` | 平台无关的推广母内容与渠道开关中枢：选题冷却去重、外链 HTTP 200 与软 404 实测、多形态母素材生产与 Fail-Closed 抽帧 QA、输出标准 `opc-promo-pack/v1` 内容包，并维护单项目 + 跨项目共享渠道锁（支持随时单停某个渠道如 Reddit）。 |
+| `youtube-promoter` | YouTube 深度运营：支持 Shorts（9:16）、搜索向 16:9 标准长视频（含封面-标题配合检查）、长剪短切片与社区帖，含首行 GEO URL、章节与 Shorts 诚实提示校验、无频道停手移交与双视图可见性核验。 |
+| `x-promoter` | X (Twitter) 海外产品多形态深度运营：支持对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点与 `f=live` 实时搜索高意图精准回复；强制主帖零外链/裸域名 + 自回复挂链与 280 加权字数校验。 |
+| `reddit-promoter` | Reddit 深度推广（`0.2.0`）：统一消费 `opc-promo-pack/v1` 与渠道锁，支持图库帖、原生视频帖、长文教程与 Play A 求助帖定制图回复；内置版规错峰、`<200` Karma 同域名防连发限速、发后 5 分钟 `body !== "[ Removed by Reddit ]"` 熔断与双视图核验。 |
+| `tiktok-promoter` | 海外 TikTok 深度推广：支持 9:16 原生短视频与 3–8 页 Photo Mode 滑屏图文，含安全区 QA、前 125 字搜索词钩子、无假链接/无 DM 诱导校验与 TikTok Studio 防护。 |
+| `pinterest-promoter` | Pinterest 长青视觉搜索推广：支持 2:3 标准 Pin 与 Video Pin，含前 40 字搜索词标题、无刷屏标签自然描述、实测直链、描述性 Alt 文本、Board/Tagged Topics 映射、AI 披露标记与 Fresh-Pin 错峰。 |
 | `reddit-warmup` | 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma，包含 CQS/Karma 阶梯风控、`old.reddit.com` HTML 选帖、去 AI 味写作、本地 SQLite 台账与发后 5 分钟存活熔断复查。 |
-| `reddit-promoter` | 为已有网站或产品策划、起草、装填并在你审查批准后发布价值优先的 Reddit 推广帖，检查版规与发帖错峰、提供逐句中文审校翻译，并分开核验作者态与独立匿名可见性。 |
 | `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
 | `everyday-human-explainer` | 先搜集优秀的现成文章、播客和视频，英文优先，经翻译校订与口播改编，制作人类日常问题解说；沿用阿苔、粗墨线平涂画风与 F2 声音，以真实音频驱动 Remotion 切镜和字幕。 |
 
@@ -65,10 +69,10 @@ npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
-安装海外社媒与短视频推广 Skill：
+安装两层模块化多平台推广套件（`promo-studio` + 五个平级平台 Skill）：
 
 ```bash
-npx skills add . --skill social-promoter --agent codex --yes
+npx skills add . --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter --agent codex --yes
 ```
 
 安装 Reddit 账号养号 Skill：
@@ -77,19 +81,13 @@ npx skills add . --skill social-promoter --agent codex --yes
 npx skills add . --skill reddit-warmup --agent codex --yes
 ```
 
-安装 Reddit 社区推广 Skill：
-
-```bash
-npx skills add . --skill reddit-promoter --agent codex --yes
-```
-
 在当前克隆的仓库里安装 Reddit 消息 Skill：
 
 ```bash
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-安装全部十四个 Skill：
+安装全部十八个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -100,9 +98,8 @@ npx skills add . --skill '*' --agent codex --global --yes
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
-npx skills add boh5/opc-skills --skill social-promoter --agent codex --yes
+npx skills add boh5/opc-skills --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
-npx skills add boh5/opc-skills --skill reddit-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
@@ -157,15 +154,23 @@ Reddit 的帖子浏览量、赞同率和自然评论与网站第一方来源流�
 
 Skill 包里是可复用指令和模板。每位使用者的 `state.sqlite`、`learn.MD` 和 `cases.md` 放在所选工作区的 `.reddit-inbox/<profile>/`，配置名默认为 `default`。请把该目录作为私有数据保存。本仓库已在 Git 中忽略 `.reddit-inbox/`。
 
-## 海外社媒与短视频推广
+## 模块化多平台推广套件（`promo-studio` + 五个平级平台 Skill）
 
-`social-promoter` 面向已有网站、在线工具或内容产品，制作可按日重复运行的海外多平台推广物料包（核心覆盖 **YouTube Shorts / Video** 与 **X (Twitter)**，按需覆盖 **Threads、TikTok、Instagram Reels**）。它会从项目自身的营销文档或实时产品目录选题，通过内置 Python 3 脚本 `scripts/promo_kit.py` 维护工作区 SQLite 冷却去重台账（`<workspace>/.social-promo/<profile>/state.sqlite`）、实测所有外链返回 HTTP `200`、对视觉/短视频执行 `ffprobe` 与抽帧目检 QA、按各平台规则校验文案（YouTube 首行放 canonical URL 利好 GEO、X 主帖配原生媒体不放外链并在自回复补链接、去 AI 营销套话、非中文稿附完整逐字中文翻译），默认止步于审校待发包，仅在明确授权后执行发布与分视图可见性核验。
+产品推广采用对称的两层架构，兼顾“先出母内容不重复劳动”和“每个平台深度多形态运营”：
+
+1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重与外链 HTTP 200 / 软 404 实测，按主题产出多形态母素材（9:16 短视频、16:9 长视频、2:3 竖图 Pin 或对比图卡）并通过 Fail-Closed 视觉抽帧 QA，最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
+2. **五个平级深度平台 Skill**（既可消费 `opc-promo-pack/v1`，也可独立单跑）：
+   - `youtube-promoter`：Shorts、搜索向 16:9 长视频（含封面-标题自检）、长剪短切片、社区帖；
+   - `x-promoter`：对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点、`f=live` 实时搜索高意图精准回复；
+   - `reddit-promoter`：图库帖、原生视频帖、长文教程、Play A 求助帖定制图回复（含同域名防连发与 5 分钟静默删评熔断）；
+   - `tiktok-promoter`：9:16 原生短视频、Photo Mode 多图滑屏；
+   - `pinterest-promoter`：2:3 标准 Pin、Video Pin（含关键词标题、无刷屏标签描述、Alt 文本、Board/Topics 与 AI 披露）。
 
 ```text
-用 $social-promoter 结合项目营销文档，为我的网站准备今天的海外 YouTube Shorts 和 X 推广包。避开最近 14 天做过的选题与链接，实测所有外链返回 HTTP 200，生成并目检视觉素材，通过文案校验并附完整中文翻译，不要真的发帖。
+用 $promo-studio 检查各渠道开关（加载共享渠道锁），结合项目营销文档挑一个近 14 天没做过的选题，实测外链返回 HTTP 200，产出并质检母素材包，再按已启用渠道交给 youtube-promoter / x-promoter / reddit-promoter / tiktok-promoter / pinterest-promoter 各自原生适配与校验。本轮仅干跑试测，不要真的发布。
 ```
 
-请将 `.social-promo/` 与 `.local/promo-kits/` 保持私有并在 Git 中忽略。独立的 Reddit 社区推广发帖或养号请分别使用 `reddit-promoter` 与 `reddit-warmup`。
+请将 `.promo-studio/`、`.promo-channels.json` 与 `.local/promo-packs/` 保持私有并在 Git 中忽略。多项目共用同一套浏览器账号跑每日定时任务时，推荐把定时任务建在各自项目下、彼此错开 3–5 小时，并指向同一份 `--channel-locks` 共享锁文件。
 
 ## 简笔插画解说视频
 

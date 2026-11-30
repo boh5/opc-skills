@@ -1,0 +1,4 @@
+interface:
+  display_name: "Promo Studio"
+  short_description: "Master promo packs, media QA, channel locks"
+  default_prompt: "Use $promo-studio to check enabled channels, pick a non-duplicate promotion topic for my website, verify every outbound URL returns HTTP 200, produce and visually QA multi-format master assets, validate an opc-promo-pack/v1 bundle, and coordinate only the enabled platform Skills."

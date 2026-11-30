@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, overseas social/short-video product promotion, Reddit account warmup, Reddit promotion, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, and Pinterest promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -17,13 +17,17 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
 | `backlink-builder` | Finds relevant backlink opportunities, completes authorized submissions, and checks public links separately from review receipts and search outcomes. |
-| `social-promoter` | Plans, produces/QAs visual or short-video assets, drafts, lints, and optionally publishes overseas multi-platform product promotion kits across YouTube (Shorts/Video), X (native media + link-in-reply), and companion channels (Threads, TikTok, Reels) with live HTTP 200 URL checks and SQLite cooldown ledgers. |
+| `promo-studio` | Platform-agnostic upstream promotion hub: selects fresh non-duplicate topics, verifies HTTP 200 URLs (blocking soft-404/login redirects), produces and QAs multi-format master assets (`9:16`, `16:9`, `2:3`, stills), emits `opc-promo-pack/v1`, and enforces local + shared per-channel switches (`enabled`/`paused`/`disabled`). |
+| `youtube-promoter` | Deep YouTube channel promotion across Shorts (`9:16`), searchable `16:9` videos, long-to-Shorts clips, and Community Posts, with GEO Line-1 URLs, thumbnail-title complementarity, deterministic linting, and Studio upload verification. |
+| `x-promoter` | Multi-format overseas product promotion on X across visual cards, native videos, 3–7 tweet threads, quote tweets, and `f=live` high-intent listening replies, with zero-link main tweets, link-in-reply, and 280 weighted character linting. |
+| `reddit-promoter` | Value-first Reddit promotion across galleries, native videos, text walkthroughs, and Play A custom-image comment replies, with channel-lock checks, subreddit pacing, same-domain anti-burst limits, 5-minute silent-removal circuit breakers, and dual visibility checks. |
+| `tiktok-promoter` | Overseas TikTok product promotion across `9:16` native short videos and swipeable Photo Mode carousels, with safe-zone QA, searchable captions free of fake clickable links or DM bait, and TikTok Studio guardrails. |
+| `pinterest-promoter` | Evergreen Pinterest visual-search promotion across `2:3` Standard Pins and Video Pins, with front-loaded SEO titles, hashtag-free descriptions, verified direct destination URLs, alt text, board/tagged-topic mapping, AI disclosure, and Fresh-Pin pacing. |
 | `reddit-warmup` | Builds authentic Reddit account credibility and Comment Karma through non-promotional commenting in a signed-in browser, with CQS/Karma-tier discipline, `old.reddit.com` HTML discovery, anti-AI voice rules, local SQLite state, and 5-minute survival audits. |
-| `reddit-promoter` | Plans, drafts, prepares, and publishes authorized value-first Reddit promotional posts for an existing website or product, with subreddit pacing checks, verbatim review translations, and separate author and logged-out visibility verification. |
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The fourteen directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills.
+The eighteen directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -67,10 +71,10 @@ Install the standalone backlink workflow:
 npx skills add . --skill backlink-builder --agent codex --global --yes
 ```
 
-Install the overseas social promotion Skill:
+Install the modular multi-platform promotion suite (`promo-studio` + five platform Skills):
 
 ```bash
-npx skills add . --skill social-promoter --agent codex --yes
+npx skills add . --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter --agent codex --yes
 ```
 
 Install the Reddit warmup Skill:
@@ -79,19 +83,13 @@ Install the Reddit warmup Skill:
 npx skills add . --skill reddit-warmup --agent codex --yes
 ```
 
-Install the Reddit promotion Skill:
-
-```bash
-npx skills add . --skill reddit-promoter --agent codex --yes
-```
-
 Install the Reddit inbox Skill for this local clone:
 
 ```bash
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-Install all fourteen Skills:
+Install all eighteen Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -102,9 +100,8 @@ Install directly from the public GitHub repository:
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
-npx skills add boh5/opc-skills --skill social-promoter --agent codex --yes
+npx skills add boh5/opc-skills --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
-npx skills add boh5/opc-skills --skill reddit-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 ```
@@ -181,15 +178,23 @@ Use $reddit-inbox to review new Reddit notifications, chats, and requests for u/
 
 The installed package carries reusable instructions and templates. Each installation keeps `state.sqlite`, `learn.MD`, and `cases.md` under its chosen workspace in `.reddit-inbox/<profile>/`. The default profile is `default`. Keep that directory private. This repository already ignores `.reddit-inbox/` in Git.
 
-## Overseas social promotion
+## Modular multi-platform promotion (`promo-studio` + platform promoters)
 
-`social-promoter` prepares repeatable overseas product promotion kits for an existing website or web tool across **YouTube (Shorts & Video)**, **X (Twitter)**, and optional companion channels (**Threads**, **TikTok**, **Instagram Reels**). It reads the project's own marketing context and live catalog, enforces topic and URL cooldowns via a local Python 3 SQLite ledger (`<workspace>/.social-promo/<profile>/state.sqlite`), verifies every outbound URL returns live HTTP `200`, produces or probes visual/video assets with mandatory visual QA, enforces platform-native mechanics (GEO Line-1 canonical URL on YouTube, native media + zero-link main post + link-in-reply on X), lints copy deterministically via `scripts/promo_kit.py`, and provides verbatim review translations before any authorized publish.
+Product promotion uses a symmetric two-layer architecture so every platform gets deep, multi-format operations without repeating topic discovery or media QA:
+
+1. **`promo-studio`** (upstream hub): checks local and optional shared account-level channel locks (`--channel-locks`, e.g., pausing `reddit` across all projects during a shadowban without blocking healthy platforms), enforces 14-day topic/URL cooldowns, verifies live HTTP `200` URLs (blocking soft-404s and `/login` redirects), produces and visually QAs multi-format master assets (`9:16` video, `16:9` video, `2:3` Pin, or comparison stills), and emits a validated `opc-promo-pack/v1` bundle (`pack.json`).
+2. **Five equal platform Skills** (each self-contained and standalone-usable, or fed by `opc-promo-pack/v1`):
+   - `youtube-promoter` (Shorts, 16:9 searchable videos with thumbnail-title checks, long-to-Shorts clips, Community Posts)
+   - `x-promoter` (visual cards, native videos, 3–7 tweet threads, quote tweets, `f=live` high-intent listening replies)
+   - `reddit-promoter` (galleries, native videos, text walkthroughs, Play A custom-image replies with `<200`-Karma anti-burst limits and 5-minute `[ Removed by Reddit ]` circuit breakers)
+   - `tiktok-promoter` (9:16 videos, swipeable Photo Mode carousels)
+   - `pinterest-promoter` (2:3 Standard Pins, Video Pins with alt text, board/tagged topics, and honest AI disclosure)
 
 ```text
-Use $social-promoter to prepare today's overseas YouTube Shorts and X promotion kit for my website from our product marketing context. Avoid repeating topics from the last 14 days, verify every URL returns HTTP 200, produce and inspect visual assets, lint and translate the copy for my review, and stop without posting.
+Use $promo-studio to check enabled channels (honoring our shared channel-locks file), select a fresh topic from .agents/product-marketing.md, verify all URLs return HTTP 200, produce and QA master assets, and hand off the opc-promo-pack/v1 bundle to each enabled platform promoter (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter). Keep this run dry-run only — do not publish.
 ```
 
-Keep `.social-promo/` and `.local/promo-kits/` private and ignored in Git. For standalone Reddit community posts or non-promotional warmup, pair it with `reddit-promoter` and `reddit-warmup`.
+Keep `.promo-studio/`, `.promo-channels.json`, and `.local/promo-packs/` private and ignored in Git. When running recurring daily schedules across multiple projects sharing one set of browser accounts, place each schedule in its own project, stagger run times by 3–5 hours, and point all of them to the same `--channel-locks` file.
 
 ## Illustrated explainer videos
 
@@ -283,9 +288,13 @@ opc-skills/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/
 │   ├── backlink-builder/
-│   ├── social-promoter/
-│   ├── reddit-warmup/
+│   ├── promo-studio/
+│   ├── youtube-promoter/
+│   ├── x-promoter/
 │   ├── reddit-promoter/
+│   ├── tiktok-promoter/
+│   ├── pinterest-promoter/
+│   ├── reddit-warmup/
 │   ├── reddit-inbox/
 │   └── everyday-human-explainer/
 ├── evals/
