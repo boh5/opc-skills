@@ -11,9 +11,12 @@ import json
 from pathlib import Path
 import re
 import sys
+import urllib.parse
 
 
 TIKTOK_FORMATS = ("video", "photo-mode")
+EXPECTED_UTM_SOURCE = "tiktok"
+UTM_PARAM_SET = {"utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"}
 
 URL_RE = re.compile(
     r"https?://[^\s<>()\[\]\"'`“”‘’\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]+",
@@ -41,6 +44,56 @@ SOFT_AI_PATTERNS = (
 )
 
 
+def normalize_url(url: str) -> str:
+    raw = url.strip().rstrip(".,;:!?)")
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return raw
+    path = parsed.path or "/"
+    if path != "/" and path.endswith("/"):
+        path = path.rstrip("/")
+    return urllib.parse.urlunparse((parsed.scheme.lower(), parsed.netloc.lower(), path, "", parsed.query, ""))
+
+
+def strip_utm_url(url: str) -> str:
+    raw = url.strip().rstrip(".,;:!?)")
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return raw
+    kept = [
+        (k, v)
+        for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        if k.lower() not in UTM_PARAM_SET
+    ]
+    query = urllib.parse.urlencode(kept, doseq=True)
+    return normalize_url(urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, "", query, "")))
+
+
+def extract_utm_params(url: str) -> dict[str, str]:
+    parsed = urllib.parse.urlparse(url.strip().rstrip(".,;:!?)"))
+    out: dict[str, str] = {}
+    for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
+        kl = k.lower()
+        if kl in UTM_PARAM_SET and kl not in out and v.strip():
+            out[kl] = v.strip()
+    return out
+
+
+def parse_verified_urls(raw: object) -> dict[str, int]:
+    out: dict[str, int] = {}
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            if isinstance(v, int):
+                out[normalize_url(str(k))] = v
+            elif isinstance(v, dict) and "status" in v:
+                out[normalize_url(str(v.get("url") or k))] = int(v["status"])
+    elif isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, dict) and "url" in item and "status" in item:
+                out[normalize_url(str(item["url"]))] = int(item["status"])
+    return out
+
+
 def _check_text_hygiene(text: str, field: str, errors: list[str], warnings: list[str], allow_synthetic: bool) -> None:
     if not text:
         return
@@ -65,11 +118,35 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
         return {"ok": False, "errors": ["Root must be a JSON object"], "warnings": [], "metrics": {}}
 
     allow_synthetic = bool(data.get("synthetic", False))
+    allow_untagged_urls = bool(data.get("allow_untagged_urls", False))
     effective_publish = for_publish or str(data.get("mode", "")).strip().lower() == "publish"
     fmt = str(data.get("format", "video")).strip().lower()
     if fmt not in TIKTOK_FORMATS:
         errors.append(f"format must be one of {TIKTOK_FORMATS}, got '{fmt}'")
     metrics["format"] = fmt
+
+    verified = parse_verified_urls(data.get("verified_urls"))
+    bio_url = str(data.get("bio_url", "")).strip()
+    if bio_url:
+        parsed_bio = urllib.parse.urlparse(bio_url)
+        if parsed_bio.scheme not in ("http", "https") or not parsed_bio.netloc:
+            errors.append(f"bio_url '{bio_url}' must be a valid http(s) URL")
+        else:
+            if verified:
+                nu = normalize_url(bio_url)
+                base = strip_utm_url(bio_url)
+                status = verified.get(nu) if nu in verified else verified.get(base)
+                if status is None or status != 200:
+                    errors.append(f"bio_url '{bio_url}' must appear in verified_urls with status 200")
+            if not allow_untagged_urls:
+                src = extract_utm_params(bio_url).get("utm_source", "").lower()
+                if not src:
+                    errors.append(
+                        f"bio_url '{bio_url}' is missing utm_source={EXPECTED_UTM_SOURCE} "
+                        f"(append ?utm_source={EXPECTED_UTM_SOURCE} so TikTok bio clicks preserve attribution)"
+                    )
+                elif src != EXPECTED_UTM_SOURCE:
+                    errors.append(f"bio_url '{bio_url}' has wrong utm_source='{src}' (expected '{EXPECTED_UTM_SOURCE}')")
 
     if "ai_modified" not in data or not isinstance(data.get("ai_modified"), bool):
         errors.append("ai_modified boolean is required for accurate TikTok AI content disclosure")

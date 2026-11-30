@@ -37,7 +37,7 @@ Roughly **5 minutes after** submitting an authorized post or Play A comment:
 
 Always separate signed-in author checks from independent public visibility:
 
-1. **Signed-in author view:** open the published permalink and verify exact `postId`/comment ID, media/captions/body, clickable links, Brand Affiliate state, and absence of removal or pending-review banners.
+1. **Signed-in author view:** open the published permalink and verify exact `postId`/comment ID, media/captions/body, clickable links (confirming `?utm_source=reddit` stayed intact whenever an outbound product URL was included), Brand Affiliate state, and absence of removal or pending-review banners.
 2. **Independent logged-out view:** open the published permalink in an isolated logged-out/incognito tab without bypassing any security challenge, verify `loggedOut === true`, visible media/text, and absence of removal banners, then close the temporary tab immediately. If Reddit presents a network-security block or CAPTCHA, stop without bypassing it and mark `verifiedLoggedOut: false` with the concrete reason.
 
 ## Archiving and performance tracking

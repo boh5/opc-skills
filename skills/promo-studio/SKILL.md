@@ -2,7 +2,7 @@
 name: promo-studio
 description: Produce non-duplicate, verified multi-format product promotion master packs (opc-promo-pack/v1) and manage cross-platform channel switches (enabled, paused, disabled), URL verification, media QA, and dispatch ledgers for an existing website or product. Use as the upstream content hub before platform-specific promotion Skills (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter), or to pause/enable a single channel (such as pausing Reddit during a shadowban) across one or multiple projects sharing the same accounts. Do not use for writing standalone platform copy or posting directly without the corresponding platform Skill, personal Chinese AI/tech X drafting (use x-post-writer), Chinese animated curiosity explainers (use everyday-human-explainer), or directory backlink submissions (use backlink-builder).
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Promo Studio
@@ -39,8 +39,9 @@ python3 scripts/promo_hub.py channels --workspace <project-abs-path> --profile <
    ```
    Keep `.promo-studio/` and `.local/promo-packs/` out of Git and distributed packages.
 2. **Pick 1 timely, high-intent topic:** prioritize concrete user jobs over generic product announcements — upcoming pre-sale events, seasonal peaks, real before/after transformations, side-by-side comparisons, or high-intent free utilities.
-3. **Enforce cooldown deduplication:** run `promo_hub.py check-candidate --workspace <abs-path> --topic-key <slug> --url <canonical-url> --cooldown-days 14`. Do not repeat the same canonical URL or topic inside the cooldown window unless explicitly requested for a new locale or major feature update.
-4. **Verify every outbound URL live:** run `promo_hub.py verify-urls <url1> [<url2> ...]`. Confirm every URL returns HTTP `200` without soft-404 `<title>` traps or unexpected `/login` redirects. Never include unverified URLs or guessed query parameters in `pack.json`.
+3. **Enforce cooldown deduplication:** run `promo_hub.py check-candidate --workspace <abs-path> --topic-key <slug> --url <canonical-url> --cooldown-days 14`. Do not repeat the same canonical URL or topic inside the cooldown window unless explicitly requested for a new locale or major feature update. Cooldown matching strips `utm_*` query parameters so channel-tagged outbound URLs still deduplicate against the same canonical page.
+4. **Verify every outbound URL live and keep `pack.json` canonical:** run `promo_hub.py verify-urls <url1> [<url2> ...]`. Confirm every URL returns HTTP `200` without soft-404 `<title>` traps or unexpected `/login` redirects. Keep `primary_url` and `verified_urls` in `pack.json` **canonical and UTM-free**, and never include unverified URLs or guessed non-UTM query parameters.
+5. **Tag outbound social URLs with clean `utm_source=<channel>`:** when platform Skills place clickable outbound product URLs (X, Reddit, YouTube, Pinterest, or TikTok profile bio), generate the attributed URL via `promo_hub.py tag-url --url <canonical-url> --channel <x|reddit|youtube|pinterest|tiktok>` (emitting `?utm_source=x`, `?utm_source=reddit`, `?utm_source=youtube`, `?utm_source=pinterest`, `?utm_source=tiktok`, preserving any existing verified query params). Mobile in-app browsers frequently strip `document.referrer` when handing off to Safari/Chrome; keeping a clean `utm_source` preserves first-party channel attribution (e.g., Umami/GA4) without bloated tracking parameters. Skip UTM tagging only when a verified destination explicitly rejects query strings or a strict community forbids raw links.
 
 ## Produce multi-format master assets with fail-closed QA
 

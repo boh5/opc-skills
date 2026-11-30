@@ -31,8 +31,8 @@ Run `python3 scripts/promo_hub.py schema` anytime to print the exact JSON templa
 - `content_language`: primary audience language (`en`, `ja`, `ko`, `zh-TW`, `es`, etc.)
 - `review_language`: optional operator language (e.g., `zh-CN`; when it differs from `content_language`, platform Skills include verbatim review translations in dry-run/review mode)
 - `rationale`: 1–2 sentences explaining why this topic is timely today
-- `verified_urls`: map of verified outbound URLs to HTTP status (`{"https://...": 200}`) — every entry must be `200`
-- `primary_url`: canonical landing page URL (must exist in `verified_urls` with status `200`)
+- `verified_urls`: map of verified canonical (UTM-free) outbound URLs to HTTP status (`{"https://...": 200}`) — every entry must be `200`
+- `primary_url`: canonical (UTM-free) landing page URL (must exist in `verified_urls` with status `200`)
 - `key_facts`: array of 2–6 verified, concrete factual bullets (real numbers, dimensions, palettes, distances, free vs. account reality)
 - `disclosures`: object with `independence` (e.g., unaffiliated tool notice) and `limitations` (honest caveats)
 - `media`:
@@ -46,7 +46,23 @@ Run `python3 scripts/promo_hub.py schema` anytime to print the exact JSON templa
 
 ---
 
-## 3. Shared Account-Level Channel Locks (`--channel-locks`)
+## 3. Outbound UTM Attribution (`utm_source=<channel>`)
+
+Mobile in-app browsers (`ios-webview` / Android WebViews in X, Reddit, YouTube, Pinterest, and TikTok) routinely drop `document.referrer` when a user opens a link in Safari or Chrome, misclassifying real social traffic as `direct` in first-party analytics (Umami, GA4).
+
+- **Keep `pack.json` and cooldown ledgers canonical (UTM-free):** `primary_url` and `verified_urls` store the clean verified HTTP `200` URLs. `promo_hub.py check-candidate` and `record-dispatch` automatically strip `utm_*` parameters when computing `normalized_url` so cross-channel deduplication stays exact.
+- **Tag every clickable outbound product URL per channel** using `promo_hub.py tag-url --url <canonical-url> --channel <ch>`:
+  - `x-promoter` → `utm_source=x`
+  - `reddit-promoter` → `utm_source=reddit` (minimal single param only; never append bloated multi-param marketing strings, and keep zero-URL rules in strict subs / burst caps)
+  - `youtube-promoter` → `utm_source=youtube` (Line-1 URL, description links, pinned comment, community posts; never tag `youtube.com`/`youtu.be` internal links)
+  - `pinterest-promoter` → `utm_source=pinterest` (`destination_url`; Fresh-Pin 7–14d pacing still deduplicates on the canonical UTM-free URL)
+  - `tiktok-promoter` → `utm_source=tiktok` on the clickable profile bio link (`bio_url`), while captions remain free of raw clickable URLs
+- **Keep parameters minimal by default:** default to `utm_source=<channel>` alone (preserving any pre-existing verified non-UTM query parameters such as `?a=A1&b=105&utm_source=x`). Avoid `utm_medium` values starting with `p` or containing `organic`, which Umami misclassifies as paid or organicSearch traffic.
+- **Platform linters verify both canonical membership and channel UTM:** `check_x.py`, `check_youtube.py`, and `check_pinterest.py` strip only standard `utm_*` parameters when matching against `verified_urls` (so guessed non-UTM query parameters still fail) and require the matching `utm_source=<channel>` unless `"allow_untagged_urls": true` is explicitly set.
+
+---
+
+## 4. Shared Account-Level Channel Locks (`--channel-locks`)
 
 When one solo founder operates multiple projects (e.g., `perler` and `seatviewpoint`) using the **same logged-in Chrome accounts**, pass the same `--channel-locks <abs-path>` file (for example `/abs/path/to/opc/.promo-channels.json`) in every project's commands and schedules.
 
@@ -71,7 +87,7 @@ Resolution rule for any channel:
 
 ---
 
-## 4. Multi-Project Schedule Staggering
+## 5. Multi-Project Schedule Staggering
 
 When running direct-publish daily schedules across multiple projects on shared accounts:
 
@@ -85,7 +101,7 @@ When running direct-publish daily schedules across multiple projects on shared a
 
 ---
 
-## 5. `promo_hub.py` CLI Quick Reference
+## 6. `promo_hub.py` CLI Quick Reference
 
 Global flags (`--workspace`, `--profile`, `--channel-locks`) may appear before or after any subcommand:
 
@@ -95,8 +111,9 @@ Global flags (`--workspace`, `--profile`, `--channel-locks`) may appear before o
 | `channels` | `[--workspace <dir>] [--channel-locks <json>]` | Show resolved `enabled` / `paused` / `disabled` state for all 5 channels |
 | `channel-set <ch>` | `--state enabled\|paused\|disabled --scope local\|shared\|both [--reason <txt>] [--until YYYY-MM-DD]` | Toggle one channel locally, across shared accounts, or both |
 | `status` | `--workspace <dir> [--days 30]` | Inspect recent dispatches and channel switches |
-| `check-candidate` | `--workspace <dir> --topic-key <slug> [--url <url>] [--channel <ch>] [--cooldown-days 14]` | Check 14-day publish cooldown (`send-pending`/`published`/`verified-public`) & channel lock |
+| `check-candidate` | `--workspace <dir> --topic-key <slug> [--url <url>] [--channel <ch>] [--cooldown-days 14]` | Check 14-day publish cooldown (stripping `utm_*`) & channel lock |
 | `verify-urls` | `<url1> [<url2> ...]` | Verify live HTTP `200` without soft-404 `<title>` or `/login` redirects |
+| `tag-url` | `--url <canonical-url> --channel <ch> [--campaign <slug>] [--medium <val>] [--content <val>]` | Append clean `utm_source=<channel>` (preserving existing non-UTM query params) |
 | `probe-media` | `--file <path> [--extract-frames <qa-dir> --count 6]` | Probe PNG/JPEG/MP4 specs and extract QA frames |
 | `validate-pack` | `--file <pack.json> [--strict-media]` | Validate `opc-promo-pack/v1` (`--strict-media` requires files on disk and `>= 1` `qa_passed: true` asset) |
 | `record-dispatch` | `--workspace <dir> --dispatch-key <k> --topic-key <t> --channel <ch> --status <s> [--format <f> --canonical-url <u>] [--pack-dir <dir>] [--post-url <u>] [--verified-logged-out 0\|1]` | Record or advance dispatch state (`--format`/`--canonical-url` optional for `skipped`) |

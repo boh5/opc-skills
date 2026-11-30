@@ -2,7 +2,7 @@
 name: tiktok-promoter
 description: Plan, adapt, lint, publish when authorized, and verify overseas TikTok product promotion across 9:16 native short videos and multi-slide Photo Mode carousels for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces 1-2s visual-plus-text hooks, TikTok safe zones, searchable first-line captions without fake clickable links or DM bait, royalty-free audio hygiene, signed-in TikTok Studio guardrails, and separate creator/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), Reddit promotion (use reddit-promoter), Pinterest Pins (use pinterest-promoter), or Chinese Douyin animated explainers (use everyday-human-explainer).
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # TikTok Promoter
@@ -36,6 +36,7 @@ Load [tiktok-formats-and-studio.md](references/tiktok-formats-and-studio.md) whe
 
 - **First-line hook (`≤ 125` chars before the `...more` fold):** include the exact phrase users search on TikTok (e.g., `BTS Singapore seat view 3D` or `Perler bead photo converter free`).
 - **No fake clickable links & no DM bait:** TikTok captions do **not** make raw URLs clickable. Point cleanly to the readable domain + bio (`Free with no login at seatvp.com — link in bio`), never paste raw `https://...` URLs claiming viewers can tap them, and never use `"DM me 'LINK'"` or `"comment LINK below"` engagement bait.
+- **Profile bio link UTM attribution (`utm_source=tiktok`):** keep the clickable website URL configured in the TikTok profile bio tagged with `?utm_source=tiktok` (e.g., `https://example.com/?utm_source=tiktok`; optionally record it in `tiktok.json` as `bio_url` so `check_tiktok.py` verifies `utm_source=tiktok`) so mobile in-app browser handoffs to Safari/Chrome retain TikTok attribution in first-party analytics (Umami/GA4), while captions and slides continue displaying the clean domain without query parameters.
 - **Hashtags (`3–6` targeted tags, hard cap `8`):** mix 1–2 broad niche tags (`#PerlerBeads`, `#ConcertSeats`) with 2–4 specific entity/intent tags (`#SingaporeNationalStadium`, `#FuseBeadPattern`).
 - **AI disclosure:** accurately toggle TikTok's AI-generated content label when an asset has `ai_modified: true`.
 - **Deterministic lint gate:** save structured `tiktok.json` and run `python3 scripts/check_tiktok.py --file <tiktok.json>` (must exit `0` with zero errors before handoff or upload).

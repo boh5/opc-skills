@@ -2,7 +2,7 @@
 name: x-promoter
 description: Plan, adapt, lint, publish when authorized, and verify overseas product promotion and high-intent reply outreach on X (Twitter) for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Supports five native X formats (visual comparison cards, native short videos, 3-7 tweet educational threads, quote tweets, and live-search high-intent listening replies), pillar rotation, zero-link main tweets with link-in-reply, 280 weighted character linting, and separate author/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), personal Chinese AI/tech commentary drafting (use x-post-writer), YouTube promotion (use youtube-promoter), Reddit promotion (use reddit-promoter), TikTok (use tiktok-promoter), or Pinterest (use pinterest-promoter).
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # X Promoter
@@ -34,11 +34,12 @@ Choose the format that fits the topic and avoids posting identical templates eve
 ## Enforce X platform mechanics and lint deterministically
 
 - **Zero external URLs or bare domains in main posts (`link_in_reply: true` default):** X downranks external-link tweets (including bare domains like `example.com`, which X auto-links via `t.co`). Keep the main post (and Tweet 1 of a thread) link-free, point lightly (`Free tool link in reply`), and put verified HTTP `200` URL(s) in the **immediate self-reply**.
+- **Clean UTM attribution (`utm_source=x`):** append `?utm_source=x` (or `&utm_source=x` if the verified URL already has query params) to every outbound product URL in `self_reply`, thread tweets, `quote-tweet`, `listening-reply` (when a link is included), and the X profile bio. X's iOS/Android in-app WebView often strips `document.referrer` (`t.co`) when users open links in Safari/Chrome; `?utm_source=x` preserves first-party attribution (e.g., Umami/GA4) while still counting as 23 weighted chars via `t.co`. Keep `verified_urls` canonical (UTM-free); `check_x.py` matches UTM-tagged outbound URLs against canonical `verified_urls` and requires `utm_source=x` (set `"allow_untagged_urls": true` only when a verified destination explicitly rejects query strings).
 - **Exact weighted character limit (`≤ 280` weighted units per tweet):** ASCII = 1, CJK/wide/emoji = 2, every `http(s)://` URL = 23. Leave slight headroom (`≤ 275`) where practical.
 - **Native tone & hashtag discipline:**
   - Zero Markdown headings (`#`), zero Markdown bold (`**text**`), zero hype clichés (`game-changing`, `revolutionary`, `unlock the power of`), zero `"DM me LINK"` engagement bait.
   - English posts: `0–2` specific hashtags (often `0` reads cleanest). Japanese (`ja`) / Korean (`ko`) posts: `2–3` native event/hobby tags where X tag search is active. Hard cap `≤ 3`.
-- **Profile & Pinned Tweet conversion hygiene:** periodically verify that the account bio states clearly what the product does and links to the canonical URL, so profile visitors from link-free tweets convert effortlessly.
+- **Profile & Pinned Tweet conversion hygiene:** periodically verify that the account bio states clearly what the product does and links to the verified landing URL with `?utm_source=x`, so profile visitors from link-free tweets convert and attribute cleanly.
 - **Deterministic lint gate:** save structured `x.json` and run `python3 scripts/check_x.py --file <x.json>` (must exit `0` with zero errors before handoff or posting).
 
 ## Publish safely and verify dual visibility

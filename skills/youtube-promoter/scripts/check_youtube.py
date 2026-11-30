@@ -15,6 +15,9 @@ import urllib.parse
 
 
 YOUTUBE_FORMATS = ("shorts", "video", "long-to-shorts", "community-post")
+EXPECTED_UTM_SOURCE = "youtube"
+UTM_PARAM_SET = {"utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"}
+YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
 
 URL_RE = re.compile(
     r"https?://[^\s<>()\[\]\"'`“”‘’\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]+",
@@ -59,6 +62,30 @@ def normalize_url(url: str) -> str:
     if path != "/" and path.endswith("/"):
         path = path.rstrip("/")
     return urllib.parse.urlunparse((parsed.scheme.lower(), parsed.netloc.lower(), path, "", parsed.query, ""))
+
+
+def strip_utm_url(url: str) -> str:
+    raw = url.strip().rstrip(".,;:!?)")
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return raw
+    kept = [
+        (k, v)
+        for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        if k.lower() not in UTM_PARAM_SET
+    ]
+    query = urllib.parse.urlencode(kept, doseq=True)
+    return normalize_url(urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, "", query, "")))
+
+
+def extract_utm_params(url: str) -> dict[str, str]:
+    parsed = urllib.parse.urlparse(url.strip().rstrip(".,;:!?)"))
+    out: dict[str, str] = {}
+    for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
+        kl = k.lower()
+        if kl in UTM_PARAM_SET and kl not in out and v.strip():
+            out[kl] = v.strip()
+    return out
 
 
 def extract_urls(text: str) -> list[str]:
@@ -120,6 +147,7 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
         return {"ok": False, "errors": ["Root must be a JSON object"], "warnings": [], "metrics": {}}
 
     allow_synthetic = bool(data.get("synthetic", False))
+    allow_untagged_urls = bool(data.get("allow_untagged_urls", False))
     effective_publish = for_publish or str(data.get("mode", "")).strip().lower() == "publish"
     fmt = str(data.get("format", "shorts")).strip().lower()
     if fmt not in YOUTUBE_FORMATS:
@@ -134,14 +162,27 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
     elif fmt != "community-post":
         errors.append("verified_urls is missing or empty")
 
-    def check_urls(text: str, field: str) -> list[str]:
+    def check_urls(text: str, field: str, *, require_utm: bool = True) -> list[str]:
         urls = extract_urls(text)
         for u in urls:
             nu = normalize_url(u)
-            if nu not in verified:
+            base = strip_utm_url(u)
+            status = verified.get(nu) if nu in verified else verified.get(base)
+            if status is None:
                 errors.append(f"{field}: URL '{u}' is not in verified_urls")
-            elif verified[nu] != 200:
-                errors.append(f"{field}: URL '{u}' has non-200 status ({verified[nu]})")
+            elif status != 200:
+                errors.append(f"{field}: URL '{u}' has non-200 status ({status})")
+            elif not allow_untagged_urls:
+                host = urllib.parse.urlparse(u).netloc.lower()
+                if host not in YOUTUBE_HOSTS:
+                    src = extract_utm_params(u).get("utm_source", "").lower()
+                    if require_utm and not src:
+                        errors.append(
+                            f"{field}: URL '{u}' is missing utm_source={EXPECTED_UTM_SOURCE} "
+                            f"(append ?utm_source={EXPECTED_UTM_SOURCE} so mobile app handoffs preserve YouTube attribution)"
+                        )
+                    elif src and src != EXPECTED_UTM_SOURCE:
+                        errors.append(f"{field}: URL '{u}' has wrong utm_source='{src}' (expected '{EXPECTED_UTM_SOURCE}')")
         return urls
 
     content_lang = str(data.get("content_language", "en")).strip().lower()
@@ -162,7 +203,7 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
             if not tr_post:
                 errors.append("review_translation.post_text is required when review_language differs from content_language")
             else:
-                check_urls(tr_post, "review_translation.post_text")
+                check_urls(tr_post, "review_translation.post_text", require_utm=False)
                 check_hygiene(tr_post, "review_translation.post_text", errors, warnings, allow_synthetic)
         return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}
 
@@ -283,14 +324,14 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
         if not tr_desc:
             errors.append("review_translation.description is required when review_language differs from content_language")
         else:
-            check_urls(tr_desc, "review_translation.description")
+            check_urls(tr_desc, "review_translation.description", require_utm=False)
             check_hygiene(tr_desc, "review_translation.description", errors, warnings, allow_synthetic)
         if pinned:
             tr_pin = str(tr.get("pinned_comment", "")).strip()
             if not tr_pin:
                 errors.append("review_translation.pinned_comment is required when pinned_comment is set")
             else:
-                check_urls(tr_pin, "review_translation.pinned_comment")
+                check_urls(tr_pin, "review_translation.pinned_comment", require_utm=False)
                 check_hygiene(tr_pin, "review_translation.pinned_comment", errors, warnings, allow_synthetic)
 
     return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}

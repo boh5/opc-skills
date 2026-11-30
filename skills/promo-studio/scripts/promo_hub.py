@@ -24,6 +24,16 @@ import urllib.request
 
 
 CHANNELS = ("youtube", "x", "reddit", "tiktok", "pinterest")
+CHANNEL_UTM_SOURCE = {
+    "youtube": "youtube",
+    "x": "x",
+    "reddit": "reddit",
+    "tiktok": "tiktok",
+    "pinterest": "pinterest",
+}
+UTM_PARAMS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")
+UTM_PARAM_SET = set(UTM_PARAMS)
+SAFE_UTM_VALUE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,99}$", re.I)
 CHANNEL_STATES = ("enabled", "paused", "disabled")
 MEDIA_TIERS = ("video_9x16", "video_16x9", "pin_2x3", "stills", "plan_only", "blocked")
 DISPATCH_STATUSES = (
@@ -223,6 +233,84 @@ def normalize_url(url: str) -> str:
     if path != "/" and path.endswith("/"):
         path = path.rstrip("/")
     return urllib.parse.urlunparse((scheme, netloc, path, "", parsed.query, ""))
+
+
+def has_utm_params(url: str) -> bool:
+    parsed = urllib.parse.urlparse(url.strip())
+    if not parsed.query:
+        return False
+    return any(k.lower() in UTM_PARAM_SET for k, _ in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True))
+
+
+def strip_utm_params(url: str) -> str:
+    raw = url.strip().rstrip(".,;:!?)")
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return raw
+    kept = [
+        (k, v)
+        for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        if k.lower() not in UTM_PARAM_SET
+    ]
+    query = urllib.parse.urlencode(kept, doseq=True)
+    return urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, parsed.params, query, ""))
+
+
+def canonical_url_key(url: str) -> str:
+    return normalize_url(strip_utm_params(url))
+
+
+def build_tagged_url(
+    url: str,
+    channel: str,
+    *,
+    medium: str | None = None,
+    campaign: str | None = None,
+    content: str | None = None,
+    term: str | None = None,
+) -> tuple[str, list[str]]:
+    ch = channel.strip().lower()
+    if ch not in CHANNEL_UTM_SOURCE:
+        fail(f"Unsupported channel '{channel}'; expected one of {CHANNELS}")
+    raw = url.strip()
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        fail(f"URL must be an absolute http(s) URL, got '{url}'")
+
+    utm_updates: list[tuple[str, str]] = [("utm_source", CHANNEL_UTM_SOURCE[ch])]
+    optional_pairs = (
+        ("utm_medium", medium),
+        ("utm_campaign", campaign),
+        ("utm_content", content),
+        ("utm_term", term),
+    )
+    warnings: list[str] = []
+    for key, val in optional_pairs:
+        if val is None or not str(val).strip():
+            continue
+        cleaned = str(val).strip()
+        if not SAFE_UTM_VALUE_RE.match(cleaned):
+            fail(f"{key} value '{cleaned}' must match {SAFE_UTM_VALUE_RE.pattern}")
+        utm_updates.append((key, cleaned))
+        if key == "utm_medium":
+            low = cleaned.lower()
+            if low.startswith("p"):
+                warnings.append(
+                    f"utm_medium '{cleaned}' starts with 'p', which Umami classifies as paid traffic; prefer omitting utm_medium or using a non-p value"
+                )
+            elif "organic" in low:
+                warnings.append(
+                    f"utm_medium '{cleaned}' contains 'organic', which Umami classifies as organicSearch; prefer omitting utm_medium for social links"
+                )
+
+    kept = [
+        (k, v)
+        for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        if k.lower() not in UTM_PARAM_SET
+    ]
+    query = urllib.parse.urlencode(kept + utm_updates, doseq=True)
+    tagged = urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, parsed.params, query, parsed.fragment))
+    return tagged, warnings
 
 
 def db_path_for(workspace: str, profile: str) -> Path:
@@ -516,7 +604,7 @@ def cmd_check_candidate(args: argparse.Namespace) -> dict:
     if not args.workspace:
         fail("--workspace is required for 'check-candidate'")
     topic_key = normalize_slug(args.topic_key, "topic-key")
-    norm_url = normalize_url(args.url) if args.url else None
+    norm_url = canonical_url_key(args.url) if args.url else None
     cooldown_days = max(0, int(args.cooldown_days))
     since = (datetime.now(timezone.utc) - timedelta(days=cooldown_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     path = db_path_for(args.workspace, args.profile)
@@ -615,7 +703,7 @@ def cmd_record_dispatch(args: argparse.Namespace) -> dict:
 
     dispatch_key = normalize_slug(args.dispatch_key, "dispatch-key")
     topic_key = normalize_slug(args.topic_key, "topic-key")
-    norm_url = normalize_url(canonical_url) if canonical_url else ""
+    norm_url = canonical_url_key(canonical_url) if canonical_url else ""
     path = db_path_for(args.workspace, args.profile)
     now = utc_now()
 
@@ -813,6 +901,25 @@ def verify_single_url(url: str, timeout: float) -> dict:
         }
 
 
+def cmd_tag_url(args: argparse.Namespace) -> dict:
+    tagged, warnings = build_tagged_url(
+        args.url,
+        args.channel,
+        medium=args.medium,
+        campaign=args.campaign,
+        content=args.content,
+        term=args.term,
+    )
+    return {
+        "ok": True,
+        "channel": args.channel.strip().lower(),
+        "utm_source": CHANNEL_UTM_SOURCE[args.channel.strip().lower()],
+        "canonical_url": canonical_url_key(args.url),
+        "tagged_url": tagged,
+        "warnings": warnings,
+    }
+
+
 def cmd_verify_urls(args: argparse.Namespace) -> tuple[dict, int]:
     results = [verify_single_url(u, args.timeout) for u in args.urls]
     all_ok = all(r["ok"] for r in results)
@@ -863,6 +970,15 @@ def validate_pack_data(pack: dict, pack_path: Path | None = None, strict_media: 
     primary_url = str(pack.get("primary_url", "")).strip()
     if primary_url and normalize_url(primary_url) not in verified:
         errors.append(f"primary_url '{primary_url}' must appear in verified_urls with status 200")
+    if primary_url and has_utm_params(primary_url):
+        warnings.append(
+            "primary_url contains utm_* query params; keep pack.json URLs canonical/UTM-free and append utm_source=<channel> in platform dispatches"
+        )
+    utm_verified = [u for u in verified if has_utm_params(u)]
+    if utm_verified:
+        warnings.append(
+            f"verified_urls contains utm_* query params ({', '.join(utm_verified)}); prefer canonical UTM-free URLs in pack.json"
+        )
 
     key_facts = pack.get("key_facts")
     if not isinstance(key_facts, list) or len(key_facts) < 2:
@@ -1204,6 +1320,14 @@ def build_parser() -> argparse.ArgumentParser:
     s_urls.add_argument("urls", nargs="+")
     s_urls.add_argument("--timeout", type=float, default=15.0)
 
+    s_tag = sub.add_parser("tag-url", help="Append clean utm_source=<channel> (and optional UTM params) to a verified canonical URL")
+    s_tag.add_argument("--url", required=True, help="Verified canonical http(s) URL")
+    s_tag.add_argument("--channel", required=True, choices=CHANNELS, help="Target platform channel")
+    s_tag.add_argument("--medium", help="Optional utm_medium (default omitted to keep social links clean)")
+    s_tag.add_argument("--campaign", help="Optional utm_campaign slug")
+    s_tag.add_argument("--content", help="Optional utm_content slug")
+    s_tag.add_argument("--term", help="Optional utm_term slug")
+
     s_val = sub.add_parser("validate-pack", help="Validate an opc-promo-pack/v1 pack.json")
     s_val.add_argument("--file", required=True)
     s_val.add_argument("--strict-media", action="store_true")
@@ -1240,6 +1364,8 @@ def main() -> None:
         out, code = cmd_record_dispatch(args), 0
     elif args.cmd == "verify-urls":
         out, code = cmd_verify_urls(args)
+    elif args.cmd == "tag-url":
+        out, code = cmd_tag_url(args), 0
     elif args.cmd == "validate-pack":
         out, code = cmd_validate_pack(args)
     elif args.cmd == "probe-media":

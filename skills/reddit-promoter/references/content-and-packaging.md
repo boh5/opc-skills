@@ -13,7 +13,7 @@ Choose the format that fits the target community's culture and the available QA-
   1. Scout unlocked threads (`0–14` days old) using exact-phrase queries on `old.reddit.com/search?q="<Exact Entity>"+keyword&sort=new&t=month` (avoid unparenthesized `OR` chains, which Reddit parses loosely) or targeted sub searches.
   2. Check `/r/<sub>/about.json` (`allowed_media_in_comments` includes `"static"` for inline PNG upload) and `/r/<sub>/about/rules.json`.
   3. Capture or attach a **custom visual answering OP's exact question** (exact sections, exact dimensions/grid preview, exact comparison).
-  4. Write **80% direct factual help** (real numbers, trade-offs, caveats) + **inline custom PNG** + **1 casual line of honest builder disclosure** (`"I built a free browser tool for this (no login): <url>"`). In strict zero-self-promo subs, attach the PNG + mention the brand name with **zero raw URL**.
+  4. Write **80% direct factual help** (real numbers, trade-offs, caveats) + **inline custom PNG** + **1 casual line of honest builder disclosure** (`"I built a free browser tool for this (no login): <url>?utm_source=reddit"`). In strict zero-self-promo subs, attach the PNG + mention the brand name with **zero raw URL**.
 
 ## Visual & video quality checks (Fail-Closed)
 
@@ -39,6 +39,7 @@ Write like a real maker participating in that specific community:
   - Never post multiple comments with the same raw domain within minutes — posting the same domain **3 times in 3 minutes** from a `< 200` Karma account triggers Reddit's site-wide `[ Removed by Reddit ]` filter.
   - Space raw-link replies **at least 4–6 hours apart** (max **1–2 raw-link comments/day** while Comment Karma `< 200`); use custom PNG + brand name (zero URL) for any additional same-day replies.
 - Verify every outbound URL returns live HTTP `200` before drafting or filling the composer.
+- **Minimal UTM attribution (`?utm_source=reddit`):** on every permitted outbound product URL (main body, OP comment, gallery slide URL, or Play A reply), append only `utm_source=reddit` (using `?utm_source=reddit`, or `&utm_source=reddit` when verified query params already exist) so Reddit's mobile in-app browser handoffs to Safari/Chrome still attribute cleanly in first-party analytics (Umami/GA4). Avoid noisy multi-parameter campaign strings (`utm_campaign=...&utm_content=...`) on Reddit, and never add a URL in strict zero-link subs or past the `<200`-Karma daily burst limit. When paired with `$promo-studio`, `promo_hub.py` strips `utm_*` for cooldown deduplication, so tagging with `utm_source=reddit` never pollutes 14-day URL tracking.
 
 ## Review handoff and verbatim translation
 

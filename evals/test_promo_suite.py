@@ -251,9 +251,18 @@ class PromoStudioHubTest(unittest.TestCase):
             )
             self.assertIn("paused", blocked_pub["error"])
 
-            # Cooldown blocks repeating published topic/URL in Project B
-            chk = run_py(PROMO_HUB, "check-candidate", "--workspace", str(ws_b), "--topic-key", "other", "--url", "https://SEATVP.COM/venues/sg/")
+            # Cooldown blocks repeating published topic/URL in Project B (including UTM-tagged variants)
+            chk = run_py(PROMO_HUB, "check-candidate", "--workspace", str(ws_b), "--topic-key", "other", "--url", "https://SEATVP.COM/venues/sg/?utm_source=x")
             self.assertFalse(chk["eligible"])
+            self.assertEqual(chk["normalized_url"], "https://seatvp.com/venues/sg")
+
+            # tag-url produces clean utm_source=<channel>, preserves verified non-UTM params, and warns on Umami utm_medium traps
+            t1 = run_py(PROMO_HUB, "tag-url", "--url", "https://seatvp.com/venues/sg", "--channel", "x")
+            self.assertEqual(t1["tagged_url"], "https://seatvp.com/venues/sg?utm_source=x")
+            t2 = run_py(PROMO_HUB, "tag-url", "--url", "https://seatvp.com/compare?a=A1&b=105&utm_source=old", "--channel", "reddit")
+            self.assertEqual(t2["tagged_url"], "https://seatvp.com/compare?a=A1&b=105&utm_source=reddit")
+            t3 = run_py(PROMO_HUB, "tag-url", "--url", "https://seatvp.com/venues/sg", "--channel", "x", "--medium", "organic_social")
+            self.assertTrue(any("organicSearch" in w for w in t3["warnings"]))
 
     def test_pack_validation_probe_media_and_verify_urls(self):
         server = HTTPServer(("127.0.0.1", 0), _Handler)
@@ -288,6 +297,15 @@ class PromoStudioHubTest(unittest.TestCase):
             pf = d / "pack.json"
             pf.write_text(json.dumps(pack), encoding="utf-8")
             self.assertTrue(run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media")["ok"])
+
+            # Pack with utm_source embedded in primary_url emits warning to keep pack.json canonical
+            utm_pack = json.loads(json.dumps(pack))
+            utm_pack["primary_url"] = "https://craft-demo.test/tool?utm_source=x"
+            utm_pack["verified_urls"] = {"https://craft-demo.test/tool?utm_source=x": 200}
+            pf.write_text(json.dumps(utm_pack), encoding="utf-8")
+            utm_res = run_py(PROMO_HUB, "validate-pack", "--file", str(pf))
+            self.assertTrue(utm_res["ok"])
+            self.assertTrue(any("canonical/UTM-free" in w for w in utm_res["warnings"]))
 
             # Fail-closed honesty: plan_only cannot claim qa_passed=true or omit shotlist
             pack["media"] = {"assets": [{"id": "p1", "role": "shotlist_plan", "tier": "plan_only", "qa_passed": True}], "shotlist": []}
@@ -358,30 +376,30 @@ class PlatformLintersTest(unittest.TestCase):
                 "thumbnail_text": "15m vs 105m",
                 "title": "Metro Dome 3D Seat Views: Floor vs Upper Deck",
                 "description": (
-                    "Free 3D map (no login): https://tool.test/a\n"
-                    "Compare seats: https://tool.test/b\n\n"
+                    "Free 3D map (no login): https://tool.test/a?utm_source=youtube\n"
+                    "Compare seats: https://tool.test/b?utm_source=youtube\n\n"
                     "0:00 Floor PIT2 vs Lower Bowl\n"
                     "0:08 Side-by-side comparison\n"
                     "0:18 Upper deck elevation\n\n"
                     "#SeatView #ConcertSeats #MetroDome"
                 ),
-                "pinned_comment": "Desktop compare tool: https://tool.test/b",
+                "pinned_comment": "Desktop compare tool: https://tool.test/b?utm_source=youtube",
                 "review_translation": {
                     "title": "Metro Dome 3D 座位视角：内场 vs 上层看台",
-                    "description": "免费 3D 地图（https://tool.test/a）。对比工具（https://tool.test/b）。",
-                    "pinned_comment": "电脑端对比工具（https://tool.test/b）。",
+                    "description": "免费 3D 地图（https://tool.test/a?utm_source=youtube）。对比工具（https://tool.test/b?utm_source=youtube）。",
+                    "pinned_comment": "电脑端对比工具（https://tool.test/b?utm_source=youtube）。",
                 },
             }
             f.write_text(json.dumps(good, ensure_ascii=False), encoding="utf-8")
             res = run_py(CHECK_YT, "--file", str(f))
             self.assertTrue(res["ok"])
 
-            # Bad Shorts: clickable-link claim, chapter >= duration, missing line-1 URL, duplicate thumbnail text, failed media QA
+            # Bad Shorts: clickable-link claim, chapter >= duration, missing line-1 URL, missing utm_source=youtube, duplicate thumbnail text, failed media QA
             bad = dict(good)
             bad["media_path"] = "assets/broken.mp4"
             bad["media_qa_passed"] = False
             bad["thumbnail_text"] = "Metro Dome Seat Views"
-            bad["description"] = "Tap the link in my Shorts description!\n0:00 Intro\n0:26 Past end\nhttps://tool.test/a"
+            bad["description"] = "Tap the link in my Shorts description!\n0:00 Intro\n0:26 Past end\nhttps://tool.test/a\nhttps://tool.test/b?utm_source=x"
             f.write_text(json.dumps(bad, ensure_ascii=False), encoding="utf-8")
             bres = run_py(CHECK_YT, "--file", str(f), expect_ok=False)
             joined = "\n".join(bres["errors"])
@@ -389,7 +407,16 @@ class PlatformLintersTest(unittest.TestCase):
             self.assertIn("tap/click links", joined)
             self.assertIn("video duration", joined)
             self.assertIn("media_qa_passed is false", joined)
+            self.assertIn("missing utm_source=youtube", joined)
+            self.assertIn("wrong utm_source='x'", joined)
             self.assertTrue(any("thumbnail_text mostly duplicates" in w for w in bres["warnings"]))
+
+            # Guessed non-UTM query param still fails verified_urls even with utm_source=youtube
+            guessed = dict(good)
+            guessed["description"] = "Free map: https://tool.test/a?guess=1&utm_source=youtube\n\n0:00 Hook\n0:08 Proof\n0:16 End"
+            f.write_text(json.dumps(guessed, ensure_ascii=False), encoding="utf-8")
+            gres = run_py(CHECK_YT, "--file", str(f), expect_ok=False)
+            self.assertIn("is not in verified_urls", "\n".join(gres["errors"]))
 
             # Linkless community-post poll succeeds without verified_urls
             poll = {"synthetic": True, "format": "community-post", "content_language": "en", "post_text": "Which venue should we map next: Tokyo Dome or Wembley?"}
@@ -399,7 +426,7 @@ class PlatformLintersTest(unittest.TestCase):
     def test_x_linter_multi_format(self):
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / "x.json"
-            # 1) Thread with zero links on Tweet 1, shell filename allowed, link in self_reply
+            # 1) Thread with zero links on Tweet 1, shell filename allowed, UTM-tagged link in self_reply matching canonical verified_urls
             thread = {
                 "synthetic": True,
                 "format": "thread",
@@ -412,32 +439,32 @@ class PlatformLintersTest(unittest.TestCase):
                     "1/ Standard 5 mm Perler beads sit on a 29x29 pegboard (145 mm square). Most image prints drift by 4-8% unless scaled at exact nominal pitch.",
                     "2/ Browser-side tiling splits large grids across US Letter or A4 pages with row/column markers and a full bead count legend.",
                 ],
-                "self_reply": "Try the free browser converter (no login): https://tool.test/pdf",
+                "self_reply": "Try the free browser converter (no login): https://tool.test/pdf?utm_source=x",
                 "review_translation": {
                     "tweets": ["第一条", "第二条", "第三条"],
-                    "self_reply": "免费工具（https://tool.test/pdf）。",
+                    "self_reply": "免费工具（https://tool.test/pdf?utm_source=x）。",
                 },
             }
             f.write_text(json.dumps(thread, ensure_ascii=False), encoding="utf-8")
             self.assertTrue(run_py(CHECK_X, "--file", str(f))["ok"])
 
-            # 2) Listening-reply batch
+            # 2) Listening-reply batch preserving verified query params + utm_source=x
             replies = {
                 "synthetic": True,
                 "format": "listening-reply",
                 "content_language": "en",
-                "verified_urls": {"https://tool.test/compare": 200},
+                "verified_urls": {"https://tool.test/compare?a=A1&b=105": 200},
                 "replies": [
                     {
                         "target_tweet_url": "https://x.com/fan123/status/1899999999999999999",
-                        "reply_text": "Sec 138 row 1 sits around 45 m out at 3.2 m height vs ~73 m at the back. I built a free 3D view compare if you want to inspect rows: https://tool.test/compare",
+                        "reply_text": "Sec 138 row 1 sits around 45 m out at 3.2 m height vs ~73 m at the back. I built a free 3D view compare if you want to inspect rows: https://tool.test/compare?a=A1&b=105&utm_source=x",
                     }
                 ],
             }
             f.write_text(json.dumps(replies), encoding="utf-8")
             self.assertTrue(run_py(CHECK_X, "--file", str(f))["ok"])
 
-            # 3) Violations: bare .test domain in main_post, CJK overflow, failed media QA, quote-tweet linkless default
+            # 3) Violations: bare .test domain in main_post, CJK overflow, failed media QA, missing utm_source=x
             bad = {
                 "synthetic": True,
                 "format": "visual-card",
@@ -455,6 +482,21 @@ class PlatformLintersTest(unittest.TestCase):
             self.assertIn("exceeds 280 weighted chars", joined)
             self.assertIn("bare domain", joined)
             self.assertIn("media_qa_passed is false", joined)
+            self.assertIn("missing utm_source=x", joined)
+
+            # Wrong utm_source on X fails deterministically
+            wrong_utm = {
+                "synthetic": True,
+                "format": "visual-card",
+                "content_language": "en",
+                "verified_urls": {"https://stageview.test/a": 200},
+                "link_in_reply": True,
+                "main_post": "Comparing front row vs upper deck sightlines in 3D. Link in reply.",
+                "self_reply": "https://stageview.test/a?utm_source=reddit",
+            }
+            f.write_text(json.dumps(wrong_utm), encoding="utf-8")
+            wres = run_py(CHECK_X, "--file", str(f), expect_ok=False)
+            self.assertIn("wrong utm_source='reddit'", "\n".join(wres["errors"]))
 
             # Linkless quote-tweet passes by default without forcing link_in_reply=false
             qt = {
@@ -475,6 +517,8 @@ class PlatformLintersTest(unittest.TestCase):
                 "format": "photo-mode",
                 "content_language": "en",
                 "review_language": "zh-CN",
+                "verified_urls": {"https://meltdots.com/": 200},
+                "bio_url": "https://meltdots.com/?utm_source=tiktok",
                 "ai_modified": False,
                 "media_paths": ["s1.png", "s2.png", "s3.png", "s4.png"],
                 "media_qa_passed": True,
@@ -485,6 +529,7 @@ class PlatformLintersTest(unittest.TestCase):
             self.assertTrue(run_py(CHECK_TT, "--file", str(tf), "--for-publish")["ok"])
 
             tt_bad = dict(tt_good)
+            tt_bad["bio_url"] = "https://meltdots.com/"
             tt_bad["media_qa_passed"] = False
             tt_bad["caption"] = "DM me for link and click the link in my caption! #a #b #c #d #e #f #g #h #i"
             tf.write_text(json.dumps(tt_bad), encoding="utf-8")
@@ -493,6 +538,7 @@ class PlatformLintersTest(unittest.TestCase):
             self.assertIn("not have clickable links", "\n".join(tb["errors"]))
             self.assertIn("too many hashtags", "\n".join(tb["errors"]))
             self.assertIn("media_qa_passed is false", "\n".join(tb["errors"]))
+            self.assertIn("missing utm_source=tiktok", "\n".join(tb["errors"]))
 
             pf = Path(tmp) / "pin.json"
             pin_good = {
@@ -503,7 +549,7 @@ class PlatformLintersTest(unittest.TestCase):
                 "media_path": "assets/pin.png",
                 "media_qa_passed": True,
                 "verified_urls": {"https://tool.test/animals": 200},
-                "destination_url": "https://tool.test/animals",
+                "destination_url": "https://tool.test/animals?utm_source=pinterest",
                 "board": "Perler Bead Patterns",
                 "tagged_topics": ["Perler beads", "Fuse beads", "Animal crafts", "Pixel art"],
                 "ai_modified": False,
@@ -533,6 +579,13 @@ class PlatformLintersTest(unittest.TestCase):
             self.assertIn("too many hashtags", joined)
             self.assertIn("destination_url", joined)
             self.assertIn("media_qa_passed is false", joined)
+
+            # Pinterest rejects missing utm_source=pinterest on verified destination_url
+            pin_untagged = dict(pin_good)
+            pin_untagged["destination_url"] = "https://tool.test/animals"
+            pf.write_text(json.dumps(pin_untagged, ensure_ascii=False), encoding="utf-8")
+            pu = run_py(CHECK_PIN, "--file", str(pf), expect_ok=False)
+            self.assertIn("missing utm_source=pinterest", "\n".join(pu["errors"]))
 
 
 if __name__ == "__main__":

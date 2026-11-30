@@ -17,8 +17,8 @@ Load this reference when crafting Pinterest metadata, mapping boards and tagged 
 
 - **Front-load the search query:** the first `40` characters of `title` often display in Pinterest mobile feeds; place the concrete entity/craft/task up front (`Animal Perler Bead Patterns: Cat, Dog & Panda` or `BTS Singapore National Stadium 3D Seat Views`).
 - **No hashtag stuffing:** write natural keyword sentences in `description` (`150–450` chars) and supply `2–5` official Pinterest `tagged_topics` instead of `#hashtag` walls.
-- **Direct deep links:** Pinterest is a visual search engine whose core action is clicking through to the source page — always point `destination_url` to the exact relevant HTTP `200` tool, pattern theme, or event page.
-- **Fresh Pin discipline:** Pinterest treats a new image paired with a relevant URL as a "Fresh Pin". Never upload the exact same image twice, and space repeat pins to the same URL by at least `7–14` days using a freshly designed visual + distinct title/angle.
+- **Direct deep links with clean UTM attribution:** Pinterest is a visual search engine whose core action is clicking through to the source page — always point `destination_url` to the exact relevant HTTP `200` tool, pattern theme, or event page and append `?utm_source=pinterest` (or `&utm_source=pinterest` when verified query params exist) so mobile in-app browser handoffs preserve Pinterest attribution in first-party analytics (Umami/GA4). Keep `verified_urls` canonical (UTM-free).
+- **Fresh Pin discipline:** Pinterest treats a new image paired with a relevant URL as a "Fresh Pin". Never upload the exact same image twice, and space repeat pins to the same canonical (UTM-free) URL by at least `7–14` days using a freshly designed visual + distinct title/angle.
 - **Honest AI disclosure:** Pinterest surfaces an AI-modified label on Pins containing AI-generated imagery or AI voiceover. Set `ai_modified` and `ai_disclosure_note` accurately from the media manifest (`false` for pure product UI / WebGL / deterministic chart captures; `true` when AI imagery or AI narration is included).
 
 ---
@@ -33,7 +33,7 @@ Load this reference when crafting Pinterest metadata, mapping boards and tagged 
   "verified_urls": {
     "https://example.test/photo-to-pattern": 200
   },
-  "destination_url": "https://example.test/photo-to-pattern",
+  "destination_url": "https://example.test/photo-to-pattern?utm_source=pinterest",
   "media_path": "assets/pin-2x3.png",
   "cover_path": null,
   "media_qa_passed": true,

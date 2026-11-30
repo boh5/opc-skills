@@ -2,7 +2,7 @@
 name: youtube-promoter
 description: Plan, script, package, lint, upload when authorized, and verify YouTube product promotion across Shorts (9:16), searchable standard long-form videos (16:9), long-to-Shorts clips, and Community Posts for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces GEO Line-1 canonical URLs, thumbnail-title complementarity, chapter-duration bounds, Shorts mobile-link honesty, No-channel Studio handoff, and dual creator/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), Chinese illustrated curiosity explainers on Douyin (use everyday-human-explainer), X product promotion (use x-promoter), Reddit promotion (use reddit-promoter), TikTok (use tiktok-promoter), or Pinterest (use pinterest-promoter).
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # YouTube Promoter
@@ -34,10 +34,10 @@ Pick the format that matches the topic and available QA-passed media — never f
 
 - **Title (`≤ 70` chars ideal, hard cap `100`):** front-load the searchable entity or concrete user job + visual payoff. Avoid generic hype (`Game-changing`, `You won't believe`).
 - **Description (GEO Critical):**
-  - **Line 1 MUST contain a verified HTTP `200` canonical URL** with a crisp 3–7 word label (sits above the fold for Google AI Overviews, Perplexity, and desktop viewers).
-  - Follow with optional deep/tool URL (verified HTTP `200`), 2–4 concrete factual takeaways with real numbers, strictly ascending **chapter timestamps starting at `0:00`** (every chapter strictly `< duration_sec`), honest limitation/independence disclosure, and `3–6` targeted hashtags (`≤ 8`).
-- **Shorts Mobile Link Honesty:** external URLs in Shorts descriptions and comments are typically **not clickable on mobile**. Keep the Line-1 URL for GEO/desktop, keep the clean domain readable on screen and in channel bio, never write `"tap/click the link in the Shorts description"`, and do not clutter viewer-facing descriptions with awkward meta-explanations about YouTube's mobile UI.
-- **Pinned Comment:** add a concise engagement prompt + verified deep/comparison URL (when `video` or desktop/bio cue).
+  - **Line 1 MUST contain a verified HTTP `200` outbound product URL tagged with `utm_source=youtube`** (e.g., `https://example.com/page?utm_source=youtube`, preserving any verified query params) plus a crisp 3–7 word label (sits above the fold for Google AI Overviews, Perplexity, and desktop viewers, while preserving YouTube attribution in first-party analytics when mobile app links open in Safari/Chrome without `document.referrer`).
+  - Follow with optional deep/tool URL (verified HTTP `200`, also tagged `utm_source=youtube`), 2–4 concrete factual takeaways with real numbers, strictly ascending **chapter timestamps starting at `0:00`** (every chapter strictly `< duration_sec`), honest limitation/independence disclosure, and `3–6` targeted hashtags (`≤ 8`). Keep `verified_urls` canonical (UTM-free); `check_youtube.py` matches UTM-tagged URLs against canonical `verified_urls` and requires `utm_source=youtube` on outbound product links (leaving `youtube.com`/`youtu.be` internal links untouched; set `"allow_untagged_urls": true` only if a verified destination rejects query params).
+- **Shorts Mobile Link Honesty:** external URLs in Shorts descriptions and comments are typically **not clickable on mobile**. Keep the Line-1 URL (`?utm_source=youtube`) for GEO/desktop, keep the clean domain readable on screen and in channel bio (with `?utm_source=youtube` in the channel bio link), never write `"tap/click the link in the Shorts description"`, and do not clutter viewer-facing descriptions with awkward meta-explanations about YouTube's mobile UI.
+- **Pinned Comment:** add a concise engagement prompt + verified deep/comparison URL tagged with `utm_source=youtube` (when `video` or desktop/bio cue).
 - **Verbatim Review Translation:** when `review_language` differs from `content_language` (e.g., Chinese operator reviewing English/Japanese/Korean copy), include complete verbatim translations of title, description, and pinned comment.
 - Save structured JSON and run `python3 scripts/check_youtube.py --file <youtube.json>` (must exit `0` with zero errors before handoff or upload).
 

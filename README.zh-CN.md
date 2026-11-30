@@ -18,7 +18,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `promo-studio` | 平台无关的推广母内容与渠道开关中枢：选题冷却去重、外链 HTTP 200 与软 404 实测、多形态母素材生产与 Fail-Closed 抽帧 QA、输出标准 `opc-promo-pack/v1` 内容包，并维护单项目 + 跨项目共享渠道锁（支持随时单停某个渠道如 Reddit）。 |
 | `youtube-promoter` | YouTube 深度运营：支持 Shorts（9:16）、搜索向 16:9 标准长视频（含封面-标题配合检查）、长剪短切片与社区帖，含首行 GEO URL、章节与 Shorts 诚实提示校验、无频道停手移交与双视图可见性核验。 |
 | `x-promoter` | X (Twitter) 海外产品多形态深度运营：支持对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点与 `f=live` 实时搜索高意图精准回复；强制主帖零外链/裸域名 + 自回复挂链与 280 加权字数校验。 |
-| `reddit-promoter` | Reddit 深度推广（`0.2.0`）：统一消费 `opc-promo-pack/v1` 与渠道锁，支持图库帖、原生视频帖、长文教程与 Play A 求助帖定制图回复；内置版规错峰、`<200` Karma 同域名防连发限速、发后 5 分钟 `body !== "[ Removed by Reddit ]"` 熔断与双视图核验。 |
+| `reddit-promoter` | Reddit 深度推广（`0.3.0`）：统一消费 `opc-promo-pack/v1` 与渠道锁，支持图库帖、原生视频帖、长文教程与 Play A 求助帖定制图回复；允许挂链场景附极简 `?utm_source=reddit` 防移动端跳浏览器丢来源，同时内置版规错峰、`<200` Karma 同域名防连发限速、发后 5 分钟 `body !== "[ Removed by Reddit ]"` 熔断与双视图核验。 |
 | `tiktok-promoter` | 海外 TikTok 深度推广：支持 9:16 原生短视频与 3–8 页 Photo Mode 滑屏图文，含安全区 QA、前 125 字搜索词钩子、无假链接/无 DM 诱导校验与 TikTok Studio 防护。 |
 | `pinterest-promoter` | Pinterest 长青视觉搜索推广：支持 2:3 标准 Pin 与 Video Pin，含前 40 字搜索词标题、无刷屏标签自然描述、实测直链、描述性 Alt 文本、Board/Tagged Topics 映射、AI 披露标记与 Fresh-Pin 错峰。 |
 | `reddit-warmup` | 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma，包含 CQS/Karma 阶梯风控、`old.reddit.com` HTML 选帖、去 AI 味写作、本地 SQLite 台账与发后 5 分钟存活熔断复查。 |
@@ -158,13 +158,13 @@ Skill 包里是可复用指令和模板。每位使用者的 `state.sqlite`、`l
 
 产品推广采用对称的两层架构，兼顾“先出母内容不重复劳动”和“每个平台深度多形态运营”：
 
-1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重与外链 HTTP 200 / 软 404 实测，按主题产出多形态母素材（9:16 短视频、16:9 长视频、2:3 竖图 Pin 或对比图卡）并通过 Fail-Closed 视觉抽帧 QA，最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
-2. **五个平级深度平台 Skill**（既可消费 `opc-promo-pack/v1`，也可独立单跑）：
-   - `youtube-promoter`：Shorts、搜索向 16:9 长视频（含封面-标题自检）、长剪短切片、社区帖；
-   - `x-promoter`：对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点、`f=live` 实时搜索高意图精准回复；
-   - `reddit-promoter`：图库帖、原生视频帖、长文教程、Play A 求助帖定制图回复（含同域名防连发与 5 分钟静默删评熔断）；
-   - `tiktok-promoter`：9:16 原生短视频、Photo Mode 多图滑屏；
-   - `pinterest-promoter`：2:3 标准 Pin、Video Pin（含关键词标题、无刷屏标签描述、Alt 文本、Board/Topics 与 AI 披露）。
+1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重（去重时自动剥离 `utm_*` 保持规范 URL 唯一）与外链 HTTP 200 / 软 404 实测，提供 `promo_hub.py tag-url` 统一生成简洁的 `utm_source=<channel>` 归因链接（避免移动端 App 内置浏览器跳 Safari/Chrome 时丢 `document.referrer` 变成 `direct`），按主题产出多形态母素材（9:16 短视频、16:9 长视频、2:3 竖图 Pin 或对比图卡）并通过 Fail-Closed 视觉抽帧 QA，最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
+2. **五个平级深度平台 Skill**（既可消费 `opc-promo-pack/v1`，也可独立单跑，外发可点击产品链接统一附简洁 `utm_source=<channel>`）：
+   - `youtube-promoter`：Shorts、搜索向 16:9 长视频（含封面-标题自检）、长剪短切片、社区帖（外链带 `?utm_source=youtube`）；
+   - `x-promoter`：对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点、`f=live` 实时搜索高意图精准回复（外链与主页 Bio 带 `?utm_source=x`）；
+   - `reddit-promoter`：图库帖、原生视频帖、长文教程、Play A 求助帖定制图回复（含同域名防连发、5 分钟静默删评熔断，允许挂链时仅附极简 `?utm_source=reddit`）；
+   - `tiktok-promoter`：9:16 原生短视频、Photo Mode 多图滑屏（文案不放假链接，主页 Bio 链接带 `?utm_source=tiktok`）；
+   - `pinterest-promoter`：2:3 标准 Pin、Video Pin（含关键词标题、无刷屏标签描述、Alt 文本、Board/Topics、AI 披露与 `?utm_source=pinterest` 目标直链）。
 
 ```text
 用 $promo-studio 检查各渠道开关（加载共享渠道锁），结合项目营销文档挑一个近 14 天没做过的选题，实测外链返回 HTTP 200，产出并质检母素材包，再按已启用渠道交给 youtube-promoter / x-promoter / reddit-promoter / tiktok-promoter / pinterest-promoter 各自原生适配与校验。本轮仅干跑试测，不要真的发布。

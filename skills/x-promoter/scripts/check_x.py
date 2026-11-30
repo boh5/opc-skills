@@ -15,6 +15,8 @@ import urllib.parse
 
 
 X_FORMATS = ("visual-card", "native-video", "thread", "quote-tweet", "listening-reply")
+EXPECTED_UTM_SOURCE = "x"
+UTM_PARAM_SET = {"utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"}
 
 URL_RE = re.compile(
     r"https?://[^\s<>()\[\]\"'`“”‘’\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]+",
@@ -65,6 +67,30 @@ def normalize_url(url: str) -> str:
     if path != "/" and path.endswith("/"):
         path = path.rstrip("/")
     return urllib.parse.urlunparse((parsed.scheme.lower(), parsed.netloc.lower(), path, "", parsed.query, ""))
+
+
+def strip_utm_url(url: str) -> str:
+    raw = url.strip().rstrip(".,;:!?)")
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return raw
+    kept = [
+        (k, v)
+        for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        if k.lower() not in UTM_PARAM_SET
+    ]
+    query = urllib.parse.urlencode(kept, doseq=True)
+    return normalize_url(urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, "", query, "")))
+
+
+def extract_utm_params(url: str) -> dict[str, str]:
+    parsed = urllib.parse.urlparse(url.strip().rstrip(".,;:!?)"))
+    out: dict[str, str] = {}
+    for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
+        kl = k.lower()
+        if kl in UTM_PARAM_SET and kl not in out and v.strip():
+            out[kl] = v.strip()
+    return out
 
 
 def extract_urls(text: str) -> list[str]:
@@ -184,6 +210,7 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
         return {"ok": False, "errors": ["Root must be a JSON object"], "warnings": [], "metrics": {}}
 
     allow_synthetic = bool(data.get("synthetic", False))
+    allow_untagged_urls = bool(data.get("allow_untagged_urls", False))
     effective_publish = for_publish or str(data.get("mode", "")).strip().lower() == "publish"
     fmt = str(data.get("format", "visual-card")).strip().lower()
     if fmt not in X_FORMATS:
@@ -226,14 +253,25 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
     elif media_qa is False and not has_media and fmt in ("visual-card", "native-video", "thread"):
         warnings.append("media_qa_passed is false (dry-run plan_only; --for-publish blocks live media upload)")
 
-    def check_urls(text: str, field: str) -> list[str]:
+    def check_urls(text: str, field: str, *, require_utm: bool = True) -> list[str]:
         urls = extract_urls(text)
         for u in urls:
             nu = normalize_url(u)
-            if nu not in verified:
+            base = strip_utm_url(u)
+            status = verified.get(nu) if nu in verified else verified.get(base)
+            if status is None:
                 errors.append(f"{field}: URL '{u}' is not in verified_urls")
-            elif verified[nu] != 200:
-                errors.append(f"{field}: URL '{u}' has non-200 status ({verified[nu]})")
+            elif status != 200:
+                errors.append(f"{field}: URL '{u}' has non-200 status ({status})")
+            elif not allow_untagged_urls:
+                src = extract_utm_params(u).get("utm_source", "").lower()
+                if require_utm and not src:
+                    errors.append(
+                        f"{field}: URL '{u}' is missing utm_source={EXPECTED_UTM_SOURCE} "
+                        f"(append ?utm_source={EXPECTED_UTM_SOURCE} so mobile in-app browser handoffs preserve X attribution)"
+                    )
+                elif src and src != EXPECTED_UTM_SOURCE:
+                    errors.append(f"{field}: URL '{u}' has wrong utm_source='{src}' (expected '{EXPECTED_UTM_SOURCE}')")
         return urls
 
     if fmt == "listening-reply":
@@ -275,7 +313,7 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
                 if not rtr:
                     errors.append(f"replies[{idx}].review_translation is required when review_language differs")
                 else:
-                    check_urls(rtr, f"replies[{idx}].review_translation")
+                    check_urls(rtr, f"replies[{idx}].review_translation", require_utm=False)
         metrics["reply_count"] = len(replies)
         metrics["reply_weighted_lengths"] = lengths
         return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}
@@ -313,7 +351,7 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
                 errors.append("review_translation.tweets must provide verbatim translations matching every tweet in 'tweets'")
             else:
                 for idx, x in enumerate(tr_tweets):
-                    check_urls(str(x), f"review_translation.tweets[{idx}]")
+                    check_urls(str(x), f"review_translation.tweets[{idx}]", require_utm=False)
     else:
         if fmt == "quote-tweet":
             turl = str(data.get("target_tweet_url", "")).strip()
@@ -338,7 +376,7 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
             if not tr_main:
                 errors.append("review_translation.main_post is required when review_language differs from content_language")
             else:
-                check_urls(tr_main, "review_translation.main_post")
+                check_urls(tr_main, "review_translation.main_post", require_utm=False)
 
     if self_reply:
         metrics["self_reply_weighted_len"] = check_tweet_hygiene(
@@ -352,7 +390,7 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
             if not tr_rep:
                 errors.append("review_translation.self_reply is required when self_reply is set")
             else:
-                check_urls(tr_rep, "review_translation.self_reply")
+                check_urls(tr_rep, "review_translation.self_reply", require_utm=False)
 
     return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}
 

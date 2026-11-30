@@ -182,13 +182,13 @@ The installed package carries reusable instructions and templates. Each installa
 
 Product promotion uses a symmetric two-layer architecture so every platform gets deep, multi-format operations without repeating topic discovery or media QA:
 
-1. **`promo-studio`** (upstream hub): checks local and optional shared account-level channel locks (`--channel-locks`, e.g., pausing `reddit` across all projects during a shadowban without blocking healthy platforms), enforces 14-day topic/URL cooldowns, verifies live HTTP `200` URLs (blocking soft-404s and `/login` redirects), produces and visually QAs multi-format master assets (`9:16` video, `16:9` video, `2:3` Pin, or comparison stills), and emits a validated `opc-promo-pack/v1` bundle (`pack.json`).
-2. **Five equal platform Skills** (each self-contained and standalone-usable, or fed by `opc-promo-pack/v1`):
-   - `youtube-promoter` (Shorts, 16:9 searchable videos with thumbnail-title checks, long-to-Shorts clips, Community Posts)
-   - `x-promoter` (visual cards, native videos, 3–7 tweet threads, quote tweets, `f=live` high-intent listening replies)
-   - `reddit-promoter` (galleries, native videos, text walkthroughs, Play A custom-image replies with `<200`-Karma anti-burst limits and 5-minute `[ Removed by Reddit ]` circuit breakers)
-   - `tiktok-promoter` (9:16 videos, swipeable Photo Mode carousels)
-   - `pinterest-promoter` (2:3 Standard Pins, Video Pins with alt text, board/tagged topics, and honest AI disclosure)
+1. **`promo-studio`** (upstream hub): checks local and optional shared account-level channel locks (`--channel-locks`, e.g., pausing `reddit` across all projects during a shadowban without blocking healthy platforms), enforces 14-day topic/URL cooldowns (stripping `utm_*` for canonical deduplication), verifies live HTTP `200` URLs (blocking soft-404s and `/login` redirects), provides `promo_hub.py tag-url` for clean `utm_source=<channel>` attribution (preventing mobile in-app browser handoffs to Safari/Chrome from dropping `document.referrer` into `direct`), produces and visually QAs multi-format master assets (`9:16` video, `16:9` video, `2:3` Pin, or comparison stills), and emits a validated `opc-promo-pack/v1` bundle (`pack.json`).
+2. **Five equal platform Skills** (each self-contained and standalone-usable, or fed by `opc-promo-pack/v1`, each enforcing clean `utm_source=<channel>` on clickable outbound product URLs):
+   - `youtube-promoter` (Shorts, 16:9 searchable videos with thumbnail-title checks, long-to-Shorts clips, Community Posts; `?utm_source=youtube`)
+   - `x-promoter` (visual cards, native videos, 3–7 tweet threads, quote tweets, `f=live` high-intent listening replies; `?utm_source=x`)
+   - `reddit-promoter` (galleries, native videos, text walkthroughs, Play A custom-image replies with `<200`-Karma anti-burst limits, 5-minute `[ Removed by Reddit ]` circuit breakers, and minimal `?utm_source=reddit` on permitted links)
+   - `tiktok-promoter` (9:16 videos, swipeable Photo Mode carousels, `?utm_source=tiktok` profile bio link while keeping captions free of raw clickable URLs)
+   - `pinterest-promoter` (2:3 Standard Pins, Video Pins with alt text, board/tagged topics, honest AI disclosure, and `?utm_source=pinterest` destination URLs)
 
 ```text
 Use $promo-studio to check enabled channels (honoring our shared channel-locks file), select a fresh topic from .agents/product-marketing.md, verify all URLs return HTTP 200, produce and QA master assets, and hand off the opc-promo-pack/v1 bundle to each enabled platform promoter (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter). Keep this run dry-run only — do not publish.

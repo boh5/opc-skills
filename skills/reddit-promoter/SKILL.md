@@ -2,7 +2,7 @@
 name: reddit-promoter
 description: Plan, draft, prepare, publish when authorized, and verify value-first Reddit product promotion across galleries, native demo videos, practical text walkthroughs, and Play A high-intent custom-image comment replies for an existing website or product using a signed-in browser. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces channel-lock checks, subreddit rule and pacing checks, same-domain anti-burst limits, mandatory 5-minute silent-removal circuit breakers, verbatim review translations, and separate author/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), non-promotional account warmup or Comment Karma building (use reddit-warmup), ongoing Reddit inbox/Chat monitoring (use reddit-inbox), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), TikTok (use tiktok-promoter), Pinterest (use pinterest-promoter), or directory backlink submissions (use backlink-builder).
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Reddit Promoter
@@ -46,6 +46,7 @@ Enforce pacing and anti-burst limits strictly:
 - **Feed spacing:** do not post another top-level promotional submission in the same subreddit while the account's previous post is still near the top of that feed; wait until it rotates down naturally (typically several days).
 - **No rapid crossposting:** crossposts render as nested promotional cards and trigger spam filters. To reuse strong material in another eligible subreddit, wait for an appropriate cooldown, rewrite natively for that community's terminology, reduce link density, and post natively.
 - **Same-domain anti-burst limit (empirical rule):** never post multiple comments containing the same raw domain in a short burst (3 same-domain comments in 3 minutes from a `< 200` Karma account triggers Reddit's site-wide `[ Removed by Reddit ]` burst filter). Space raw-link comments **at least 4–6 hours apart** (max **1–2 raw-link comments/day** while Comment Karma `< 200`); for any additional same-day helpful replies, attach the custom screenshot + brand name with **zero raw URL**.
+- **Clean UTM attribution (`utm_source=reddit`) when links are permitted:** whenever a post, OP resource comment, gallery slide URL, or Play A reply includes an outbound product URL, append a minimal `?utm_source=reddit` (or `&utm_source=reddit` if verified query params exist) so first-party analytics (e.g., Umami/GA4) keep Reddit attribution even when Reddit's iOS/Android in-app browser drops `document.referrer` on handoff to Safari/Chrome. Keep it strictly minimal (`utm_source=reddit` only — never attach bloated multi-param marketing strings that look spammy to Redditors/mods), and never override strict zero-link community rules or the `<200`-Karma raw-link burst cap.
 
 ## Operate the composer, run 5-minute survival audit, and verify visibility
 

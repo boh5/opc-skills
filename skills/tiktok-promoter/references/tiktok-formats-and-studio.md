@@ -21,6 +21,10 @@ Load this reference when preparing TikTok `video` or `photo-mode` assets, checki
   "content_language": "en",
   "review_language": "zh-CN",
   "brand_domain": "example.test",
+  "verified_urls": {
+    "https://example.test/": 200
+  },
+  "bio_url": "https://example.test/?utm_source=tiktok",
   "media_paths": ["assets/demo-9x16.mp4"],
   "media_qa_passed": true,
   "ai_modified": false,
@@ -30,7 +34,7 @@ Load this reference when preparing TikTok `video` or `photo-mode` assets, checki
   }
 }
 ```
-*(For `photo-mode`, pass `3–8` PNG paths in `media_paths` and optional `slide_texts` for QA verification.)*
+*(For `photo-mode`, pass `3–8` PNG paths in `media_paths` and optional `slide_texts` for QA verification. Keep `caption` free of raw clickable URLs; when documenting or auditing the clickable profile bio link in `bio_url`, tag it with `?utm_source=tiktok` so TikTok mobile WebView handoffs preserve attribution in Umami/GA4.)*
 
 ---
 

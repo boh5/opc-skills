@@ -15,6 +15,8 @@ import urllib.parse
 
 
 PINTEREST_FORMATS = ("standard-pin", "video-pin")
+EXPECTED_UTM_SOURCE = "pinterest"
+UTM_PARAM_SET = {"utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"}
 
 URL_RE = re.compile(
     r"https?://[^\s<>()\[\]\"'`“”‘’\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]+",
@@ -47,6 +49,30 @@ def normalize_url(url: str) -> str:
     if path != "/" and path.endswith("/"):
         path = path.rstrip("/")
     return urllib.parse.urlunparse((parsed.scheme.lower(), parsed.netloc.lower(), path, "", parsed.query, ""))
+
+
+def strip_utm_url(url: str) -> str:
+    raw = url.strip().rstrip(".,;:!?)")
+    parsed = urllib.parse.urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return raw
+    kept = [
+        (k, v)
+        for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        if k.lower() not in UTM_PARAM_SET
+    ]
+    query = urllib.parse.urlencode(kept, doseq=True)
+    return normalize_url(urllib.parse.urlunparse((parsed.scheme, parsed.netloc, parsed.path, "", query, "")))
+
+
+def extract_utm_params(url: str) -> dict[str, str]:
+    parsed = urllib.parse.urlparse(url.strip().rstrip(".,;:!?)"))
+    out: dict[str, str] = {}
+    for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True):
+        kl = k.lower()
+        if kl in UTM_PARAM_SET and kl not in out and v.strip():
+            out[kl] = v.strip()
+    return out
 
 
 def parse_verified_urls(raw: object) -> dict[str, int]:
@@ -88,6 +114,7 @@ def lint_pinterest(data: dict, *, for_publish: bool = False) -> dict:
         return {"ok": False, "errors": ["Root must be a JSON object"], "warnings": [], "metrics": {}}
 
     allow_synthetic = bool(data.get("synthetic", False))
+    allow_untagged_urls = bool(data.get("allow_untagged_urls", False))
     effective_publish = for_publish or str(data.get("mode", "")).strip().lower() == "publish"
     fmt = str(data.get("format", "standard-pin")).strip().lower()
     if fmt not in PINTEREST_FORMATS:
@@ -118,13 +145,28 @@ def lint_pinterest(data: dict, *, for_publish: bool = False) -> dict:
         if non_200:
             errors.append(f"verified_urls contains non-200 URL(s): {', '.join(non_200)}")
 
+    def check_url(u: str, field: str, *, require_utm: bool = True) -> None:
+        nu = normalize_url(u)
+        base = strip_utm_url(u)
+        status = verified.get(nu) if nu in verified else verified.get(base)
+        if status is None or status != 200:
+            errors.append(f"{field}: URL '{u}' must appear in verified_urls with status 200")
+            return
+        if not allow_untagged_urls:
+            src = extract_utm_params(u).get("utm_source", "").lower()
+            if require_utm and not src:
+                errors.append(
+                    f"{field}: URL '{u}' is missing utm_source={EXPECTED_UTM_SOURCE} "
+                    f"(append ?utm_source={EXPECTED_UTM_SOURCE} so mobile in-app browser handoffs preserve Pinterest attribution)"
+                )
+            elif src and src != EXPECTED_UTM_SOURCE:
+                errors.append(f"{field}: URL '{u}' has wrong utm_source='{src}' (expected '{EXPECTED_UTM_SOURCE}')")
+
     dest_url = str(data.get("destination_url", "")).strip()
     if not dest_url:
         errors.append("destination_url is required")
     else:
-        nd = normalize_url(dest_url)
-        if nd not in verified or verified[nd] != 200:
-            errors.append(f"destination_url '{dest_url}' must appear in verified_urls with status 200")
+        check_url(dest_url, "destination_url", require_utm=True)
 
     board = str(data.get("board", "")).strip()
     if not board:
@@ -171,8 +213,7 @@ def lint_pinterest(data: dict, *, for_publish: bool = False) -> dict:
             warnings.append("description contains hashtags; Pinterest visual search generally performs cleaner with 0 hashtags + tagged_topics")
         for u in URL_RE.findall(desc):
             clean = u.rstrip(".,;:!?)\"'`]")
-            if normalize_url(clean) not in verified:
-                errors.append(f"description: URL '{clean}' is not in verified_urls")
+            check_url(clean, "description", require_utm=True)
 
     alt_text = str(data.get("alt_text", "")).strip()
     if not alt_text:
@@ -203,8 +244,7 @@ def lint_pinterest(data: dict, *, for_publish: bool = False) -> dict:
                 check_hygiene(val, f"review_translation.{req_k}", errors, warnings, allow_synthetic)
                 for u in URL_RE.findall(val):
                     clean = u.rstrip(".,;:!?)\"'`]")
-                    if normalize_url(clean) not in verified:
-                        errors.append(f"review_translation.{req_k}: URL '{clean}' is not in verified_urls")
+                    check_url(clean, f"review_translation.{req_k}", require_utm=False)
 
     return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}
 

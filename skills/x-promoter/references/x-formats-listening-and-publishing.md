@@ -46,13 +46,14 @@ When including `listening-reply` in a daily run (signed-in browser, read-only sc
   "media_paths": ["assets/compare-card.png"],
   "media_qa_passed": true,
   "main_post": "Concrete hook with real numbers (<= 280 weighted chars, zero URLs/bare domains). Link in reply.",
-  "self_reply": "Free browser tool (no login): https://example.test/tool",
+  "self_reply": "Free browser tool (no login): https://example.test/tool?utm_source=x",
   "review_translation": {
     "main_post": "Complete verbatim translation",
-    "self_reply": "Complete verbatim translation"
+    "self_reply": "Complete verbatim translation (https://example.test/tool?utm_source=x)"
   }
 }
 ```
+- Keep `verified_urls` on canonical UTM-free HTTP `200` URLs, and append `?utm_source=x` (or `&utm_source=x` when existing query params are present) on every outbound product URL in `self_reply`, `tweets`, `quote-tweet`, or `listening-reply`. Because X's mobile in-app browser drops `document.referrer` (`t.co`) when opening in Safari/Chrome, `utm_source=x` keeps first-party analytics (Umami/GA4) attributed to X without adding character cost (`t.co` wraps every URL to 23 weighted chars).
 - For **`thread`**: pass `"tweets": ["Tweet 1 (no links)...", "Tweet 2...", "Tweet 3..."]` plus optional `"self_reply"` (and matching `"review_translation": {"tweets": [...], "self_reply": "..."}`).
 - For **`quote-tweet`**: include `"target_tweet_url": "https://x.com/.../status/..."` and `"target_context": "..."`.
 - For **`listening-reply`**: pass `"replies": [{"target_tweet_url": "...", "target_author": "@...", "target_summary": "...", "reply_text": "...", "review_translation": "..."}]`.

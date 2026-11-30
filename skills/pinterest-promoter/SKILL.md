@@ -2,7 +2,7 @@
 name: pinterest-promoter
 description: Plan, design SEO-ready vertical Pins, lint, publish when authorized, and verify evergreen visual search promotion on Pinterest (Standard 2:3 Pins and Video Pins) for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces keyword-rich titles, hashtag-free descriptions, verified HTTP 200 destination URLs, descriptive alt text, board and tagged-topic mapping, accurate AI-modified disclosures, fresh-Pin pacing, and separate creator/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), Reddit promotion (use reddit-promoter), or TikTok promotion (use tiktok-promoter).
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Pinterest Promoter
@@ -34,8 +34,8 @@ Load [pinterest-seo-and-publishing.md](references/pinterest-seo-and-publishing.m
 - **Title (`≤ 100` chars, front-load primary search keyword in first `40` chars):** clear, literal search intent (`Photo to Perler Bead Pattern: Free 1:1 Printable PDF`, `Singapore National Stadium 360° Concert Seat View Guide`).
 - **Description (`150–450` chars, hard cap `500`):** write 2–4 plain, natural sentences weaving primary and secondary keywords, exact verified facts (grid size, palette counts, stage distances, free vs. account boundaries), and a clear reason to visit the linked page.
   - **Avoid hashtag walls:** Pinterest relies on **Board context + Tagged Topics + Alt Text + natural keywords** rather than hashtags. Prefer `0` hashtags (hard cap `≤ 2`).
-- **Destination URL (Required, verified HTTP `200`):** link directly to the most relevant deep landing page (pattern collection, tool page, event page, or guide) rather than always dumping to the homepage.
-- **Fresh-Pin Pacing:** never spam the exact same destination URL with identical visuals across multiple boards on the same day. Wait at least `7–14` days before pinning the same URL again, and always use a fresh visual image + distinct angle.
+- **Destination URL (Required, verified HTTP `200` + `utm_source=pinterest`):** link directly to the most relevant deep landing page (pattern collection, tool page, event page, or guide) rather than always dumping to the homepage, and append `?utm_source=pinterest` (or `&utm_source=pinterest` if verified query params exist) so mobile in-app browser handoffs to Safari/Chrome retain Pinterest attribution in first-party analytics (Umami/GA4). Keep `verified_urls` canonical (UTM-free); `check_pinterest.py` matches UTM-tagged URLs against canonical `verified_urls` and requires `utm_source=pinterest` (set `"allow_untagged_urls": true` only if a verified destination rejects query params).
+- **Fresh-Pin Pacing:** never spam the exact same destination URL with identical visuals across multiple boards on the same day. Wait at least `7–14` days before pinning the same canonical (UTM-free) URL again, and always use a fresh visual image + distinct angle — appending `utm_source=pinterest` does not bypass Fresh-Pin cooldowns.
 - **Descriptive Alt Text (Required, `≤ 500` chars):** describe concretely what is visible in the graphic or video (subjects, layout, colors, labels) for accessibility and visual-search indexing.
 - **Board, Tagged Topics & AI Disclosure:** specify exact target `board`, `2–5` Pinterest `tagged_topics` (matching Pinterest's topic picker), and an explicit `ai_modified` flag (`true` if AI imagery or AI voiceover appears; `false` for pure browser/3D/data captures) so Pinterest's AI disclosure toggle is set honestly.
 - **Deterministic lint gate:** save structured `pinterest.json` and run `python3 scripts/check_pinterest.py --file <pinterest.json>` (must exit `0` with zero errors before handoff or publishing).

@@ -40,17 +40,17 @@ Never duplicate the exact same words on the thumbnail and the title:
   "media_qa_passed": true,
   "thumbnail_text": "15m vs 105m",
   "title": "Entity + Concrete Payoff (<= 70 chars ideal)",
-  "description": "Free tool (no login): https://example.test/tool\n\nConcrete facts...\n\n0:00 Hook\n0:06 Proof\n\n#Tag1 #Tag2 #Tag3",
-  "pinned_comment": "Optional prompt + verified URL",
+  "description": "Free tool (no login): https://example.test/tool?utm_source=youtube\n\nConcrete facts...\n\n0:00 Hook\n0:06 Proof\n\n#Tag1 #Tag2 #Tag3",
+  "pinned_comment": "Optional prompt + verified URL: https://example.test/tool?utm_source=youtube",
   "related_video_url": null,
   "review_translation": {
     "title": "Verbatim translation",
-    "description": "Complete verbatim translation",
-    "pinned_comment": "Complete verbatim translation"
+    "description": "Complete verbatim translation (https://example.test/tool?utm_source=youtube)",
+    "pinned_comment": "Complete verbatim translation (https://example.test/tool?utm_source=youtube)"
   }
 }
 ```
-*(For `community-post`, use `post_text` instead of `title`/`description`, and omit `duration_sec`.)*
+*(Keep `verified_urls` canonical/UTM-free and append `?utm_source=youtube` — or `&utm_source=youtube` if query params exist — on outbound product URLs in `description`, `pinned_comment`, and `community-post` so mobile app handoffs preserve YouTube attribution; never append UTM to `related_video_url` or internal YouTube URLs. For `community-post`, use `post_text` instead of `title`/`description`, and omit `duration_sec`.)*
 
 ---
 
