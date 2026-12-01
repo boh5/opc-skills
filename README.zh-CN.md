@@ -158,7 +158,7 @@ Skill 包里是可复用指令和模板。每位使用者的 `state.sqlite`、`l
 
 产品推广采用对称的两层架构，兼顾“先出母内容不重复劳动”和“每个平台深度多形态运营”：
 
-1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重（去重时自动剥离 `utm_*` 保持规范 URL 唯一）与外链 HTTP 200 / 软 404 实测，提供 `promo_hub.py tag-url` 统一生成简洁的 `utm_source=<channel>` 归因链接（避免移动端 App 内置浏览器跳 Safari/Chrome 时丢 `document.referrer` 变成 `direct`），按主题产出多形态母素材（9:16 短视频、16:9 长视频、2:3 竖图 Pin 或对比图卡）并通过 Fail-Closed 视觉抽帧 QA，最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
+1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实并优先从站内实时目录/近期热门活动/应季专题抓取高意图选题，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重（去重时自动剥离 `utm_*` 保持规范 URL 唯一）与外链 HTTP 200 / 软 404 实测，提供 `promo_hub.py tag-url` 统一生成简洁的 `utm_source=<channel>` 归因链接（避免移动端 App 内置浏览器跳 Safari/Chrome 时丢 `document.referrer` 变成 `direct`），按主题产出博主原生感多形态母素材（支持 Remotion `9:16` 短视频、本地 TTS 自然口播、停顿对齐防碰撞字幕、无版权 Lo-Fi/手工配乐、高对比域名收尾，以及 `16:9` 视频、`2:3` 竖图 Pin 或对比图卡），执行 Fail-Closed 视觉抽帧 + 成品音频双重质检（`probe-media --extract-frames --extract-audio`），最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
 2. **五个平级深度平台 Skill**（既可消费 `opc-promo-pack/v1`，也可独立单跑，外发可点击产品链接统一附简洁 `utm_source=<channel>`）：
    - `youtube-promoter`：Shorts、搜索向 16:9 长视频（含封面-标题自检）、长剪短切片、社区帖（外链带 `?utm_source=youtube`）；
    - `x-promoter`：对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点、`f=live` 实时搜索高意图精准回复（外链与主页 Bio 带 `?utm_source=x`）；

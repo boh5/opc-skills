@@ -1,6 +1,8 @@
 # Multi-Format Media Production and Fail-Closed QA
 
-Load this reference when producing master visual or video assets for an `opc-promo-pack/v1` campaign bundle and running mandatory visual/technical QA before distribution.
+Load this reference when producing master visual or video assets for an `opc-promo-pack/v1` campaign bundle and running mandatory visual/technical/auditory QA before distribution.
+
+For **creator-native `9:16` short-form videos** (demand-first live topic sourcing, anti-ad scripting, Remotion composition standards, local Qwen3-TTS voiceovers, pause-aligned captions, clean royalty-free Lo-Fi/craft audio beds, and prominent domain closing cards), also load [organic-short-video-production.md](organic-short-video-production.md).
 
 ---
 
@@ -10,7 +12,7 @@ Produce only the formats that genuinely strengthen the chosen topic and serve th
 
 | Asset Tier | Target Specs | Best Served Channels | Typical Use Case |
 | --- | --- | --- | --- |
-| **`video_9x16`** | `1080×1920 @ 30fps`, `15–45s`, H.264 `yuv420p` + AAC | YouTube Shorts, TikTok, X native video, Reddit native video, Pinterest Video Pin | Interactive 3D walkthroughs, photo-to-pattern transformations, live before/after comparisons |
+| **`video_9x16`** | `1080×1920 @ 30fps`, `25–42s`, H.264 `yuv420p` (BT.709 `+faststart`) + AAC | YouTube Shorts, TikTok, X native video, Reddit native video, Pinterest Video Pin | Organic creator hot-takes & comparisons: live upcoming event walkthroughs, seasonal DIY builds, real before/after transformations |
 | **`video_16x9`** | `1920×1080 @ 30fps`, `30s–8m`, H.264 `yuv420p` + AAC | YouTube standard searchable video (also clickable Related Video target for Shorts), X video, Reddit builder showcase | Full tutorials, multi-section walkthroughs, honest tool comparisons |
 | **`pin_2x3`** | `1000×1500` crisp PNG | Pinterest Standard Pin, vertical social cover | Searchable visual guides, pattern showcases, before/after craft cards, venue comparison cards |
 | **`stills`** | `1–4` uniform PNGs (`1600×1600`, `1080×1350`, or `1920×1080`) | X multi-image cards/threads, Reddit gallery carousels, YouTube Community Posts, TikTok Photo Mode | Crisp comparison tables, step-by-step grids, multi-angle screenshots |
@@ -18,14 +20,15 @@ Produce only the formats that genuinely strengthen the chosen topic and serve th
 
 ---
 
-## 2. Clean Capture & Audio Hygiene
+## 2. Clean Capture, Organic Presentation & Audio Hygiene
 
-When capturing footage or screenshots from a live web product:
+When capturing footage or rendering motion assets for a live web product:
 
 - **Block analytics beacons** (`google-analytics`, `googletagmanager`, `doubleclick`, `umami`, etc.) during automated headless capture so demo recordings never pollute first-party analytics.
 - **Wait for complete visual readiness:** zero loading spinners, zero skeleton placeholders, zero half-loaded WebGL/image canvases.
-- **Strip distracting chrome** (cookie banners, floating debug badges, scrollbars) while keeping essential product affordances legible when teaching a workflow.
-- **Caption-first & sound-off clarity:** 80%+ of mobile social feeds start muted — pair concise readable overlays with clean visuals; if using narration, normalize to `-14 LUFS`, trim dead silence, duck royalty-free/synthesized BGM underneath (`-16` to `-20 dB`), and never use uncleared commercial music.
+- **Strip distracting chrome completely:** hide cookie banners, floating debug badges, scrollbars, and non-canvas HUD siblings inside full-bleed canvas captures so zero stray dots or buttons leak into footage.
+- **Avoid corporate SaaS ad tropes:** do not ship tiny static cards floating in black voids, robotic announcer voiceovers, fake mouse-click tours, or loud `"100% Free · No Login"` ad billboards. Use Remotion (with offline local system fonts — never remote font CDN fetches) plus real product motion/data and an unmistakable high-contrast dark domain pill (`• domain.com`) inside a native comment-driving close.
+- **Caption-first & clean audio mix:** 80%+ of mobile social feeds start muted — pair centered outlined 2–4 word captions (`scripts/build_video_timeline.py`, never crossing sentence pauses, spaced so highlighted words never collide) with a natural conversational voiceover (e.g., local MLX Qwen3-TTS via `scripts/generate_local_tts.py`, normalized to `-14 LUFS`) and a clean low-passed royalty-free groove (`scripts/generate_audio_bed.mjs`, ducked gently under speech, zero harsh white-noise buzz or uncleared commercial music).
 - **Mark AI-modified media honestly:** set `ai_modified: true` on any asset that contains AI-generated imagery or AI voiceover so platforms with mandatory AI disclosure toggles (such as Pinterest and YouTube) disclose accurately.
 
 ---
@@ -34,24 +37,30 @@ When capturing footage or screenshots from a live web product:
 
 For `9:16` videos shared across YouTube Shorts, TikTok, and Pinterest Video Pins:
 
-- Keep top hooks/labels below `y = 120px` (ideal band `y = 140–320px`).
-- Keep bottom captions and domain CTAs above `y = 1560px` (clear of mobile description overlays and audio bars).
-- Keep all key labels left of `x = 940px` (leave `140px` right rail clear for like/comment/share icons) and maintain `≥ 48px` left padding.
+- Keep top hooks/labels below `y = 120px` (ideal band `y = 132–360px`).
+- Keep bottom captions and domain CTAs above `y = 1550px` (clear of mobile description overlays and audio bars).
+- Keep centered mobile captions within `left: 110px, right: 110px`, and keep left-aligned tags clear of the `140px` right action rail while maintaining `≥ 48px` left padding.
 
 ---
 
-## 4. Mandatory Fail-Closed QA Gate
+## 4. Mandatory Fail-Closed Dual-Sensory QA Gate
 
 Before marking any asset `qa_passed: true` in `pack.json`:
 
-1. **Technical probe:**
+1. **Technical probe + frame & mixed-audio extraction:**
    ```bash
-   python3 scripts/promo_hub.py probe-media --file <asset-path> [--extract-frames <pack-dir>/qa-frames --count 6]
+   python3 scripts/promo_hub.py probe-media \
+     --file <asset-path> \
+     [--extract-frames <pack-dir>/qa-frames --count 6] \
+     [--extract-audio <pack-dir>/qa-frames/final-mix.wav]
    ```
-   Verify exact dimensions, aspect ratio, `h264`/`yuv420p` codec for MP4s, stable FPS, and valid duration.
+   Verify exact dimensions, aspect ratio, `h264`/`yuv420p` codec with zero warnings for MP4s, stable FPS, valid duration, and `has_audio: true` (`aac`) when audio is present.
 2. **Mandatory visual inspection (`read_file`):**
-   - Inspect **every** still/pin PNG and **every** extracted `qa-frames/frame-*.png`.
-   - Confirm: zero spinners/blank frames, zero clipped/overlapping typography, safe-zone clearance, legible contrast at mobile thumbnail size, and 100% factual numeric match with `key_facts`.
-3. **Fail-Closed Degradation Rule:**
-   - If a video fails capture or visual QA, keep its rendered tier with `qa_passed: false` (or switch to `tier: "blocked"` and omit `path`) and **do not publish it anywhere**. `promo_hub.py validate-pack --strict-media`, `record-dispatch --status send-pending --pack-dir <dir>`, and platform linters (`--for-publish`) all enforce this gate deterministically.
+   - Inspect **every** still/pin PNG and **every** extracted `qa-frames/frame-*.png` (plus targeted scene/closing frames if needed).
+   - Confirm: zero spinners/blank frames, zero stray HUD dots, zero clipped/touching caption words, zero background label bleed-through behind closing cards, unmistakable domain legibility, safe-zone clearance, and 100% factual numeric match with `key_facts`.
+3. **Mandatory auditory inspection (`read_file` on extracted WAV):**
+   - Listen to `<pack-dir>/qa-frames/final-mix.wav` (and any raw TTS takes before selection).
+   - Confirm: natural non-announcer pacing, accurate pronunciation of brand/domain/acronyms/numbers, smooth BGM ducking under speech, and zero buzzing pads, clipping, or cartoon SFX artifacts.
+4. **Fail-Closed Degradation Rule:**
+   - If a video fails capture, visual QA, or audio QA, keep its rendered tier with `qa_passed: false` (or switch to `tier: "blocked"` and omit `path`) and **do not publish it anywhere**. `promo_hub.py validate-pack --strict-media`, `record-dispatch --status send-pending --pack-dir <dir>`, and platform linters (`--for-publish`) all enforce this gate deterministically.
    - If separate QA-passed stills (`stills` / `pin_2x3`) exist in the same pack, still-capable enabled channels (`x`, `pinterest`, `reddit`) may proceed while video-dependent channels (`youtube`, `tiktok`) skip cleanly with the concrete QA reason logged.

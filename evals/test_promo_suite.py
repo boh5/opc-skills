@@ -14,6 +14,9 @@ import zlib
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PROMO_HUB = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "promo_hub.py"
+BUILD_TIMELINE = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "build_video_timeline.py"
+GEN_AUDIO_BED = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "generate_audio_bed.mjs"
+GEN_LOCAL_TTS = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "generate_local_tts.py"
 CHECK_YT = REPO_ROOT / "skills" / "youtube-promoter" / "scripts" / "check_youtube.py"
 CHECK_X = REPO_ROOT / "skills" / "x-promoter" / "scripts" / "check_x.py"
 CHECK_TT = REPO_ROOT / "skills" / "tiktok-promoter" / "scripts" / "check_tiktok.py"
@@ -586,6 +589,150 @@ class PlatformLintersTest(unittest.TestCase):
             pf.write_text(json.dumps(pin_untagged, ensure_ascii=False), encoding="utf-8")
             pu = run_py(CHECK_PIN, "--file", str(pf), expect_ok=False)
             self.assertIn("missing utm_source=pinterest", "\n".join(pu["errors"]))
+
+    def test_organic_video_helpers_and_audio_extraction(self):
+        import shutil
+
+        # 1. Local TTS env probe always returns clean JSON
+        env_res = run_py(GEN_LOCAL_TTS, "--check-env")
+        self.assertTrue(env_res["ok"])
+        self.assertIn("binaries", env_res)
+        self.assertIn("tts", env_res)
+
+        ffmpeg_bin = shutil.which("ffmpeg")
+        node_bin = shutil.which("node")
+        if not ffmpeg_bin or not node_bin:
+            self.skipTest("ffmpeg and node are required to test timeline/audio/video helpers")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Synthesize a 6.4s fake speech WAV with two clear silence gaps (3 speech islands)
+            raw_vo = root / "vo-raw.wav"
+            subprocess.run(
+                [
+                    ffmpeg_bin,
+                    "-y",
+                    "-v",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=frequency=240:duration=1.8[a];anullsrc=r=48000:cl=mono:d=0.45[s1];"
+                    "sine=frequency=280:duration=1.9[b];anullsrc=r=48000:cl=mono:d=0.45[s2];"
+                    "sine=frequency=260:duration=1.8[c];[a][s1][b][s2][c]concat=n=5:v=0:a=1",
+                    "-ar",
+                    "48000",
+                    "-ac",
+                    "1",
+                    str(raw_vo),
+                ],
+                check=True,
+            )
+
+            # 2. --detect-only finds the 3 speech islands
+            det = run_py(BUILD_TIMELINE, "--vo", str(raw_vo), "--detect-only")
+            self.assertTrue(det["ok"])
+            self.assertEqual(det["island_count"], 3)
+
+            # 3. Full build with auto silencedetect alignment + tempo 1.1 + sentence/orphan rules
+            phrases_file = root / "phrases.json"
+            phrases_file.write_text(
+                json.dumps(
+                    {
+                        "phrases": [
+                            {"scene": "hook", "text": "Going to the big event?"},
+                            {"scene": "proof", "text": "Look at option A vs option B."},
+                            {"scene": "close", "text": "Comment your pick or visit domain.example."},
+                        ],
+                        "extra_sfx": [{"type": "tap", "rawSec": 2.8, "amp": 0.22}],
+                        "beats": {"urlPopRawSec": 5.2},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_vo = root / "vo-paced.wav"
+            out_tl = root / "timeline.json"
+            tl_res = run_py(
+                BUILD_TIMELINE,
+                "--vo", str(raw_vo),
+                "--phrases", str(phrases_file),
+                "--out-vo", str(out_vo),
+                "--out-timeline", str(out_tl),
+                "--tempo", "1.1",
+                "--end-hold", "1.2",
+            )
+            self.assertTrue(tl_res["ok"])
+            self.assertEqual(tl_res["alignmentMode"], "silencedetect-exact")
+            self.assertTrue(out_vo.is_file() and out_tl.is_file())
+            tl = json.loads(out_tl.read_text(encoding="utf-8"))
+            self.assertEqual(list(tl["sceneFrames"].keys()), ["hook", "proof", "close"])
+            self.assertIn("urlPopSec", tl["beats"])
+            # Ensure no caption chunk merges text across a sentence-ending '?' or '.'
+            for ch in tl["captionChunks"]:
+                for w in ch["words"][:-1]:
+                    self.assertNotIn(w["word"][-1], ".?!", f"Sentence punctuation crossed inside chunk: {ch['text']}")
+            # 5-word first sentence ('Going to the big event?') should rebalance to 3+2 (no 1-word orphan)
+            self.assertEqual(tl["captionChunks"][0]["text"], "Going to the")
+            self.assertEqual(tl["captionChunks"][1]["text"], "big event?")
+
+            # 4. Synthesize clean BGM + SFX across all 3 moods
+            for mood in ("chill-lofi", "cozy-craft", "upbeat-clean"):
+                m_out = root / f"music-{mood}.wav"
+                s_out = root / f"sfx-{mood}.wav"
+                proc = subprocess.run(
+                    [node_bin, str(GEN_AUDIO_BED), "--timeline", str(out_tl), "--out-music", str(m_out), "--out-sfx", str(s_out), "--mood", mood],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(proc.returncode, 0, f"generate_audio_bed failed for {mood}: {proc.stderr}")
+                bed = json.loads(proc.stdout.strip())
+                self.assertTrue(bed["ok"])
+                self.assertTrue(m_out.is_file() and m_out.stat().st_size > 10000)
+                self.assertTrue(s_out.is_file() and s_out.stat().st_size > 10000)
+
+            # 5. Probe a real H.264 yuv420p + AAC vertical MP4 with --extract-frames AND --extract-audio
+            mp4 = root / "sample-9x16.mp4"
+            subprocess.run(
+                [
+                    ffmpeg_bin,
+                    "-y",
+                    "-v",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "color=c=#121826:s=1080x1920:r=30:d=5.5",
+                    "-i",
+                    str(out_vo),
+                    "-shortest",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:a",
+                    "aac",
+                    str(mp4),
+                ],
+                check=True,
+            )
+            qa_dir = root / "qa-frames"
+            qa_wav = qa_dir / "final-mix.wav"
+            probe = run_py(
+                PROMO_HUB,
+                "probe-media",
+                "--file", str(mp4),
+                "--extract-frames", str(qa_dir),
+                "--count", "3",
+                "--extract-audio", str(qa_wav),
+            )
+            self.assertTrue(probe["ok"])
+            self.assertEqual(probe["aspect"], "9:16")
+            self.assertEqual(probe["pix_fmt"], "yuv420p")
+            self.assertTrue(probe["has_audio"])
+            self.assertEqual(probe["warnings"], [])
+            self.assertEqual(len(probe["extracted_frames"]), 3)
+            self.assertEqual(probe["extracted_audio"], str(qa_wav.resolve()))
+            self.assertTrue(qa_wav.is_file() and qa_wav.stat().st_size > 10000)
 
 
 if __name__ == "__main__":

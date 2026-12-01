@@ -1160,6 +1160,10 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
             warnings.append(f"Video codec is '{codec}' (recommend 'h264')")
         if pix_fmt != "yuv420p":
             warnings.append(f"Pixel format is '{pix_fmt}' (recommend 'yuv420p')")
+        if astream is None:
+            warnings.append("Video has no audio stream (recommend voiceover or royalty-free audio bed)")
+        if duration < 5.0:
+            warnings.append(f"Video duration is very short ({duration:.2f}s)")
 
     extracted: list[str] = []
     if args.extract_frames and not is_image and duration > 0:
@@ -1181,6 +1185,26 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
             if res.returncode == 0 and frame_path.is_file():
                 extracted.append(str(frame_path))
 
+    extracted_audio: str | None = None
+    if getattr(args, "extract_audio", None) and not is_image:
+        if astream is None:
+            warnings.append("--extract-audio requested but video contains no audio stream")
+        else:
+            ffmpeg_bin = shutil.which("ffmpeg")
+            if not ffmpeg_bin:
+                fail("ffmpeg is not available on PATH; cannot extract QA audio")
+            audio_out = Path(args.extract_audio).expanduser().resolve()
+            audio_out.parent.mkdir(parents=True, exist_ok=True)
+            res = subprocess.run(
+                [ffmpeg_bin, "-y", "-v", "error", "-i", str(media_path), "-vn", "-ac", "2", "-ar", "48000", str(audio_out)],
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode == 0 and audio_out.is_file():
+                extracted_audio = str(audio_out)
+            else:
+                warnings.append(f"Failed to extract QA audio: {res.stderr.strip() or 'ffmpeg error'}")
+
     return {
         "ok": True,
         "kind": "image" if is_image else "video",
@@ -1197,6 +1221,7 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
         "audio_codec": astream.get("codec_name") if astream else None,
         "warnings": warnings,
         "extracted_frames": extracted,
+        "extracted_audio": extracted_audio,
     }, 0
 
 
@@ -1332,9 +1357,10 @@ def build_parser() -> argparse.ArgumentParser:
     s_val.add_argument("--file", required=True)
     s_val.add_argument("--strict-media", action="store_true")
 
-    s_probe = sub.add_parser("probe-media", help="Probe PNG/JPEG/MP4 specs and optionally extract QA PNG frames")
+    s_probe = sub.add_parser("probe-media", help="Probe PNG/JPEG/MP4 specs and optionally extract QA PNG frames & mixed WAV audio")
     s_probe.add_argument("--file", required=True)
     s_probe.add_argument("--extract-frames")
+    s_probe.add_argument("--extract-audio", help="Optional output WAV path to extract final mixed audio for auditory QA")
     s_probe.add_argument("--count", type=int, default=6)
 
     s_sum = sub.add_parser("render-summary", parents=[shared], help="Render local SUMMARY.md from pack.json and ledger")

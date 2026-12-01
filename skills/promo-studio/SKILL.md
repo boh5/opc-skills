@@ -2,7 +2,7 @@
 name: promo-studio
 description: Produce non-duplicate, verified multi-format product promotion master packs (opc-promo-pack/v1) and manage cross-platform channel switches (enabled, paused, disabled), URL verification, media QA, and dispatch ledgers for an existing website or product. Use as the upstream content hub before platform-specific promotion Skills (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter), or to pause/enable a single channel (such as pausing Reddit during a shadowban) across one or multiple projects sharing the same accounts. Do not use for writing standalone platform copy or posting directly without the corresponding platform Skill, personal Chinese AI/tech X drafting (use x-post-writer), Chinese animated curiosity explainers (use everyday-human-explainer), or directory backlink submissions (use backlink-builder).
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Promo Studio
@@ -38,28 +38,29 @@ python3 scripts/promo_hub.py channels --workspace <project-abs-path> --profile <
    python3 scripts/promo_hub.py init --workspace <abs-path> --profile <slug> --project <slug> --origin <https://...>
    ```
    Keep `.promo-studio/` and `.local/promo-packs/` out of Git and distributed packages.
-2. **Pick 1 timely, high-intent topic:** prioritize concrete user jobs over generic product announcements — upcoming pre-sale events, seasonal peaks, real before/after transformations, side-by-side comparisons, or high-intent free utilities.
+2. **Pick 1 demand-first, high-intent topic:** query the project's live public catalog/API/sitemap/seasonal hubs before picking a topic — prioritize timely active search peaks (upcoming events/releases in the next **3–21 days**, current-month seasonal/holiday collections, trending high-contrast comparisons, or real before/after transformations) over generic evergreen "what my site does" tours.
 3. **Enforce cooldown deduplication:** run `promo_hub.py check-candidate --workspace <abs-path> --topic-key <slug> --url <canonical-url> --cooldown-days 14`. Do not repeat the same canonical URL or topic inside the cooldown window unless explicitly requested for a new locale or major feature update. Cooldown matching strips `utm_*` query parameters so channel-tagged outbound URLs still deduplicate against the same canonical page.
 4. **Verify every outbound URL live and keep `pack.json` canonical:** run `promo_hub.py verify-urls <url1> [<url2> ...]`. Confirm every URL returns HTTP `200` without soft-404 `<title>` traps or unexpected `/login` redirects. Keep `primary_url` and `verified_urls` in `pack.json` **canonical and UTM-free**, and never include unverified URLs or guessed non-UTM query parameters.
 5. **Tag outbound social URLs with clean `utm_source=<channel>`:** when platform Skills place clickable outbound product URLs (X, Reddit, YouTube, Pinterest, or TikTok profile bio), generate the attributed URL via `promo_hub.py tag-url --url <canonical-url> --channel <x|reddit|youtube|pinterest|tiktok>` (emitting `?utm_source=x`, `?utm_source=reddit`, `?utm_source=youtube`, `?utm_source=pinterest`, `?utm_source=tiktok`, preserving any existing verified query params). Mobile in-app browsers frequently strip `document.referrer` when handing off to Safari/Chrome; keeping a clean `utm_source` preserves first-party channel attribution (e.g., Umami/GA4) without bloated tracking parameters. Skip UTM tagging only when a verified destination explicitly rejects query strings or a strict community forbids raw links.
 
 ## Produce multi-format master assets with fail-closed QA
 
-Load [media-production-and-qa.md](references/media-production-and-qa.md) when capturing product footage, rendering vertical/landscape videos, generating 2:3 Pinterest pins or comparison stills, or running QA.
+Load [media-production-and-qa.md](references/media-production-and-qa.md) for format tiers and QA rules, and load [organic-short-video-production.md](references/organic-short-video-production.md) whenever producing a **`video_9x16`** creator-native short video (Remotion + local TTS via `scripts/generate_local_tts.py` + pause-aligned captions via `scripts/build_video_timeline.py` + royalty-free audio beds via `scripts/generate_audio_bed.mjs`).
 
 Match asset formats to the topic and enabled channels — **never force every campaign into one format**:
 
-- **`video_9x16`** (`1080×1920 @ 30fps`, `15–45s`, H.264/AAC): feeds YouTube Shorts, TikTok, X native video, Reddit native video, and Pinterest Video Pins.
+- **`video_9x16`** (`1080×1920 @ 30fps`, `25–42s`, H.264 `yuv420p` BT.709 `+faststart` / AAC): creator-native vertical video (opinionated or audience-callout hook, real product footage or live data-driven motion, casual non-announcer voiceover, centered outlined captions, stacked comparison, comment-bait close with a high-contrast dark domain pill) feeding YouTube Shorts, TikTok, X native video, Reddit native video, and Pinterest Video Pins.
 - **`video_16x9`** (`1920×1080 @ 30fps`, `30s–8m`, H.264/AAC): feeds YouTube standard tutorials/walkthroughs, X video, and Reddit showcase demos.
 - **`pin_2x3`** (`1000×1500` PNG): feeds Pinterest Standard Pins and vertical visual cards.
 - **`stills`** (`1–4` crisp `1600×1600` / `1080×1350` / `1920×1080` PNGs): feeds X visual cards/threads, Reddit galleries, YouTube Community Posts, and TikTok Photo Mode slides.
 - **`plan_only` / `blocked`**: when rendering tools are unavailable or the run is strictly a copy/workflow dry run (`qa_passed` must remain `false`, `path` must be omitted/empty, and `plan_only` requires a concrete `shotlist`).
 
-**Fail-Closed QA Gate (mandatory before any direct publish):**
+**Fail-Closed Dual-Sensory QA Gate (mandatory before any direct publish):**
 
-1. Probe every rendered video or image with `promo_hub.py probe-media --file <path> [--extract-frames <qa-dir> --count 6]`.
-2. Visually inspect **every** rendered PNG still and **every** extracted `qa-frames/frame-*.png` with an image reader (`read_file`) to confirm zero loading spinners, zero blank/broken canvases, zero clipped overlays, safe-zone compliance, and exact numeric accuracy.
-3. **Fail closed on broken media:** if a video fails rendering or visual QA, **never publish it** — either downgrade cleanly to QA-passed still-image channels (e.g., X visual card, Pinterest Standard Pin, Reddit gallery) or skip the video-dependent channels for that run and report the concrete QA failure.
+1. Probe every rendered video or image with `promo_hub.py probe-media --file <path> [--extract-frames <qa-dir> --count 6 --extract-audio <qa-dir>/final-mix.wav]` and require zero codec/pixel-format warnings (`h264`, `yuv420p`, `aac`).
+2. Visually inspect **every** rendered PNG still and **every** extracted `qa-frames/frame-*.png` with an image reader (`read_file`) to confirm zero loading spinners, zero blank/broken canvases, zero stray HUD dots, zero touching caption words, zero closing-card bleed-through, unmistakable domain legibility, safe-zone compliance, and exact numeric accuracy.
+3. Audibly inspect **every** extracted `final-mix.wav` (and raw TTS takes before selection) with `read_file` to verify natural non-announcer pacing, accurate brand/domain/number pronunciation, clean music ducking, and zero buzzing pads or harsh SFX.
+4. **Fail closed on broken media:** if a video fails rendering, visual QA, or audio QA, **never publish it** — either fix and re-verify, downgrade cleanly to QA-passed still-image channels (e.g., X visual card, Pinterest Standard Pin, Reddit gallery), or skip the video-dependent channels for that run and report the concrete QA failure.
 
 ## Emit `opc-promo-pack/v1` and coordinate platform Skills
 
