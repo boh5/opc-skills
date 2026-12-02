@@ -16,12 +16,12 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查与交集分流），完成已授权的提交，分别核验回执、公开链接与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
 | `open-mcp-asset` | 为已有网站低成本构建、确定性预检（`scripts/audit_asset.py`）并发布轻量开源 `stdio` MCP 包（GitHub + npm + 官方 MCP Registry）以获取 MCP 目录外链与 GEO 深链：默认极简外链 MVP 模式（1–2 个实用 `MIT` 工具 + 规范 README 深链），仅在自有干净高复用数据集时按需开启 `CC BY 4.0` 数据署名模式。 |
-| `promo-studio` | 平台无关的推广母内容与渠道开关中枢：选题冷却去重、外链 HTTP 200 与软 404 实测、多形态母素材生产与 Fail-Closed 抽帧 QA、输出标准 `opc-promo-pack/v1` 内容包，并维护单项目 + 跨项目共享渠道锁（支持随时单停某个渠道如 Reddit）。 |
-| `youtube-promoter` | YouTube 深度运营：支持 Shorts（9:16）、搜索向 16:9 标准长视频（含封面-标题配合检查）、长剪短切片与社区帖，含首行 GEO URL、章节与 Shorts 诚实提示校验、无频道停手移交与双视图可见性核验。 |
-| `x-promoter` | X (Twitter) 海外产品多形态深度运营：支持对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点与 `f=live` 实时搜索高意图精准回复；强制主帖零外链/裸域名 + 自回复挂链与 280 加权字数校验。 |
-| `reddit-promoter` | Reddit 深度推广（`0.3.0`）：统一消费 `opc-promo-pack/v1` 与渠道锁，支持图库帖、原生视频帖、长文教程与 Play A 求助帖定制图回复；允许挂链场景附极简 `?utm_source=reddit` 防移动端跳浏览器丢来源，同时内置版规错峰、`<200` Karma 同域名防连发限速、发后 5 分钟 `body !== "[ Removed by Reddit ]"` 熔断与双视图核验。 |
-| `tiktok-promoter` | 海外 TikTok 深度推广：支持 9:16 原生短视频与 3–8 页 Photo Mode 滑屏图文，含安全区 QA、前 125 字搜索词钩子、无假链接/无 DM 诱导校验与 TikTok Studio 防护。 |
-| `pinterest-promoter` | Pinterest 长青视觉搜索推广：支持 2:3 标准 Pin 与 Video Pin，含前 40 字搜索词标题、无刷屏标签自然描述、实测直链、描述性 Alt 文本、Board/Tagged Topics 映射、AI 披露标记与 Fresh-Pin 错峰。 |
+| `promo-studio` | 平台无关的推广母内容与渠道开关中枢（`0.4.0`）：选题冷却去重、外链 HTTP 200 与软 404 实测、多形态母素材生产与双感官 Fail-Closed QA（第 0 帧即动 + 必配音画）、账号成熟度分级与单账号单赛道隔离、拟真 AI 披露区分、输出标准 `opc-promo-pack/v1` 内容包，并维护单项目 + 跨项目共享渠道锁。 |
+| `youtube-promoter` | YouTube 深度运营（`0.3.0`）：支持 Shorts（9:16）、搜索向 16:9 标准长视频、长剪短切片与社区帖，含第 0 帧即动与必配声校验、首行 GEO URL、新号 Shorts 置顶评论无外链问答、仅拟真 AI 才勾披露、章节边界、无频道停手移交与双视图可见性核验。 |
+| `x-promoter` | X (Twitter) 海外产品多形态深度运营（`0.3.0`）：支持对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点与新鲜 `1–6h` `f=live` 实时求助回复；默认无链干货主帖 + 每周限额自回复挂链防回复降权、未索链回复硬拦截外链/裸域名、280 加权字数校验与未登录搜索封禁巡检 + 48–72h 冷却。 |
+| `reddit-promoter` | Reddit 深度推广（`0.4.0`）：统一消费 `opc-promo-pack/v1` 与渠道锁，默认 `prepare-only` 人工手动提交防自动化指纹、强制 CQS/账号成熟度门禁（≥21天/已验邮/稳定IP/≥5:1非推广占比）、默认干净无 UTM 规范链接、版规错峰、`<200` Karma 防连发限速、发后 5 分钟 `body !== "[ Removed by Reddit ]"` 熔断与双视图核验。 |
+| `tiktok-promoter` | 海外 TikTok 深度推广（`0.3.0`）：支持 9:16 原生短视频与 3–8 页 Photo Mode 滑屏图文，硬拦截文案外链/裸域名/`##` 拼错与未开通 `bio_link_active` 的 `link in bio` 话术，强制 Studio 下拉点选 `#tag` 芯片、视频与图文双必配音/配乐、仅拟真 AI 勾披露、手机端兜底与 24h 播放/搜索巡检。 |
+| `pinterest-promoter` | Pinterest 长青视觉搜索推广（`0.3.0`）：支持 2:3 标准 Pin 与 Video Pin，强制域名认领前置核验（`domain_claimed`）、硬拦截短链跳转、前 40 字搜索词标题、无刷屏标签自然描述、描述性 Alt 文本、优先真实非 AI 产品图（`ai_modified: false`）与保守 14 天 Fresh-Pin 错峰。 |
 | `reddit-warmup` | 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma，包含 CQS/Karma 阶梯风控、`old.reddit.com` HTML 选帖、去 AI 味写作、本地 SQLite 台账与发后 5 分钟存活熔断复查。 |
 | `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
 | `everyday-human-explainer` | 先搜集优秀的现成文章、播客和视频，英文优先，经翻译校订与口播改编，制作人类日常问题解说；沿用阿苔、粗墨线平涂画风与 F2 声音，以真实音频驱动 Remotion 切镜和字幕。 |

@@ -24,9 +24,9 @@ Keep all mutable state and generated packs inside the caller's workspace (never 
 Run `python3 scripts/promo_hub.py schema` anytime to print the exact JSON template. Required and key fields:
 
 - `schema`: must equal `"opc-promo-pack/v1"`
-- `project`: lowercase slug (e.g., `meltdots`, `seatviewpoint`)
+- `project`: lowercase slug (e.g., `craft-tool`, `venue-guide`)
 - `brand_name`: public brand display name
-- `topic_key`: lowercase slug used for cooldown deduplication (e.g., `bts-arirang-singapore-2026`, `photo-to-printable-perler-pattern`)
+- `topic_key`: lowercase slug used for cooldown deduplication (e.g., `upcoming-event-walkthrough-2026`, `seasonal-diy-printable-guide`)
 - `title`: human-readable campaign title
 - `content_language`: primary audience language (`en`, `ja`, `ko`, `zh-TW`, `es`, etc.)
 - `review_language`: optional operator language (e.g., `zh-CN`; when it differs from `content_language`, platform Skills include verbatim review translations in dry-run/review mode)
@@ -36,35 +36,50 @@ Run `python3 scripts/promo_hub.py schema` anytime to print the exact JSON templa
 - `key_facts`: array of 2–6 verified, concrete factual bullets (real numbers, dimensions, palettes, distances, free vs. account reality)
 - `disclosures`: object with `independence` (e.g., unaffiliated tool notice) and `limitations` (honest caveats)
 - `media`:
-  - `assets`: array of produced/planned media entries, each with `{id, role, tier, path?, width?, height?, duration_sec?, qa_passed, qa_frames?, ai_modified?, notes?}`
+  - `assets`: array of produced/planned media entries, each with `{id, role, tier, path?, width?, height?, duration_sec?, has_audio?, qa_passed, qa_frames?, ai_modified?, ai_realistic_media?, notes?}`
     - Supported `tier`: `video_9x16`, `video_16x9`, `pin_2x3`, `stills`, `plan_only`, `blocked`
     - Supported `role`: `primary_video`, `long_video`, `pin_vertical`, `comparison_still`, `gallery_slide`, `thumbnail`, `video_cover`, `shotlist_plan`
     - Honesty invariant: `plan_only` and `blocked` MUST have `qa_passed: false` and no `path`; rendered assets MUST have `path` and `qa_passed: true` before any live publish.
+    - AI disclosure distinction: set `ai_modified: true` whenever AI imagery or AI voiceover is used (relevant for Pinterest and honest provenance), and set `ai_realistic_media: true` **only** when realistic AI-generated/altered scenes, people, or cloned voices appear (the exact threshold for YouTube's `"Altered or synthetic content"` and TikTok's realistic AIGC toggles). Pure 3D/UI/craft captures with standard non-impersonating narration use `ai_modified: true, ai_realistic_media: false` so platforms do not over-flag authentic product footage.
   - `shotlist`: required non-empty array of beats when any asset uses `tier: "plan_only"`
 - `listening_hints`: optional object guiding platform Skills that also run high-intent listening/replies in the same daily window (e.g., `{x_queries: [...], reddit_queries: [...], target_communities: [...]}`)
 - `target_channels`: array of requested platform slugs (`youtube`, `x`, `reddit`, `tiktok`, `pinterest`); each platform Skill only executes if the channel is both in `target_channels` and effectively `enabled`.
 
 ---
 
-## 3. Outbound UTM Attribution (`utm_source=<channel>`)
+## 3. Outbound UTM Attribution (`utm_source=<channel>`) & Conservative Link Hygiene
 
-Mobile in-app browsers (`ios-webview` / Android WebViews in X, Reddit, YouTube, Pinterest, and TikTok) routinely drop `document.referrer` when a user opens a link in Safari or Chrome, misclassifying real social traffic as `direct` in first-party analytics (Umami, GA4).
+Mobile in-app browsers (`ios-webview` / Android WebViews in X, YouTube, Pinterest, and TikTok) routinely drop `document.referrer` when a user opens a link in Safari or Chrome, misclassifying real social traffic as `direct` in first-party analytics (Umami, GA4). However, UTM tags and outbound links carry **very different platform spam risk** — match link strategy to each channel's enforcement reality:
 
 - **Keep `pack.json` and cooldown ledgers canonical (UTM-free):** `primary_url` and `verified_urls` store the clean verified HTTP `200` URLs. `promo_hub.py check-candidate` and `record-dispatch` automatically strip `utm_*` parameters when computing `normalized_url` so cross-channel deduplication stays exact.
-- **Tag every clickable outbound product URL per channel** using `promo_hub.py tag-url --url <canonical-url> --channel <ch>`:
-  - `x-promoter` → `utm_source=x`
-  - `reddit-promoter` → `utm_source=reddit` (minimal single param only; never append bloated multi-param marketing strings, and keep zero-URL rules in strict subs / burst caps)
-  - `youtube-promoter` → `utm_source=youtube` (Line-1 URL, description links, pinned comment, community posts; never tag `youtube.com`/`youtu.be` internal links)
-  - `pinterest-promoter` → `utm_source=pinterest` (`destination_url`; Fresh-Pin 7–14d pacing still deduplicates on the canonical UTM-free URL)
-  - `tiktok-promoter` → `utm_source=tiktok` on the clickable profile bio link (`bio_url`), while captions remain free of raw clickable URLs
-- **Keep parameters minimal by default:** default to `utm_source=<channel>` alone (preserving any pre-existing verified non-UTM query parameters such as `?a=A1&b=105&utm_source=x`). Avoid `utm_medium` values starting with `p` or containing `organic`, which Umami misclassifies as paid or organicSearch traffic.
-- **Platform linters verify both canonical membership and channel UTM:** `check_x.py`, `check_youtube.py`, and `check_pinterest.py` strip only standard `utm_*` parameters when matching against `verified_urls` (so guessed non-UTM query parameters still fail) and require the matching `utm_source=<channel>` unless `"allow_untagged_urls": true` is explicitly set.
+- **Per-channel outbound URL policy:**
+  - `youtube-promoter` → `utm_source=youtube` (1 clean URL on Line 1 of Description, max 2 on new/small channels; keep Shorts `pinned_comment` link-free; never tag `youtube.com`/`youtu.be` internal links)
+  - `pinterest-promoter` → `utm_source=pinterest` (`destination_url` on a **claimed domain**, zero URL shorteners; Fresh-Pin 14d pacing still deduplicates on the canonical UTM-free URL)
+  - `x-promoter` → `utm_source=x` on Bio, Pinned Tweet, explicitly requested listening replies (`link_requested: true`), and selective `self_reply` link drops (**conservative linkless-first cadence**: most days post linkless value and cap `self_reply` link drops to `≤ 2–3×/week` to prevent Reply Deboosting)
+  - `tiktok-promoter` → **ZERO raw URLs and ZERO bare domains in captions**; use plain brand name only, and put `?utm_source=tiktok` ONLY on the clickable profile `bio_url` once the account actually unlocks clickable bio links (`bio_link_active: true`: ≥1,000 followers or verified Business Account)
+  - `reddit-promoter` → **drop `?utm_source=reddit` by default**! Reddit moderators and AutoMod treat UTM query strings as marketing-bot footprints. Use clean, unadorned canonical URLs ONLY when a community explicitly allows links or a user explicitly asks; keep strict zero-link rules elsewhere (`promo_hub.py tag-url --channel reddit` remains available only if an operator explicitly requests tagged links).
+- **Keep parameters minimal when used:** default to `utm_source=<channel>` alone (preserving any pre-existing verified non-UTM query parameters such as `?a=A1&b=105&utm_source=x`). Avoid `utm_medium` values starting with `p` or containing `organic`, which Umami misclassifies as paid or organicSearch traffic.
+- **Platform linters verify both canonical membership and channel hygiene:** `check_x.py`, `check_youtube.py`, `check_pinterest.py`, and `check_tiktok.py` enforce canonical URL verification, channel UTM rules, and anti-shadowban guardrails deterministically.
 
 ---
 
-## 4. Shared Account-Level Channel Locks (`--channel-locks`)
+## 4. Account Maturity Tiers, Niche Isolation & Shared Channel Locks (`--channel-locks`)
 
-When one solo founder operates multiple projects (e.g., `perler` and `seatviewpoint`) using the **same logged-in Chrome accounts**, pass the same `--channel-locks <abs-path>` file (for example `/abs/path/to/opc/.promo-channels.json`) in every project's commands and schedules.
+### Account Maturity Tiers (`cold` / `warming` / `established`) & 1 Niche = 1 Account
+
+Before scaling daily cross-posting, classify each social account conservatively:
+
+- **1 Niche = 1 Account on recommendation-graph platforms:** keep **TikTok, YouTube, and Pinterest** dedicated to a single coherent niche per account. Mixing unrelated products (e.g., craft tutorials and live sports/concert guides on one TikTok or YouTube channel) confuses the audience classifier and suppresses organic distribution. Only a personal indie-maker **X** account cleanly hosts multiple projects.
+- **`cold` (new / `< 100` followers / `< 21` days old / recovering from any filter hit):**
+  - Lower frequency (`2–3×/week` Shorts/TikTok, `1` Pin every `2–3` days on a claimed domain, linkless-first X posts).
+  - Zero raw links or bare domains in TikTok captions and unsolicited replies; zero UTM links on Reddit.
+  - Prefer **human-click / `prepare-only`** submission on automation-sensitive platforms (default on Reddit; also recommended via mobile app on TikTok if desktop web Studio uploads stall `< 50` views).
+- **`warming` (clean search indexing, stable impressions, verified bio/domain):** gradually increase cadence while monitoring 24h search visibility (`from:<handle>` on X, TikTok search index, YouTube Shorts stay-vs-swipe rate, Reddit 5-minute survival).
+- **`established` (verified audience engagement, claimed domains, healthy CQS/trust):** full multi-format rotation while keeping all platform anti-spam caps intact.
+
+### Shared Account-Level Channel Locks (`--channel-locks`)
+
+When one solo founder operates multiple projects (e.g., `project-a` and `project-b`) using the **same logged-in Chrome accounts** (such as a shared personal maker X account or during transition before separating niche accounts), pass the same `--channel-locks <abs-path>` file (for example `/abs/path/to/shared/.promo-channels.json`) in every project's commands and schedules.
 
 ```json
 {

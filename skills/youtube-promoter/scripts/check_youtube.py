@@ -223,6 +223,13 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
     elif media_qa is False and not media_path:
         warnings.append("media_qa_passed is false (dry-run plan_only; --for-publish blocks live upload)")
 
+    if data.get("has_audio") is False:
+        errors.append("has_audio is false; YouTube Shorts/videos must include clean voiceover or royalty-free music (never ship silent uploads)")
+    if data.get("ai_modified") is True and data.get("ai_realistic_media") is False:
+        warnings.append(
+            "ai_modified is true while ai_realistic_media is false: YouTube Studio's 'Altered or synthetic content' checkbox is only required for realistic synthetic scenes/people/cloned voices — do not over-flag authentic 3D/UI/craft renders with standard narration"
+        )
+
     # Video formats: shorts, video, long-to-shorts
     title = str(data.get("title", "")).strip()
     desc = str(data.get("description", "")).strip()
@@ -267,7 +274,7 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
         first_line = lines[0] if lines else ""
         if not extract_urls(first_line):
             errors.append("description: Line 1 must contain a verified canonical URL (GEO indexing rule)")
-        check_urls(desc, "description")
+        desc_urls = check_urls(desc, "description")
         check_hygiene(desc, "description", errors, warnings, allow_synthetic)
 
         if fmt in ("shorts", "long-to-shorts"):
@@ -275,6 +282,11 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
                 errors.append("description: do not tell mobile Shorts viewers to tap/click links in the description or comments")
             if SHORTS_META_LINK_RE.search(desc):
                 warnings.append("description: avoid awkward meta-commentary about Shorts links being non-clickable; state domain naturally")
+            desc_ext_urls = [u for u in desc_urls if urllib.parse.urlparse(u).netloc.lower() not in YOUTUBE_HOSTS]
+            if len(desc_ext_urls) > 2:
+                warnings.append(
+                    f"description has {len(desc_ext_urls)} external URLs; conservative Shorts hygiene recommends 1 clean ?utm_source=youtube URL on Line 1 (max 2) on new/small channels"
+                )
 
         tags = HASHTAG_RE.findall(desc)
         metrics["hashtag_count"] = len(tags)
@@ -309,10 +321,16 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
         warnings.append(f"duration_sec is {duration_sec}s (Shorts sweet spot is 15-58s)")
 
     if pinned:
-        check_urls(pinned, "pinned_comment")
+        pinned_urls = check_urls(pinned, "pinned_comment")
         check_hygiene(pinned, "pinned_comment", errors, warnings, allow_synthetic)
-        if fmt in ("shorts", "long-to-shorts") and SHORTS_CLICKABLE_LINK_RE.search(pinned):
-            errors.append("pinned_comment: do not tell mobile Shorts viewers to tap/click links in description/comments")
+        if fmt in ("shorts", "long-to-shorts"):
+            if SHORTS_CLICKABLE_LINK_RE.search(pinned):
+                errors.append("pinned_comment: do not tell mobile Shorts viewers to tap/click links in description/comments")
+            pinned_ext_urls = [u for u in pinned_urls if urllib.parse.urlparse(u).netloc.lower() not in YOUTUBE_HOSTS]
+            if pinned_ext_urls:
+                warnings.append(
+                    "pinned_comment contains an external URL on Shorts; external links in Shorts comments are non-clickable on mobile and duplicate URLs can trigger spam filters on new/small channels — prefer a link-free question in pinned_comment while keeping 1 clean URL on Line 1 of description"
+                )
 
     if needs_tr:
         tr_title = str(tr.get("title", "")).strip()

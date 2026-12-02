@@ -2,9 +2,11 @@
 
 Load this reference when checking channel locks, interacting with Reddit's web composer in a signed-in browser, running the mandatory 5-minute silent-removal check, verifying dual visibility, or archiving records.
 
-## Channel lock & browser session checks
+## Channel lock, CQS maturity gate, and human-click default
 
 - **Check channel locks first:** when paired with `$promo-studio`, run `promo_hub.py channels` (passing `--channel-locks <shared-file>` if multiple projects share the Reddit account). If `reddit` is `paused` or `disabled`, stop immediately and do not open or write to Reddit.
+- **Enforce CQS & Account Maturity Gate before any promotional write:** verify email is confirmed, IP is stable (no VPN hopping), account age is `≥ 21` days, `CQS >= Moderate`, and recent profile history keeps a **`≥ 5:1` non-promotional-to-promotional ratio**. If not met, halt promotional writes and hand off to `$reddit-warmup`.
+- **Default to `prepare-only` human-click handoff:** because Reddit actively fingerprints browser-automation submits, default to preparing the verified target URL, custom PNG/media path, and exact copy (+ verbatim translation) so the human can paste and submit manually in their normal browser. Only drive the web composer to submit when the account is mature (`CQS >= Moderate`) AND automated submission is explicitly requested.
 - Confirm the visible signed-in username (via profile menu or `/api/me.json` in the signed-in tab) before reading private stats or writing.
 - If the browser is signed out, navigate to `https://www.reddit.com/login/`, pause `reddit` in the channel locks, and hand off to the user. Never request passwords in chat or bypass CAPTCHAs/security checks.
 - Check live subreddit rules (`/about/rules.json`, `/about.json`) and recent feed position before composing.
@@ -37,7 +39,7 @@ Roughly **5 minutes after** submitting an authorized post or Play A comment:
 
 Always separate signed-in author checks from independent public visibility:
 
-1. **Signed-in author view:** open the published permalink and verify exact `postId`/comment ID, media/captions/body, clickable links (confirming `?utm_source=reddit` stayed intact whenever an outbound product URL was included), Brand Affiliate state, and absence of removal or pending-review banners.
+1. **Signed-in author view:** open the published permalink and verify exact `postId`/comment ID, media/captions/body, clean canonical links (when an outbound URL was permitted), Brand Affiliate state, and absence of removal or pending-review banners.
 2. **Independent logged-out view:** open the published permalink in an isolated logged-out/incognito tab without bypassing any security challenge, verify `loggedOut === true`, visible media/text, and absence of removal banners, then close the temporary tab immediately. If Reddit presents a network-security block or CAPTCHA, stop without bypassing it and mark `verifiedLoggedOut: false` with the concrete reason.
 
 ## Archiving and performance tracking

@@ -376,26 +376,44 @@ class PlatformLintersTest(unittest.TestCase):
                 "review_language": "zh-CN",
                 "verified_urls": {"https://tool.test/a": 200, "https://tool.test/b": 200},
                 "duration_sec": 24,
+                "has_audio": True,
+                "ai_modified": True,
+                "ai_realistic_media": False,
                 "thumbnail_text": "15m vs 105m",
                 "title": "Metro Dome 3D Seat Views: Floor vs Upper Deck",
                 "description": (
-                    "Free 3D map (no login): https://tool.test/a?utm_source=youtube\n"
-                    "Compare seats: https://tool.test/b?utm_source=youtube\n\n"
+                    "Free 3D map (no login): https://tool.test/a?utm_source=youtube\n\n"
                     "0:00 Floor PIT2 vs Lower Bowl\n"
                     "0:08 Side-by-side comparison\n"
                     "0:18 Upper deck elevation\n\n"
                     "#SeatView #ConcertSeats #MetroDome"
                 ),
-                "pinned_comment": "Desktop compare tool: https://tool.test/b?utm_source=youtube",
+                "pinned_comment": "Which section would you pick first — A (floor) or B (lower bowl)?",
                 "review_translation": {
                     "title": "Metro Dome 3D 座位视角：内场 vs 上层看台",
-                    "description": "免费 3D 地图（https://tool.test/a?utm_source=youtube）。对比工具（https://tool.test/b?utm_source=youtube）。",
-                    "pinned_comment": "电脑端对比工具（https://tool.test/b?utm_source=youtube）。",
+                    "description": "免费 3D 地图（https://tool.test/a?utm_source=youtube）。",
+                    "pinned_comment": "你会先选哪一区——A（内场）还是 B（下层看台）？",
                 },
             }
             f.write_text(json.dumps(good, ensure_ascii=False), encoding="utf-8")
             res = run_py(CHECK_YT, "--file", str(f))
             self.assertTrue(res["ok"])
+            self.assertTrue(any("ai_realistic_media is false" in w for w in res["warnings"]))
+
+            # Shorts pinned_comment with external URL warns conservatively; has_audio=false hard-errors
+            pin_warn = dict(good)
+            pin_warn["pinned_comment"] = "Desktop compare tool: https://tool.test/b?utm_source=youtube"
+            pin_warn["review_translation"] = dict(good["review_translation"], pinned_comment="电脑端对比工具（https://tool.test/b?utm_source=youtube）。")
+            f.write_text(json.dumps(pin_warn, ensure_ascii=False), encoding="utf-8")
+            pw = run_py(CHECK_YT, "--file", str(f))
+            self.assertTrue(pw["ok"])
+            self.assertTrue(any("pinned_comment contains an external URL" in w for w in pw["warnings"]))
+
+            silent_yt = dict(good)
+            silent_yt["has_audio"] = False
+            f.write_text(json.dumps(silent_yt, ensure_ascii=False), encoding="utf-8")
+            sres = run_py(CHECK_YT, "--file", str(f), expect_ok=False)
+            self.assertIn("has_audio is false", "\n".join(sres["errors"]))
 
             # Bad Shorts: clickable-link claim, chapter >= duration, missing line-1 URL, missing utm_source=youtube, duplicate thumbnail text, failed media QA
             bad = dict(good)
@@ -451,7 +469,7 @@ class PlatformLintersTest(unittest.TestCase):
             f.write_text(json.dumps(thread, ensure_ascii=False), encoding="utf-8")
             self.assertTrue(run_py(CHECK_X, "--file", str(f))["ok"])
 
-            # 2) Listening-reply batch preserving verified query params + utm_source=x
+            # 2) Listening-reply batch: requested link passes; unsolicited link or bare domain FAILS
             replies = {
                 "synthetic": True,
                 "format": "listening-reply",
@@ -460,12 +478,43 @@ class PlatformLintersTest(unittest.TestCase):
                 "replies": [
                     {
                         "target_tweet_url": "https://x.com/fan123/status/1899999999999999999",
+                        "link_requested": True,
                         "reply_text": "Sec 138 row 1 sits around 45 m out at 3.2 m height vs ~73 m at the back. I built a free 3D view compare if you want to inspect rows: https://tool.test/compare?a=A1&b=105&utm_source=x",
                     }
                 ],
             }
             f.write_text(json.dumps(replies), encoding="utf-8")
             self.assertTrue(run_py(CHECK_X, "--file", str(f))["ok"])
+
+            unsolicited = {
+                "synthetic": True,
+                "format": "listening-reply",
+                "content_language": "en",
+                "verified_urls": {"https://tool.test/compare?a=A1&b=105": 200},
+                "replies": [
+                    {
+                        "target_tweet_url": "https://x.com/fan123/status/1899999999999999999",
+                        "reply_text": "Sec 138 row 1 sits around 45 m out. Check tool.test for rows.",
+                    }
+                ],
+            }
+            f.write_text(json.dumps(unsolicited), encoding="utf-8")
+            ures = run_py(CHECK_X, "--file", str(f), expect_ok=False)
+            self.assertIn("without link_requested=true", "\n".join(ures["errors"]))
+
+            # 2b) Conservative linkless visual-card (omitting link_in_reply and self_reply) passes cleanly!
+            linkless_card = {
+                "synthetic": True,
+                "format": "visual-card",
+                "content_language": "en",
+                "media_paths": ["assets/compare.png"],
+                "media_qa_passed": True,
+                "main_post": "Front row floor sits 15m from stage, but heads and phones block half the view. Lower bowl row 1 lifts you 3.2m clean over the crowd.",
+            }
+            f.write_text(json.dumps(linkless_card), encoding="utf-8")
+            lc_res = run_py(CHECK_X, "--file", str(f), "--for-publish")
+            self.assertTrue(lc_res["ok"])
+            self.assertFalse(lc_res["metrics"]["link_in_reply"])
 
             # 3) Violations: bare .test domain in main_post, CJK overflow, failed media QA, missing utm_source=x
             bad = {
@@ -520,28 +569,67 @@ class PlatformLintersTest(unittest.TestCase):
                 "format": "photo-mode",
                 "content_language": "en",
                 "review_language": "zh-CN",
-                "verified_urls": {"https://meltdots.com/": 200},
-                "bio_url": "https://meltdots.com/?utm_source=tiktok",
+                "brand_domain": "craftdemo.test",
+                "verified_urls": {"https://craftdemo.test/": 200},
+                "bio_link_active": False,
+                "sound_track": "TikTok Commercial Sound — cozy acoustic loop",
                 "ai_modified": False,
+                "ai_realistic_media": False,
                 "media_paths": ["s1.png", "s2.png", "s3.png", "s4.png"],
                 "media_qa_passed": True,
-                "caption": "Photo to 1:1 printable Perler bead PDF in 3 steps.\n\nConvert directly in your browser across 20 bead palettes free at meltdots.com (link in bio).\n\n#PerlerBeads #FuseBeads #BeadPattern #DIYCrafts",
-                "review_translation": {"caption": "3 步把照片转成 1:1 可打印拼豆 PDF。"},
+                "caption": "Photo to 1:1 printable craft grid PDF in 3 steps.\n\nConvert directly in your browser across 20 real palettes free on CraftDemo.\n\n#CraftPatterns #DIYProjects #GridArt #HandmadeCrafts",
+                "review_translation": {"caption": "3 步把照片转成 1:1 可打印手工网格 PDF。"},
             }
             tf.write_text(json.dumps(tt_good, ensure_ascii=False), encoding="utf-8")
+            tt_ok = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
+            self.assertTrue(tt_ok["ok"])
+            self.assertEqual(tt_ok["warnings"], [])
+
+            # Active bio_link_active=true allows 'link in bio' + verified ?utm_source=tiktok bio_url
+            tt_bio_ok = dict(tt_good)
+            tt_bio_ok["bio_link_active"] = True
+            tt_bio_ok["bio_url"] = "https://craftdemo.test/?utm_source=tiktok"
+            tt_bio_ok["caption"] = "Photo to 1:1 printable craft grid PDF in 3 steps.\n\nTry CraftDemo free (link in bio).\n\n#CraftPatterns #DIYProjects #GridArt #HandmadeCrafts"
+            tf.write_text(json.dumps(tt_bio_ok, ensure_ascii=False), encoding="utf-8")
             self.assertTrue(run_py(CHECK_TT, "--file", str(tf), "--for-publish")["ok"])
 
+            # Hard errors: raw URL, bare domain, double-hash ##tag, 'link in bio' without bio_link_active, silent photo-mode, DM bait, bad bio_url UTM
             tt_bad = dict(tt_good)
-            tt_bad["bio_url"] = "https://meltdots.com/"
+            tt_bad["bio_url"] = "https://craftdemo.test/"
+            tt_bad["sound_track"] = "silent"
             tt_bad["media_qa_passed"] = False
-            tt_bad["caption"] = "DM me for link and click the link in my caption! #a #b #c #d #e #f #g #h #i"
+            tt_bad["caption"] = (
+                "DM me for link and click the link in my caption at https://craftdemo.test/ or craftdemo.test (link in bio) "
+                "##CraftPatterns #a #b #c #d #e #f #g #h #i"
+            )
             tf.write_text(json.dumps(tt_bad), encoding="utf-8")
             tb = run_py(CHECK_TT, "--file", str(tf), expect_ok=False)
-            self.assertIn("DM me", "\n".join(tb["errors"]))
-            self.assertIn("not have clickable links", "\n".join(tb["errors"]))
-            self.assertIn("too many hashtags", "\n".join(tb["errors"]))
-            self.assertIn("media_qa_passed is false", "\n".join(tb["errors"]))
-            self.assertIn("missing utm_source=tiktok", "\n".join(tb["errors"]))
+            tb_joined = "\n".join(tb["errors"])
+            self.assertIn("DM me", tb_joined)
+            self.assertIn("not have clickable links", tb_joined)
+            self.assertIn("raw http(s):// URL", tb_joined)
+            self.assertIn("bare domain(s)", tb_joined)
+            self.assertIn("double-hash tag", tb_joined)
+            self.assertIn("bio_link_active is not true", tb_joined)
+            self.assertIn("photo-mode cannot be silent", tb_joined)
+            self.assertIn("too many hashtags", tb_joined)
+            self.assertIn("media_qa_passed is false", tb_joined)
+            self.assertIn("missing utm_source=tiktok", tb_joined)
+
+            # Silent TikTok video fails deterministically
+            tt_silent_vid = {
+                "synthetic": True,
+                "format": "video",
+                "content_language": "en",
+                "ai_modified": False,
+                "has_audio": False,
+                "media_paths": ["v.mp4"],
+                "media_qa_passed": True,
+                "caption": "Quick craft grid walkthrough on CraftDemo.\n\n#CraftPatterns #DIYProjects #GridArt",
+            }
+            tf.write_text(json.dumps(tt_silent_vid), encoding="utf-8")
+            tsv = run_py(CHECK_TT, "--file", str(tf), expect_ok=False)
+            self.assertIn("has_audio=false", "\n".join(tsv["errors"]))
 
             pf = Path(tmp) / "pin.json"
             pin_good = {
@@ -549,24 +637,41 @@ class PlatformLintersTest(unittest.TestCase):
                 "format": "standard-pin",
                 "content_language": "en",
                 "review_language": "zh-CN",
+                "domain_claimed": True,
                 "media_path": "assets/pin.png",
                 "media_qa_passed": True,
                 "verified_urls": {"https://tool.test/animals": 200},
                 "destination_url": "https://tool.test/animals?utm_source=pinterest",
-                "board": "Perler Bead Patterns",
-                "tagged_topics": ["Perler beads", "Fuse beads", "Animal crafts", "Pixel art"],
+                "board": "Craft Grid Patterns",
+                "tagged_topics": ["Craft patterns", "DIY projects", "Animal crafts", "Pixel art"],
                 "ai_modified": False,
-                "title": "Animal Perler Bead Patterns: Cat, Dog, Rabbit and Panda",
-                "description": "Browse free animal fuse bead patterns with exact 26x26 grid sizes, color codes, and bead counts. Open any pattern in your browser to customize colors and export a free PNG or 1:1 printable PDF without signing in.",
-                "alt_text": "Four 26 by 26 fuse bead animal patterns arranged in a two-by-two grid: cat, dog, rabbit, and panda.",
+                "title": "Animal Craft Grid Patterns: Cat, Dog, Rabbit and Panda",
+                "description": "Browse free animal craft grid patterns with exact 26x26 grid sizes, color codes, and bead counts. Open any pattern in your browser to customize colors and export a free PNG or 1:1 printable PDF without signing in.",
+                "alt_text": "Four 26 by 26 color grid animal patterns arranged in a two-by-two layout: cat, dog, rabbit, and panda.",
                 "review_translation": {
-                    "title": "动物拼豆图纸：猫、狗、兔与熊猫",
-                    "description": "免费浏览动物拼豆图纸，支持免登录导出 PNG 与 1:1 可打印 PDF。",
-                    "alt_text": "2x2 网格展示 4 张 26x26 动物拼豆图纸。",
+                    "title": "动物网格图纸：猫、狗、兔与熊猫",
+                    "description": "免费浏览动物网格图纸，支持免登录导出 PNG 与 1:1 可打印 PDF。",
+                    "alt_text": "2x2 网格展示 4 张 26x26 动物网格图纸。",
                 },
             }
             pf.write_text(json.dumps(pin_good, ensure_ascii=False), encoding="utf-8")
             self.assertTrue(run_py(CHECK_PIN, "--file", str(pf), "--for-publish")["ok"])
+
+            # Unclaimed domain fails --for-publish; URL shortener hard-errors; ai_modified=true emits Gen-AI warning
+            pin_unclaimed = dict(pin_good)
+            pin_unclaimed["domain_claimed"] = False
+            pin_unclaimed["ai_modified"] = True
+            pf.write_text(json.dumps(pin_unclaimed, ensure_ascii=False), encoding="utf-8")
+            pu_pub = run_py(CHECK_PIN, "--file", str(pf), "--for-publish", expect_ok=False)
+            self.assertIn("domain_claimed is false", "\n".join(pu_pub["errors"]))
+            self.assertTrue(any("See fewer Gen AI Pins" in w for w in pu_pub["warnings"]))
+
+            pin_short = dict(pin_good)
+            pin_short["verified_urls"] = {"https://bit.ly/demo": 200}
+            pin_short["destination_url"] = "https://bit.ly/demo?utm_source=pinterest"
+            pf.write_text(json.dumps(pin_short, ensure_ascii=False), encoding="utf-8")
+            ps = run_py(CHECK_PIN, "--file", str(pf), expect_ok=False)
+            self.assertIn("blocked URL shortener", "\n".join(ps["errors"]))
 
             pin_bad = dict(pin_good)
             del pin_bad["ai_modified"]

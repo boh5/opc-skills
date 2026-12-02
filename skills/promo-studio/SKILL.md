@@ -2,7 +2,7 @@
 name: promo-studio
 description: Produce non-duplicate, verified multi-format product promotion master packs (opc-promo-pack/v1) and manage cross-platform channel switches (enabled, paused, disabled), URL verification, media QA, and dispatch ledgers for an existing website or product. Use as the upstream content hub before platform-specific promotion Skills (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter), or to pause/enable a single channel (such as pausing Reddit during a shadowban) across one or multiple projects sharing the same accounts. Do not use for writing standalone platform copy or posting directly without the corresponding platform Skill, personal Chinese AI/tech X drafting (use x-post-writer), Chinese animated curiosity explainers (use everyday-human-explainer), or directory backlink submissions (use backlink-builder).
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Promo Studio
@@ -23,13 +23,14 @@ Before creating assets or dispatching to platform Skills, inspect the project le
 python3 scripts/promo_hub.py channels --workspace <project-abs-path> --profile <slug> [--channel-locks <shared-locks.json>]
 ```
 
-- **Two-tier channel switches (`local` + optional `shared`):**
+- **Two-tier channel switches (`local` + optional `shared`) & Account Hygiene:**
   - Each channel (`youtube`, `x`, `reddit`, `tiktok`, `pinterest`) resolves to `enabled`, `paused`, or `disabled`.
   - If **either** the project's local ledger OR the shared account-level lock file (`--channel-locks`, used when multiple projects share the same browser accounts) marks a channel `paused` or `disabled`, treat that channel as **blocked** and skip it completely.
   - When an operator pauses a channel (e.g., `promo_hub.py channel-set reddit --state paused --scope shared --reason "shadowban appeal pending"`) or a platform Skill triggers an automatic incident circuit breaker, **only that channel stops**; all other enabled channels continue normally.
+  - **1 Niche = 1 Account & Maturity Tiers (`cold` / `warming` / `established`):** keep **TikTok, YouTube, and Pinterest** dedicated to one coherent niche per account (only a personal indie-maker X account cleanly hosts multiple projects). On `cold` / new accounts, pace conservatively, avoid raw links/domains in TikTok captions & unsolicited replies, keep X linkless-first, claim domains on Pinterest first, and prefer human-click / `prepare-only` submission on automation-sensitive platforms (default on Reddit).
 - **Authorization boundary:**
   - **Dry-run / pack-only (default):** produce and validate `opc-promo-pack/v1`, inspect media QA, and stop without invoking live browser publishing.
-  - **Direct publish (only when explicitly authorized in the current prompt or a user-configured schedule):** after producing the QA-passed master pack, hand off to each **enabled** platform Skill (`youtube-promoter`, `x-promoter`, `reddit-promoter`, `tiktok-promoter`, `pinterest-promoter`) to adapt natively, lint, publish directly, verify visibility, and record the dispatch outcome in `promo_hub.py`.
+  - **Direct publish (only when explicitly authorized in the current prompt or a user-configured schedule):** after producing the QA-passed master pack, hand off to each **enabled** platform Skill (`youtube-promoter`, `x-promoter`, `reddit-promoter`, `tiktok-promoter`, `pinterest-promoter`) to adapt natively, lint, publish (or prepare for human click on high-risk channels), verify visibility, and record the dispatch outcome in `promo_hub.py`.
 
 ## Select a fresh topic and verify every URL live
 
@@ -41,15 +42,15 @@ python3 scripts/promo_hub.py channels --workspace <project-abs-path> --profile <
 2. **Pick 1 demand-first, high-intent topic:** query the project's live public catalog/API/sitemap/seasonal hubs before picking a topic — prioritize timely active search peaks (upcoming events/releases in the next **3–21 days**, current-month seasonal/holiday collections, trending high-contrast comparisons, or real before/after transformations) over generic evergreen "what my site does" tours.
 3. **Enforce cooldown deduplication:** run `promo_hub.py check-candidate --workspace <abs-path> --topic-key <slug> --url <canonical-url> --cooldown-days 14`. Do not repeat the same canonical URL or topic inside the cooldown window unless explicitly requested for a new locale or major feature update. Cooldown matching strips `utm_*` query parameters so channel-tagged outbound URLs still deduplicate against the same canonical page.
 4. **Verify every outbound URL live and keep `pack.json` canonical:** run `promo_hub.py verify-urls <url1> [<url2> ...]`. Confirm every URL returns HTTP `200` without soft-404 `<title>` traps or unexpected `/login` redirects. Keep `primary_url` and `verified_urls` in `pack.json` **canonical and UTM-free**, and never include unverified URLs or guessed non-UTM query parameters.
-5. **Tag outbound social URLs with clean `utm_source=<channel>`:** when platform Skills place clickable outbound product URLs (X, Reddit, YouTube, Pinterest, or TikTok profile bio), generate the attributed URL via `promo_hub.py tag-url --url <canonical-url> --channel <x|reddit|youtube|pinterest|tiktok>` (emitting `?utm_source=x`, `?utm_source=reddit`, `?utm_source=youtube`, `?utm_source=pinterest`, `?utm_source=tiktok`, preserving any existing verified query params). Mobile in-app browsers frequently strip `document.referrer` when handing off to Safari/Chrome; keeping a clean `utm_source` preserves first-party channel attribution (e.g., Umami/GA4) without bloated tracking parameters. Skip UTM tagging only when a verified destination explicitly rejects query strings or a strict community forbids raw links.
+5. **Apply channel-appropriate UTM attribution (`utm_source=<channel>`):** when placing permitted clickable outbound URLs on **YouTube, Pinterest, X, or an active TikTok profile bio (`bio_link_active: true`)**, generate the attributed URL via `promo_hub.py tag-url --url <canonical-url> --channel <youtube|pinterest|x|tiktok>` (preserving any existing verified query params). On **Reddit**, omit `?utm_source=reddit` by default and use clean unadorned canonical URLs only where links are explicitly permitted or requested. Never paste raw URLs or bare domains into TikTok captions.
 
 ## Produce multi-format master assets with fail-closed QA
 
-Load [media-production-and-qa.md](references/media-production-and-qa.md) for format tiers and QA rules, and load [organic-short-video-production.md](references/organic-short-video-production.md) whenever producing a **`video_9x16`** creator-native short video (Remotion + local TTS via `scripts/generate_local_tts.py` + pause-aligned captions via `scripts/build_video_timeline.py` + royalty-free audio beds via `scripts/generate_audio_bed.mjs`).
+Load [media-production-and-qa.md](references/media-production-and-qa.md) for format tiers, audio/frame-0 rules, and AI disclosure boundaries (`ai_modified` vs. `ai_realistic_media`), and load [organic-short-video-production.md](references/organic-short-video-production.md) whenever producing a **`video_9x16`** creator-native short video (Remotion + local TTS via `scripts/generate_local_tts.py` + pause-aligned captions via `scripts/build_video_timeline.py` + royalty-free audio beds via `scripts/generate_audio_bed.mjs`).
 
 Match asset formats to the topic and enabled channels — **never force every campaign into one format**:
 
-- **`video_9x16`** (`1080×1920 @ 30fps`, `25–42s`, H.264 `yuv420p` BT.709 `+faststart` / AAC): creator-native vertical video (opinionated or audience-callout hook, real product footage or live data-driven motion, casual non-announcer voiceover, centered outlined captions, stacked comparison, comment-bait close with a high-contrast dark domain pill) feeding YouTube Shorts, TikTok, X native video, Reddit native video, and Pinterest Video Pins.
+- **`video_9x16`** (`1080×1920 @ 30fps`, `25–42s`, H.264 `yuv420p` BT.709 `+faststart` / AAC): creator-native vertical video with **immediate Frame-0 motion** (never freeze `frames 0..5` on a static cover card), **mandatory clean audio** (conversational voiceover + ducked original/royalty-free BGM + soft SFX; zero copyrighted tracks), centered outlined captions, stacked comparison, and a comment-bait close feeding YouTube Shorts, TikTok, X native video, Reddit native video, and Pinterest Video Pins.
 - **`video_16x9`** (`1920×1080 @ 30fps`, `30s–8m`, H.264/AAC): feeds YouTube standard tutorials/walkthroughs, X video, and Reddit showcase demos.
 - **`pin_2x3`** (`1000×1500` PNG): feeds Pinterest Standard Pins and vertical visual cards.
 - **`stills`** (`1–4` crisp `1600×1600` / `1080×1350` / `1920×1080` PNGs): feeds X visual cards/threads, Reddit galleries, YouTube Community Posts, and TikTok Photo Mode slides.

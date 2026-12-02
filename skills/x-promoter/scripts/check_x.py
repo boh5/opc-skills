@@ -278,8 +278,8 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
         replies = data.get("replies") if isinstance(data.get("replies"), list) else []
         if not replies:
             errors.append("listening-reply requires a non-empty 'replies' array")
-        if len(replies) > 3:
-            warnings.append(f"listening-reply batch has {len(replies)} replies (recommend 1-2 per daily run to avoid spam)")
+        if len(replies) > 2:
+            warnings.append(f"listening-reply batch has {len(replies)} replies (conservative cap is 1-2 per run to prevent reply deboosting)")
         lengths = []
         seen_texts: set[str] = set()
         for idx, rep in enumerate(replies):
@@ -305,8 +305,9 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
                 rurls = check_urls(rtext, f"replies[{idx}].reply_text")
                 rbare = _find_bare_domains(rtext, verified_hosts)
                 if (rurls or rbare) and not bool(rep.get("link_requested", False)):
-                    warnings.append(
-                        f"replies[{idx}].reply_text includes a link/domain; prefer linkless helpful replies unless the user asked for a tool/source"
+                    errors.append(
+                        f"replies[{idx}].reply_text includes an external URL or bare domain without link_requested=true "
+                        "(keep unsolicited X listening replies linkless to avoid Reply Deboosting; set link_requested=true only when the author explicitly asked for a tool/link)"
                     )
             if needs_tr:
                 rtr = str(rep.get("review_translation", "")).strip()
@@ -318,9 +319,14 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
         metrics["reply_weighted_lengths"] = lengths
         return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}
 
-    default_link_in_reply = fmt != "quote-tweet"
-    link_in_reply = bool(data.get("link_in_reply", default_link_in_reply))
     self_reply = str(data.get("self_reply", "")).strip()
+    if "link_in_reply" in data:
+        link_in_reply = bool(data.get("link_in_reply"))
+    else:
+        # Conservative linkless-first default: only enforce link-in-reply when explicitly requested
+        # or when a self_reply with a URL is already supplied.
+        link_in_reply = bool(self_reply and extract_urls(self_reply))
+    metrics["link_in_reply"] = link_in_reply
 
     if fmt == "thread":
         tweets = data.get("tweets") if isinstance(data.get("tweets"), list) else []
@@ -340,7 +346,11 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
             if idx == 0 and link_in_reply and (extract_urls(tw_s) or _find_bare_domains(tw_s, verified_hosts)):
                 errors.append("tweets[0]: keep Tweet 1 free of external URLs or bare domains when link_in_reply is true")
             else:
-                check_urls(tw_s, f"tweets[{idx}]")
+                t_urls = check_urls(tw_s, f"tweets[{idx}]")
+                if idx == 0 and (t_urls or _find_bare_domains(tw_s, verified_hosts)):
+                    warnings.append(
+                        "tweets[0]: contains an external URL or bare domain; keep Tweet 1 linkless to protect reach"
+                    )
         metrics["tweet_count"] = len(tweets)
         metrics["tweet_weighted_lengths"] = t_lens
         if link_in_reply and not self_reply:
@@ -370,7 +380,13 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
                 if not self_reply:
                     errors.append("self_reply is required when link_in_reply is true")
             else:
-                check_urls(main_post, "main_post")
+                m_urls = check_urls(main_post, "main_post")
+                m_bare = _find_bare_domains(main_post, verified_hosts)
+                if m_urls or m_bare:
+                    warnings.append(
+                        "main_post contains an external URL or bare domain; X downranks external-link main tweets "
+                        "(prefer linkless value posts + Bio/Pinned Tweet, or explicit link_in_reply=true on <= 2-3 posts/week)"
+                    )
         if needs_tr:
             tr_main = str(tr.get("main_post", "")).strip()
             if not tr_main:

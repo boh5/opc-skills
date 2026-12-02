@@ -17,6 +17,24 @@ import urllib.parse
 PINTEREST_FORMATS = ("standard-pin", "video-pin")
 EXPECTED_UTM_SOURCE = "pinterest"
 UTM_PARAM_SET = {"utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"}
+BLOCKED_SHORTENER_HOSTS = {
+    "bit.ly",
+    "www.bit.ly",
+    "tinyurl.com",
+    "www.tinyurl.com",
+    "t.co",
+    "goo.gl",
+    "ow.ly",
+    "rb.gy",
+    "shorturl.at",
+    "cutt.ly",
+    "is.gd",
+    "rebrand.ly",
+    "tiny.cc",
+    "buff.ly",
+    "linktr.ee",
+    "www.linktr.ee",
+}
 
 URL_RE = re.compile(
     r"https?://[^\s<>()\[\]\"'`“”‘’\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]+",
@@ -146,6 +164,13 @@ def lint_pinterest(data: dict, *, for_publish: bool = False) -> dict:
             errors.append(f"verified_urls contains non-200 URL(s): {', '.join(non_200)}")
 
     def check_url(u: str, field: str, *, require_utm: bool = True) -> None:
+        host = urllib.parse.urlparse(u).netloc.lower()
+        if host in BLOCKED_SHORTENER_HOSTS:
+            errors.append(
+                f"{field}: URL '{u}' uses blocked URL shortener/redirect host '{host}' "
+                "(Pinterest spam filters penalize shorteners and redirect chains; link directly to the canonical claimed domain)"
+            )
+            return
         nu = normalize_url(u)
         base = strip_utm_url(u)
         status = verified.get(nu) if nu in verified else verified.get(base)
@@ -168,6 +193,21 @@ def lint_pinterest(data: dict, *, for_publish: bool = False) -> dict:
     else:
         check_url(dest_url, "destination_url", require_utm=True)
 
+    domain_claimed = data.get("domain_claimed")
+    if domain_claimed is False:
+        msg = (
+            "domain_claimed is false: claim the destination domain in Pinterest Business Settings "
+            "before scaling outbound Pins to avoid domain-level spam blocks"
+        )
+        if effective_publish:
+            errors.append(msg)
+        else:
+            warnings.append(msg)
+    elif domain_claimed is None and effective_publish:
+        warnings.append(
+            "domain_claimed is not set in dispatch JSON; verify the destination domain is claimed in Pinterest Business Settings before publishing"
+        )
+
     board = str(data.get("board", "")).strip()
     if not board:
         errors.append("board is required")
@@ -183,8 +223,13 @@ def lint_pinterest(data: dict, *, for_publish: bool = False) -> dict:
 
     if "ai_modified" not in data or not isinstance(data.get("ai_modified"), bool):
         errors.append("ai_modified boolean is required for honest Pinterest AI disclosure")
-    elif data.get("ai_modified") is True and not str(data.get("ai_disclosure_note", "")).strip():
-        warnings.append("ai_modified is true; add ai_disclosure_note explaining which elements are AI-generated or edited")
+    elif data.get("ai_modified") is True:
+        if not str(data.get("ai_disclosure_note", "")).strip():
+            warnings.append("ai_modified is true; add ai_disclosure_note explaining which elements are AI-generated or edited")
+        warnings.append(
+            "ai_modified is true: Pinterest applies an 'AI modified' label and users enabling 'See fewer Gen AI Pins' may filter it out; "
+            "prefer authentic non-AI product/grid renders (ai_modified=false) for Standard Pins"
+        )
 
     title = str(data.get("title", "")).strip()
     if not title:

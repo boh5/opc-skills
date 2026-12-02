@@ -149,8 +149,10 @@ PACK_SCHEMA_EXAMPLE = {
                 "duration_sec": 22,
                 "qa_passed": True,
                 "qa_frames": ["qa-frames/frame-01.png"],
+                "has_audio": True,
                 "ai_modified": False,
-                "notes": "Clean headless capture, 6 QA frames visually inspected.",
+                "ai_realistic_media": False,
+                "notes": "Clean headless capture with voiceover + royalty-free BGM, 6 QA frames and final-mix.wav audited.",
             },
             {
                 "id": "pin-cover",
@@ -161,6 +163,7 @@ PACK_SCHEMA_EXAMPLE = {
                 "height": 1500,
                 "qa_passed": True,
                 "ai_modified": False,
+                "ai_realistic_media": False,
             },
         ],
         "shotlist": [

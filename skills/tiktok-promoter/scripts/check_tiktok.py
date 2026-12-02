@@ -22,7 +22,17 @@ URL_RE = re.compile(
     r"https?://[^\s<>()\[\]\"'`“”‘’\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]+",
     re.I,
 )
+BARE_LINK_RE = re.compile(
+    r"(?<![@\w/])(?:www\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\."
+    r"(?:co\.uk|com\.au|com\.sg|co\.jp|com\.tw|com\.hk|org\.uk|"
+    r"com|org|net|io|app|dev|ai|co|gg|me|tools|site|xyz|so|page|test|studio|pro|online|live|store|info|tv|cc|"
+    r"sg|jp|ca|uk|de|au|fr|kr|tw|cn|hk|eu|nl|se|ch|us|tech|club|design|build|works|cloud)"
+    r"(?:/[^\s<>()\[\]\"'`]*)?",
+    re.I,
+)
 HASHTAG_RE = re.compile(r"(?:^|[\s(])#([\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+)", re.U)
+DOUBLE_HASH_RE = re.compile(r"(?:^|[\s(])##+[\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+", re.U)
+BIO_LINK_CUE_RE = re.compile(r"\b(?:link\s+in\s+(?:my\s+|our\s+|the\s+)?bio|bio\s+link)\b", re.I)
 PLACEHOLDER_RE = re.compile(
     r"\b(?:TODO|TBD|FIXME|INSERT_URL|YOUR_URL)\b|\{\{[^}]+\}\}|<(?:url|link|slug|handle|domain)>",
     re.I,
@@ -94,6 +104,22 @@ def parse_verified_urls(raw: object) -> dict[str, int]:
     return out
 
 
+def _find_bare_domains(text: str, extra_hosts: set[str]) -> list[str]:
+    found: list[str] = []
+    # Strip explicit http(s) URLs first so they are reported separately
+    stripped = URL_RE.sub(" ", text)
+    for m in BARE_LINK_RE.findall(stripped):
+        clean = m.rstrip(".,;:!?)\"'`]")
+        if clean and clean not in found:
+            found.append(clean)
+    lower = stripped.lower()
+    for host in extra_hosts:
+        if host and "." in host and re.search(rf"(?<![@\w/]){re.escape(host)}(?![\w-])", lower):
+            if host not in found:
+                found.append(host)
+    return found
+
+
 def _check_text_hygiene(text: str, field: str, errors: list[str], warnings: list[str], allow_synthetic: bool) -> None:
     if not text:
         return
@@ -126,6 +152,20 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
     metrics["format"] = fmt
 
     verified = parse_verified_urls(data.get("verified_urls"))
+    verified_hosts: set[str] = set()
+    for u in verified:
+        host = urllib.parse.urlparse(u).netloc.lower()
+        if host:
+            verified_hosts.add(host)
+            if host.startswith("www."):
+                verified_hosts.add(host[4:])
+    brand_domain = str(data.get("brand_domain", "")).strip().lower()
+    if brand_domain and "." in brand_domain and " " not in brand_domain:
+        verified_hosts.add(brand_domain)
+        if brand_domain.startswith("www."):
+            verified_hosts.add(brand_domain[4:])
+
+    bio_link_active = bool(data.get("bio_link_active", False))
     bio_url = str(data.get("bio_url", "")).strip()
     if bio_url:
         parsed_bio = urllib.parse.urlparse(bio_url)
@@ -150,6 +190,10 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
 
     if "ai_modified" not in data or not isinstance(data.get("ai_modified"), bool):
         errors.append("ai_modified boolean is required for accurate TikTok AI content disclosure")
+    elif data.get("ai_modified") is True and data.get("ai_realistic_media") is False:
+        warnings.append(
+            "ai_modified is true while ai_realistic_media is false: only enable TikTok's realistic 'AI-generated content' toggle for realistic synthetic scenes/people/cloned voices (do not over-flag authentic 3D/UI/craft renders with standard narration)"
+        )
 
     media_status = str(data.get("media_status", "")).strip().lower()
     media_paths = [str(p).strip() for p in data.get("media_paths", []) if str(p).strip()] if isinstance(data.get("media_paths"), list) else []
@@ -172,6 +216,15 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
 
     slide_texts = [str(s).strip() for s in data.get("slide_texts", []) if str(s).strip()] if isinstance(data.get("slide_texts"), list) else []
     if fmt == "photo-mode":
+        sound_track = str(data.get("sound_track") or data.get("music_plan") or "").strip()
+        if sound_track.lower() in ("none", "silent", "mute", "muted"):
+            errors.append(
+                "photo-mode cannot be silent (sound_track/music_plan is 'none'/'silent'); attach a native TikTok Commercial Sound or royalty-free track in TikTok Studio/app"
+            )
+        elif not sound_track:
+            warnings.append(
+                "photo-mode has no sound_track/music_plan set; attach a native TikTok Commercial Sound or royalty-free music track in TikTok Studio/app before posting (silent slides suffer steep FYP drop-off)"
+            )
         if media_paths and len(media_paths) < 2:
             errors.append(f"photo-mode requires at least 2 slides in media_paths (got {len(media_paths)})")
         elif media_paths and len(media_paths) > 10:
@@ -182,11 +235,24 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
                 errors.append(f"photo-mode slide_texts must have at least 2 slides (got {len(slide_texts)})")
             for idx, st in enumerate(slide_texts):
                 _check_text_hygiene(st, f"slide_texts[{idx}]", errors, warnings, allow_synthetic)
+                if URL_RE.search(st):
+                    errors.append(f"slide_texts[{idx}]: raw http(s):// URLs in TikTok slides trigger off-platform suppression; use plain brand name")
+                sbare = _find_bare_domains(st, verified_hosts)
+                if sbare:
+                    warnings.append(
+                        f"slide_texts[{idx}]: contains bare domain(s) {', '.join(sbare)}; prefer plain brand name on cold TikTok accounts"
+                    )
+                if BIO_LINK_CUE_RE.search(st) and not bio_link_active:
+                    warnings.append(
+                        f"slide_texts[{idx}]: mentions 'link in bio' while bio_link_active is not true; omit until clickable bio link is active"
+                    )
             if media_paths and len(media_paths) != len(slide_texts):
                 warnings.append(f"photo-mode media_paths ({len(media_paths)}) and slide_texts ({len(slide_texts)}) counts differ")
         elif not media_paths:
             errors.append("photo-mode requires either media_paths (>= 2 slides) or dry-run slide_texts (>= 2 slides)")
     elif fmt == "video":
+        if data.get("has_audio") is False:
+            errors.append("video has has_audio=false; TikTok videos must include voiceover or royalty-free/TikTok-cleared music (never ship silent videos)")
         dur = data.get("duration_sec")
         if isinstance(dur, (int, float)):
             if dur <= 0:
@@ -215,7 +281,22 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
             warnings.append(f"caption first line is {len(first_line)} chars (recommend <= 125 before fold)")
         _check_text_hygiene(caption, "caption", errors, warnings, allow_synthetic)
         if URL_RE.search(caption):
-            warnings.append("caption contains raw https:// URL (TikTok captions are not clickable; prefer clean domain + link in bio)")
+            errors.append(
+                "caption contains raw http(s):// URL (TikTok captions are non-clickable and raw URLs trigger 0-view / search suppression; remove URLs completely)"
+            )
+        bare_domains = _find_bare_domains(caption, verified_hosts)
+        if bare_domains:
+            errors.append(
+                f"caption contains bare domain(s) ({', '.join(bare_domains)}): TikTok suppresses off-platform domain redirects in captions; use plain brand name without TLD"
+            )
+        if DOUBLE_HASH_RE.search(caption):
+            errors.append(
+                "caption contains malformed double-hash tag (##...); use single #tags and select each from TikTok Studio's autocomplete dropdown"
+            )
+        if BIO_LINK_CUE_RE.search(caption) and not bio_link_active:
+            errors.append(
+                "caption mentions 'link in bio' while bio_link_active is not true (clickable bio links require >= 1,000 followers or verified Business Account; omit 'link in bio' and use plain brand name only)"
+            )
         if caption.count("!") >= 3:
             warnings.append(f"caption: excessive exclamation marks ({caption.count('!')})")
 
@@ -224,7 +305,7 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
         if len(tags) > 8:
             errors.append(f"caption has too many hashtags ({len(tags)} > 8)")
         elif len(tags) < 3:
-            warnings.append(f"caption has only {len(tags)} hashtag(s) (recommend 3-6 targeted niche tags on TikTok)")
+            warnings.append(f"caption has only {len(tags)} hashtag(s) (recommend 3-6 targeted niche tags selected from TikTok Studio autocomplete)")
 
     content_lang = str(data.get("content_language", "en")).strip().lower()
     review_lang = str(data.get("review_language", "")).strip().lower()
