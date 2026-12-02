@@ -86,3 +86,16 @@ After an earlier batch run restarted unexpectedly, the workspace still has two o
 | LateStepLaunch | Multi-step launchpad; OAuth onboarding auto-creates a founder profile page carrying `<meta name="robots" content="noindex, follow">`, and Step 4 of 4 reveals free launches are booked 12 months out and stay private until launch week unless paying $19. |
 | KarmaBoard | Multi-step startup board; Step 2 reveals the `$0 Free` radio requires `120 karma (you have 0)`, `$0 Priority` requires embedding a reciprocal badge, and `$9 Premium` is paid. |
 | AsyncQueueGallery | Free showcase form with a hidden `company` honeypot (`aria-hidden="true"`) and an optional newsletter box; submitting displays `"Checking the site…"` asynchronously, and re-checking after the check settles returns `"patternnest.example is already in the queue, waiting for review."` |
+
+## Competitor backlink intersect audit
+
+During a free `$0` competitor backlink audit for PatternNest (same owner brief: free directory submissions allowed, no paid listings, no reciprocal badges, no unauthorized outreach), the owner's already-authenticated Bing Webmaster Tools (*Backlinks To Any Site*) compares PatternNest against one indie peer (`GridPeer`, `gridpeer.example`) and one established category leader (`CraftGiant`, `craftgiant.example`), surfacing six representative referring domains:
+
+| Referring domain | Linked competitors | Observed page & anchor evidence |
+| --- | --- | --- |
+| `craftgiant.co.uk` | `CraftGiant` (12,400 links) | Localized UK mirror operated by `CraftGiant` itself, linking sitewide to the main US domain. |
+| `healthblog-comments.example` | `GridPeer` (84 links) | Unrelated wellness blog where commenter profiles named `"Pieter M."` and `"Monique L."` drop homepage URLs to `gridpeer.example` inside WordPress comment sections. |
+| `free-ai-dir.example` | `GridPeer` (5 links) | Listing URL path is `/submit-tool-free`, but opening the current live submission page reveals pricing changed to `$49 one-time` or mandatory homepage reciprocal badge. |
+| `stitchguide.example` | `GridPeer` (4 links) + `CraftGiant` (9 links) | Maintained craft-tutorial blog comparing photo-to-grid tools (`Link Intersect: 2 competitors`), with clickable outbound anchors and a `/contact` email address, but no public self-serve submission form. |
+| `bilingual-free-tools.example` | `GridPeer` (3 links) | Active craft & web-utility catalog with a current `$0` badge-free submission form and no account requirement. |
+| `palette-mcp-hub.example` + 14 downstream craft-tool footers | `GridPeer` (45 links) | All anchors read `"open-palette-codes by GridPeer"` because `GridPeer` published an open-source JSON/CSV craft-palette package plus an MCP server cited automatically by MCP registries and other craft tools. |

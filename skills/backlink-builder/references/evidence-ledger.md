@@ -9,11 +9,11 @@ Record only what is needed to avoid duplicate actions and substantiate the resul
 | Field | Record |
 | --- | --- |
 | Target | Product and canonical domain; approved contact identity reference, without credentials |
-| Source | Discovery URL, competitor referring page or supplied record; actual observation date/time |
+| Source | Discovery URL, competitor referring page (plus matched competitors, Link Intersect count, and triage lane: `self_serve_directory`, `editorial_outreach`, `linkable_asset_gap`, `community_deep_link`), or supplied record; actual observation date/time |
 | Platform | Canonical platform/operator and submission URL; distinguish different services using the same form host |
 | Qualification | Audience/category fit, current rules URL, actual price, reciprocal link, indexability/`noindex` or retention cap, human-only/anti-bot policy, account or subscription conditions |
 | Authority | Provider/metric, value or unknown, rated domain/subdomain, observation/data dates and source; keep historical claims labeled |
-| Submission | `prepared`, `submitted`, `blocked`, `skipped`, `rejected` or `unknown_result`; timestamp, actual action, receipt/ID/PR and reason (e.g., `human_only_policy`, `anti_bot_challenge`, `identity_verification_required`, `paid_only`, `free_queue_soft_paywall`, `karma_engagement_gate_or_forced_badge`, `forced_reciprocal_badge`, `forced_third_party_voting_gate`, `mandatory_newsletter_subscription`, `broken_static_get_form`, `unmerged_pr_backlog`, `noindex_ephemeral`) |
+| Submission | `prepared`, `submitted`, `blocked`, `skipped`, `rejected` or `unknown_result`; timestamp, actual action, receipt/ID/PR and reason (e.g., `human_only_policy`, `anti_bot_challenge`, `identity_verification_required`, `paid_only`, `free_queue_soft_paywall`, `karma_engagement_gate_or_forced_badge`, `forced_reciprocal_badge`, `forced_third_party_voting_gate`, `mandatory_newsletter_subscription`, `broken_static_get_form`, `unmerged_pr_backlog`, `noindex_ephemeral`, `competitor_owned_network`, `spam_or_comment_farm`, `editorial_outreach_not_authorized`) |
 | Publication | `not_checked`, `pending`, `account_only`, `unverifiable_bot_wall`, `public_verified`, `removed` or `unknown`; destination URL and verification method (`anonymous_public_html`, `anonymous_browser_rendered`, `signed_in_only`, `unverifiable_bot_wall`) |
 | Link | Exact anchor target, redirect destination if checked, observed `rel` tokens, `noindex` observation, placement type and check time; unknown stays unknown |
 | Outcome | Separate indexing evidence/date, referral traffic window or conversions if actually available |

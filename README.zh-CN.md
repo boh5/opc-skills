@@ -2,7 +2,7 @@
 
 OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 十八个平级 Skill
+## 十九个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -14,7 +14,8 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `solo-business-evaluator` | 判断机会是否适合独立开发者实施、维护、防守和变现。 |
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
-| `backlink-builder` | 为已有网站找相关外链机会，完成已授权的提交，分别核验回执、公开链接与后续搜索效果。 |
+| `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查与交集分流），完成已授权的提交，分别核验回执、公开链接与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
+| `open-mcp-asset` | 为已有网站规划、构建、双许可（代码 `MIT` + 原创数据 `CC BY 4.0`）、确定性预检（`scripts/audit_asset.py`）并发布独立开源数据集 + 零依赖工具库 + `stdio` MCP Server（GitHub + npm + 官方 MCP Registry），沉淀自然外链与 GEO 引用资产。 |
 | `promo-studio` | 平台无关的推广母内容与渠道开关中枢：选题冷却去重、外链 HTTP 200 与软 404 实测、多形态母素材生产与 Fail-Closed 抽帧 QA、输出标准 `opc-promo-pack/v1` 内容包，并维护单项目 + 跨项目共享渠道锁（支持随时单停某个渠道如 Reddit）。 |
 | `youtube-promoter` | YouTube 深度运营：支持 Shorts（9:16）、搜索向 16:9 标准长视频（含封面-标题配合检查）、长剪短切片与社区帖，含首行 GEO URL、章节与 Shorts 诚实提示校验、无频道停手移交与双视图可见性核验。 |
 | `x-promoter` | X (Twitter) 海外产品多形态深度运营：支持对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点与 `f=live` 实时搜索高意图精准回复；强制主帖零外链/裸域名 + 自回复挂链与 280 加权字数校验。 |
@@ -63,10 +64,10 @@ npx skills add . --skill ai-tech-topic-scout x-post-writer --agent codex --globa
 npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 ```
 
-安装独立的外链工作流：
+安装外链建设与开源 MCP 资产工作流：
 
 ```bash
-npx skills add . --skill backlink-builder --agent codex --global --yes
+npx skills add . --skill backlink-builder open-mcp-asset --agent codex --global --yes
 ```
 
 安装两层模块化多平台推广套件（`promo-studio` + 五个平级平台 Skill）：
@@ -87,7 +88,7 @@ npx skills add . --skill reddit-warmup --agent codex --yes
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-安装全部十八个 Skill：
+安装全部十九个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Open MCP Asset"
+  short_description: "Build and publish open-data + MCP backlink assets"
+  default_prompt: "Use $open-mcp-asset to audit my website's clean public data or calculators, design and build a dual-licensed open-source package plus stdio MCP server, run pre-publish QA, and prepare GitHub, npm, and Official MCP Registry release steps."

@@ -16,7 +16,8 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `solo-business-evaluator` | Tests whether an opportunity is realistic, defensible, and monetizable for a solo builder. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
-| `backlink-builder` | Finds relevant backlink opportunities, completes authorized submissions, and checks public links separately from review receipts and search outcomes. |
+| `backlink-builder` | Finds relevant backlink opportunities (including competitor backlink intersect triage), completes authorized submissions, checks public links separately from review receipts and search outcomes, and hands off `linkable_asset_gap` builds to `open-mcp-asset`. |
+| `open-mcp-asset` | Designs, dual-licenses (`MIT` code + `CC BY 4.0` original data), deterministically audits (`scripts/audit_asset.py`), and publishes standalone open-data + zero-dependency library + `stdio` MCP packages (GitHub + npm + Official MCP Registry) as durable backlink and GEO assets. |
 | `promo-studio` | Platform-agnostic upstream promotion hub: selects fresh non-duplicate topics, verifies HTTP 200 URLs (blocking soft-404/login redirects), produces and QAs multi-format master assets (`9:16`, `16:9`, `2:3`, stills), emits `opc-promo-pack/v1`, and enforces local + shared per-channel switches (`enabled`/`paused`/`disabled`). |
 | `youtube-promoter` | Deep YouTube channel promotion across Shorts (`9:16`), searchable `16:9` videos, long-to-Shorts clips, and Community Posts, with GEO Line-1 URLs, thumbnail-title complementarity, deterministic linting, and Studio upload verification. |
 | `x-promoter` | Multi-format overseas product promotion on X across visual cards, native videos, 3–7 tweet threads, quote tweets, and `f=live` high-intent listening replies, with zero-link main tweets, link-in-reply, and 280 weighted character linting. |
@@ -27,7 +28,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The eighteen directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`.
+The nineteen directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -65,10 +66,10 @@ Install the standalone illustrated-video Skill:
 npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 ```
 
-Install the standalone backlink workflow:
+Install the backlink and open-data + MCP asset workflows:
 
 ```bash
-npx skills add . --skill backlink-builder --agent codex --global --yes
+npx skills add . --skill backlink-builder open-mcp-asset --agent codex --global --yes
 ```
 
 Install the modular multi-platform promotion suite (`promo-studio` + five platform Skills):
@@ -89,7 +90,7 @@ Install the Reddit inbox Skill for this local clone:
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-Install all eighteen Skills:
+Install all nineteen Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes

@@ -2,11 +2,21 @@
 
 Read for new prospecting, a supplied social tip or a request to prioritize high-DR channels. Build on the user's niche and actual product rather than copying a fixed platform list.
 
-## Competitor recommendation sources
+## Competitor backlink reverse-engineering & intersect
 
-Identify functional alternatives from the real user task. Search their names and domains together with relevant resource, tutorial and comparison terms, in the audience's language. When an authorized backlink export is available, inspect its source pages; without one, public search is a partial discovery method, not a complete backlink audit.
+Identify functional alternatives from the real user task and split them into tiers before pulling backlinks—auditing only a decade-old giant often yields unreplicable press or mirror networks, while auditing only one tiny peer misses editorial guides:
 
-Adapt queries such as:
+1. **Direct indie / modern peers (1–2 sites):** closest in product stage and solo/web-tool DNA; highest hit rate for replicable niche directories, launchpads, MCP/agent registries and open-data/tool citations.
+2. **Category leaders & regional peers (1–2 sites):** established market leaders (plus top local-language sites when targeting non-English markets); highest signal for **Link Intersect** editorial guides, deep-linked venue/topic references and vertical fan communities.
+
+### Compliant data-source hierarchy
+
+Use the strongest accessible source without requiring paid subscriptions or bypassing access controls:
+
+1. **Authorized backlink export or connected API** (e.g., user-supplied CSV or authorized SEO connector).
+2. **Already-authenticated first-party free webmaster tools** — in particular **Bing Webmaster Tools → Backlinks → Backlinks To Any Site** (*Similar sites*), which compares your site against up to two competitors side by side to compute a free **Link Intersect**, shows referring domain counts and anchor-text distributions, and drills down to exact `Source URL`, `Anchor text` and `Target URL` without a paid database. Remove any temporary comparison competitors afterward so the owner's dashboard stays clean.
+3. **Public read-only link indexes & registries** when relevant — e.g., Wikipedia `exturlusage` API, GitHub code/repo search, and public MCP/plugin/alternative catalogs.
+4. **Public web search queries** as a partial fallback when no backlink index is accessible (never report web search as a complete backlink audit):
 
 ```text
 "<competitor name>" "resources"
@@ -17,7 +27,21 @@ Adapt queries such as:
 "<product category>" "suggest a tool"
 ```
 
-Open each referring page. Record what the competitor is recommended for, whether it has an outgoing anchor, the linked target and a concrete reason your site belongs. A tutorial may need a complete original project, useful images and attribution rather than a generic homepage pitch. A comparison page may have no open contribution route; do not treat finding its author's name as permission to contact them.
+Treat CAPTCHA/Turnstile-gated free third-party checkers (such as public web forms that trigger human-verification challenges) as blocked—never solve, wait out or bypass anti-bot gates.
+
+### Five-bucket triage & Link Intersect priority
+
+Raw competitor backlink exports typically contain **30–60% unreplicable or spam noise**. Classify every candidate domain before spending execution effort, and prioritize **Link Intersect** domains (referring to `≥ 2` distinct competitors, which signals proven willingness to cite third-party tools):
+
+| Bucket / Lane | Signal | Action |
+| --- | --- | --- |
+| **1. `self_serve_directory`** | Niche/bilingual tool directories, launchpads, software catalogs, MCP/agent registries, curated GitHub lists | Re-verify current live rules on the actual submission page—a competitor's older listing or a `/submit-free` URL does **not** prove it is still `$0` and badge-free today. Submit only if eligible under current scope. |
+| **2. `editorial_outreach`** | Guides, tutorials, comparison articles, vertical blogs or portals (especially Link Intersect hosts linking to 2+ competitors) | Open the actual referring page, record what the competitor is cited for, the linked target (homepage vs. deep page) and your concrete differentiation. Prepare a tailored pitch packet; **do not email or submit contact forms unless outreach is explicitly authorized**. |
+| **3. `linkable_asset_gap`** | Clustered citations triggered by a competitor's open dataset, OSS package, MCP server, calculator, embeddable widget or original research (visible via repeated anchor text or downstream tool footers) | Do not pretend generic directory forms can replicate this moat. Surface the exact mechanism and a concrete asset proposal in the plan/report; when the owner approves building an open-data + `stdio` MCP asset, hand off the design, provenance/licensing audit, build, and npm/MCP Registry release to the standalone `open-mcp-asset` Skill (when available), then resume `backlink-builder` to submit and independently verify downstream MCP directory listings. |
+| **4. `community_deep_link`** | High-intent forums, Q&A threads, or regional UGC blogs (e.g., Reddit, Naver, Ameblo, HatenaBlog, DCInside, hobby forums) often deep-linking to specific entity/guide pages | Route to value-first community participation (not automated backlink blasting); respect subreddit/forum rules and never mass-drop links. |
+| **5. Unreplicable / toxic noise (skip)** | Competitor-owned localized ccTLD mirrors or sister-site footers (`competitor_owned_network`), B2B vendor/client embeds, WordPress blog-comment spam with generic person-name anchors on unrelated blogs (`spam_or_comment_farm`), or hacked/scraper domains | Skip immediately and record the skip reason; never copy spammy blog-comment placements (violates Google's link-spam policy). |
+
+Open each surviving referring page before planning or pitching. Record what the competitor is recommended for, whether it has an outgoing anchor, the linked target and a concrete reason your site belongs. A tutorial may need a complete original project, useful images and attribution rather than a generic homepage pitch. A comparison page may have no open contribution route; do not treat finding its author's name or `/contact` page as permission to contact them.
 
 ## Directories and launches
 
