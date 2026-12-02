@@ -15,7 +15,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查与交集分流），完成已授权的提交，分别核验回执、公开链接与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
-| `open-mcp-asset` | 为已有网站规划、构建、双许可（代码 `MIT` + 原创数据 `CC BY 4.0`）、确定性预检（`scripts/audit_asset.py`）并发布独立开源数据集 + 零依赖工具库 + `stdio` MCP Server（GitHub + npm + 官方 MCP Registry），沉淀自然外链与 GEO 引用资产。 |
+| `open-mcp-asset` | 为已有网站低成本构建、确定性预检（`scripts/audit_asset.py`）并发布轻量开源 `stdio` MCP 包（GitHub + npm + 官方 MCP Registry）以获取 MCP 目录外链与 GEO 深链：默认极简外链 MVP 模式（1–2 个实用 `MIT` 工具 + 规范 README 深链），仅在自有干净高复用数据集时按需开启 `CC BY 4.0` 数据署名模式。 |
 | `promo-studio` | 平台无关的推广母内容与渠道开关中枢：选题冷却去重、外链 HTTP 200 与软 404 实测、多形态母素材生产与 Fail-Closed 抽帧 QA、输出标准 `opc-promo-pack/v1` 内容包，并维护单项目 + 跨项目共享渠道锁（支持随时单停某个渠道如 Reddit）。 |
 | `youtube-promoter` | YouTube 深度运营：支持 Shorts（9:16）、搜索向 16:9 标准长视频（含封面-标题配合检查）、长剪短切片与社区帖，含首行 GEO URL、章节与 Shorts 诚实提示校验、无频道停手移交与双视图可见性核验。 |
 | `x-promoter` | X (Twitter) 海外产品多形态深度运营：支持对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点与 `f=live` 实时搜索高意图精准回复；强制主帖零外链/裸域名 + 自回复挂链与 280 加权字数校验。 |

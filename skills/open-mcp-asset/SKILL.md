@@ -1,91 +1,88 @@
 ---
 name: open-mcp-asset
-description: Design, build, license, audit, and publish an open-source dataset, zero-dependency utility library, and stdio MCP server (GitHub + npm + Official MCP Registry) as a durable backlink and GEO asset for an existing website. Use standalone or when backlink-builder surfaces a linkable_asset_gap; do not use for routine directory form submissions or general SEO keyword research.
+description: Design, build, audit, and publish a lean open-source stdio MCP package (GitHub + npm + Official MCP Registry) to earn MCP-directory backlinks and GEO deep-link citations, with optional CC BY 4.0 open-data attribution when the site owns a clean reusable dataset. Use standalone or when backlink-builder surfaces a linkable_asset_gap; do not use for routine directory submissions or general SEO research.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Open MCP Asset
 
-Turn an existing website's domain knowledge, calibrated reference data, or deterministic calculators into a small, independently useful open-source package + `stdio` MCP server published to **GitHub**, **npm**, and the **Official MCP Registry** (`registry.modelcontextprotocol.io`). Even a low-star repository can earn durable attribution links, automatic MCP-aggregator listings, and AI-agent deep-link citations (GEO) when it solves a real lookup/calculation need cleanly.
+Ship a small, genuinely working open-source `stdio` MCP package to **GitHub**, **npm**, and the **Official MCP Registry** (`registry.modelcontextprotocol.io`) primarily as a **low-cost backlink and GEO distribution lever**—not a heavy side product. Even a low-star package with 1–2 focused tools earns automatic MCP-aggregator listings and deep-link anchors from its rendered `README.md`.
+
+## Pick the right tier first (default: Lean Backlink MVP)
+
+Do not over-engineer features, multi-tool suites, or data-cleansing pipelines when the goal is backlink acquisition. Separate the two distinct backlink mechanisms and default to **Mode A**:
+
+| Mode | Backlink mechanism | What to ship | Default when |
+| --- | --- | --- | --- |
+| **Mode A: Lean Backlink MVP (Default · ~1–2 hours)** | **MCP Registry & directory links + GEO deep links.** Downstream MCP catalogs (LobeHub, Glama, MCPMarket, AllMCPs, Smithery, etc.) auto-crawl `server.json` + `README.md` and render canonical links back to the main site. | **1–2 small, genuinely useful read-only/calculator tools**, zero runtime dependencies, **plain `MIT` license**, synced `package.json` ↔ `server.json`, and a high-coverage **`README.md` (plus priority `i18n/` READMEs) deep-link table**. No `data/` scrubbing or sync scripts required. | Default for almost every site—especially when existing raw data is messy/scraped, or when nobody would copy a small table to build a site. |
+| **Mode B: Open-Data Citation Magnet (Optional add-on)** | Adds **third-party web attribution links** on top of Mode A: developers and site builders copying a genuinely sought-after dataset add a credit link back to the main site under `CC BY 4.0`. | Everything in Mode A **plus** clean `data/json` + `data/csv` (CDN-ready), `LICENSE-DATA.md` (`CC BY 4.0` + web credit snippet), and `SOURCES.md`. | **Only** when the site *already* holds a clean, exclusive, non-scraped dataset that other builders genuinely reuse to build websites or tools. Never invent or scrape a dataset just to use `CC BY 4.0`. |
 
 ## Recover the brief and match scope
 
-Use the conversation and project codebase to identify the target website, canonical domain, audience languages, candidate structured data or deterministic utilities, and authorization boundaries. Ask only for missing decisions that change the package or publication target.
+Identify the target website, canonical domain, top SEO landing pages to deep-link, priority locales, and whether Mode A or Mode B actually pays off.
 
-Match the requested mode:
+- **Plan:** audit provenance/security red lines, pick Mode A vs Mode B with honest ROI reasoning, propose the **smallest viable 1–2 tool wrapper** (not a full product spec), map the canonical README deep-link targets, and return a **short, scannable brief** (target under ~1 screen; at most 2–3 real decisions). Do not modify project files, create repos, or publish.
+- **Build & Audit:** scaffold the standalone package locally, implement the minimal working library + `stdio` MCP entrypoint + tests + `server.json` + deep-linked `README.md`, then pass `scripts/audit_asset.py --strict`. Keep everything local until publish authorization is granted.
+- **Publish & Distribute:** requires **explicit owner authorization** before public GitHub repo creation/push, `npm publish --access public`, or `mcp-publisher publish`. Never publish with failing checks or dirty provenance.
 
-- **Plan:** audit the project's data provenance and security boundaries, choose the sharpest wedge, map canonical deep-link targets, and return a concrete package + MCP design. Do not create public repositories or publish anything.
-- **Build & Audit:** scaffold or update the standalone package locally, implement data files, library functions, `stdio` MCP tools, dual-license files, `server.json`, `README.md`, and unit tests, then run `scripts/audit_asset.py` and the package's own tests. Keep everything local unless publishing was explicitly authorized.
-- **Publish & Distribute:** requires **explicit owner authorization** for each external publishing step (public GitHub repo creation/push, `npm publish --access public`, `mcp-publisher publish`, or directory/PR submissions). Never publish with unverified credentials, dirty provenance, or failing deterministic checks.
+## Stage 1: Hard provenance, security & anti-bloat gates
 
-## Stage 1: Select a defensible wedge and pass the provenance/security gate
+Enforce three gates before writing code or plans:
 
-Pick a narrow, zero-maintenance capability where LLMs frequently hallucinate or developers otherwise re-scrape messy tables:
+1. **Anti-bloat / ROI gate:**
+   - Adding 5–6 complex tools, intricate edge-case math, or batch export pipelines does **not** earn more MCP-directory backlinks than 1–2 clean, accurate tools. Keep code small enough to build, test, and verify in ~1–2 hours, while ensuring every shipped tool is genuinely useful and accurate (never publish an empty spam shell).
+   - Put the primary effort where backlink ROI actually lives: **clean `server.json` / npm metadata**, **README + `i18n/` canonical deep-link coverage**, and **downstream directory distribution via `backlink-builder`**.
+2. **Data provenance & copyright gate (fail closed):**
+   - *First-party / original / self-calibrated data:* safe for `MIT` or (in Mode B) `CC BY 4.0`.
+   - *Permissive upstream open data (`MIT`, `CC0`, `CC-BY-4.0`, `ISC`):* only if explicitly needed and its original license/attribution is preserved in `SOURCES.md`; never re-license third-party data as your own copyright.
+   - *Scraped competitor snapshots or copyleft/AGPL datasets:* **hard block**. Drop them completely rather than spending a day cleaning third-party tables—switch to **Mode A (pure MIT)** using clean original calculators or lightweight public metadata instead.
+3. **Security & core-moat gate (fail closed):**
+   - Never expose internal, admin, or bearer-token-protected `/api/mcp` endpoints, private credentials, `.env` files, or proprietary core assets (e.g., raw 3D models, paid workflows, raw user/feedback tables).
+   - Default to offline/static-snapshot `stdio` execution (zero runtime load on the main site's origin server).
 
-- Calibrated reference tables (color palettes, unit/size charts, standardized specs, public catalog metadata).
-- Deterministic domain calculators (conversion math, sizing/material estimators, sightline/distance/compatibility rules) paired with canonical deep links to the main website's interactive tools or entity pages.
-- Single-package triple utility: raw `data/json` + `data/csv` (CDN-linkable via jsDelivr), zero-dependency JS/TS library, and `npx -y <pkg>` local `stdio` MCP server.
+## Stage 2: Align manifest, licensing, and README deep-link matrix
 
-Enforce two hard gates **before** drafting code or data:
+Read [package-and-registry.md](references/package-and-registry.md) for exact templates.
 
-1. **Data provenance & copyright gate (fail closed):** classify every dataset source before including it:
-   - *First-party / original / self-calibrated data:* eligible for `CC BY 4.0` attribution licensing in `LICENSE-DATA.md`.
-   - *Permissive upstream open data (`MIT`, `CC0`, `CC-BY-4.0`, `ISC`):* allowed only when its original license and source attribution are preserved verbatim in `SOURCES.md` and `LICENSE-DATA.md`; never re-label third-party data as your own copyright.
-   - *Scraped competitor snapshots or unverified third-party tables:* **hard block**. Exclude them from the open repository or replace them with cleanly sourced data before release. Never slap `CC BY 4.0` on scraped competitor data.
-2. **Security & core-moat gate (fail closed):**
-   - Never expose internal, admin, or bearer-token-protected `/api/mcp` endpoints, private credentials, `.env` values, or raw database dumps.
-   - Do not give away proprietary core media/rendering assets or paid product moats; ship lightweight public metadata, reference specs, and deterministic calculators that naturally send users to the main website for interactive editing, visualization, or full catalogs.
-   - Default to an offline/static-snapshot `stdio` MCP server (zero runtime load on the origin server). If a read-only public API endpoint is called optionally, enforce timeouts, clean User-Agent, and zero private tokens.
+1. **Official MCP Registry contract (`server.json` ↔ `package.json`):**
+   - `package.json`: `"mcpName": "io.github.<owner>/<repo>"`, `"homepage": "https://<canonical-domain>/"`, `"repository"`, executable `"bin"` (`#!/usr/bin/env node`), `"keywords"` including `mcp` and `mcp-server`, `"license": "MIT"` in Mode A (or `"(MIT AND CC-BY-4.0)"` in Mode B).
+   - `server.json`: official schema (`https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`), `name === package.json.mcpName`, `version === package.json.version`, `"websiteUrl"` set to canonical HTTPS origin, npm package with `"transport": { "type": "stdio" }`.
+2. **README deep-link matrix (primary backlink surface):**
+   - Downstream MCP aggregators render `README.md` directly. Include a crisp table mapping each topic/tool/entity group to its **exact canonical, indexable HTTP 200 landing pages** on the main site (never bare homepage only, never `noindex` URLs, and **zero `?utm_*` parameters** in open-source docs or code).
+   - Add concise localized `i18n/README.<locale>.md` files for key active languages pointing only to live, indexable localized pages.
+3. **GEO-ready tool responses:**
+   - Return clean structured output plus the single relevant canonical deep link on the main site (verified live HTTP 200 path, no UTM clutter).
+4. **Licensing files:**
+   - Mode A: standard `MIT` `LICENSE` only.
+   - Mode B (only when shipping original reusable `data/`): `LICENSE` (`MIT` code) + `LICENSE-DATA.md` (`CC BY 4.0` original data with concise web attribution link snippet) + `SOURCES.md`.
 
-## Stage 2: Design the package, licensing, and deep-link architecture
+## Stage 3: Build and run deterministic pre-publish QA
 
-Read [package-and-registry.md](references/package-and-registry.md) for exact file layouts, `server.json` / `package.json` contracts, dual-license text, and MCP tool patterns.
-
-Every package must align four linked surfaces:
-
-1. **Dual license + provenance transparency:**
-   - Code under `MIT` (`LICENSE`) to keep adoption friction near zero.
-   - Original compiled data under `CC BY 4.0` (`LICENSE-DATA.md`) with a short copy-ready web attribution snippet pointing to the canonical site URL, plus explicit exceptions for any third-party open data.
-   - `SOURCES.md` documenting provenance and an honest trust/accuracy status per dataset (`official`, `measured`, `cross-checked`, `calibrated`, `community`, `approximate`).
-2. **Official MCP Registry contract (`server.json` ↔ `package.json`):**
-   - `package.json` declares `"mcpName": "io.github.<owner>/<repo>"` (or verified DNS namespace), `"homepage": "https://<canonical-domain>/"`, `"repository"`, `"bin"`, `"keywords"` (including `mcp` and `mcp-server`), and valid SPDX `"license"` (e.g. `"(MIT AND CC-BY-4.0)"`).
-   - `server.json` uses the official schema (`https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`), matches `name === package.json.mcpName`, matches `version === package.json.version`, sets `"websiteUrl"` to the canonical HTTPS domain, and declares the npm package with `"transport": { "type": "stdio" }`.
-3. **Canonical deep-link matrix in `README.md` (and optional `i18n/`):**
-   - Downstream MCP aggregators render `README.md` verbatim. Include a clean table mapping each dataset/tool to its **exact canonical landing page** on the main site (category/tool/reference pages, not only the bare homepage) using descriptive, natural anchor text.
-   - Add localized `i18n/README.<locale>.md` files only for real, maintained non-English markets where the website actually serves translated landing pages; link each localized README to its matching localized URLs.
-   - Keep open-source code, JSON/CSV data, and README documentation **free of UTM/tracking query spam** (`?utm_source=...`).
-4. **GEO-ready MCP tool outputs:**
-   - Return concise, structured data plus the relevant canonical entity/tool URL on the main site (only live verified HTTP 200 URLs; never invent paths or marketing fluff).
-
-## Stage 3: Build and pass deterministic pre-publish QA
-
-Write clean unit tests for both the library functions and the `stdio` MCP protocol handshake/tool calls (`initialize`, `tools/list`, `tools/call`). Before any public push or registry publish, run the bundled deterministic auditor:
+Write minimal tests covering the tool functions and `stdio` JSON-RPC handshake (`initialize`, `tools/list`, `tools/call`). Before any public release, run:
 
 ```bash
-python3 scripts/audit_asset.py <path-to-package-repo>
+python3 scripts/audit_asset.py <path-to-package-repo> --strict
 ```
 
-Use `--strict` before publishing (treats warnings such as missing deep links or missing `SOURCES.md` as failures) and `--check-urls` when live HTTP 200 verification of `websiteUrl` / README links is authorized. Fix every failure (`mcpName`/version drift, missing executable shebang, missing license/provenance files, broken relative links, UTM clutter, or accidental secret/internal-API leaks) before proceeding.
+Add `--check-urls` when live HTTP 200 verification of `websiteUrl` and README deep links is authorized. Fix every error and warning before publishing.
 
-## Stage 4: Publish and hand off distribution
+## Stage 4: Publish and hand off directory distribution
 
-Read [distribution-and-verification.md](references/distribution-and-verification.md) before executing external publish steps.
+Read [distribution-and-verification.md](references/distribution-and-verification.md) before external publishing.
 
-Only after explicit owner authorization and green QA checks:
+Only after explicit owner authorization and green QA:
 
-1. Create/push the public GitHub repository, set the repository About `homepage` URL, and add 10–20 accurate GitHub `topics` (including `mcp-server`, `model-context-protocol`, and domain terms).
-2. Publish to npm (`npm publish --access public`) and verify `npx -y <pkg>` runs cleanly outside the repo.
-3. Authenticate and publish metadata to the Official MCP Registry (`mcp-publisher login github` → `mcp-publisher publish`), then verify the live registry record at `https://registry.modelcontextprotocol.io/servers/<mcpName>`.
-4. **Handoff to `backlink-builder`:** once the repository and Official MCP Registry record are live, downstream MCP directory submissions (LobeHub, Glama, Smithery, MCP.so, PulseMCP, curated `awesome-mcp-servers` PRs with `merged_at` health checks) and independent anonymous public-link verification belong to the **`backlink-builder`** workflow (when available) so receipts, deduplication, and public-link evidence stay in one ledger.
+1. Push the public GitHub repo, set About `Website` to `https://<canonical-domain>/`, and add 10–15 accurate `topics` (including `mcp-server`, `model-context-protocol`).
+2. Publish to npm (`npm publish --access public`) and smoke-test `npx -y <pkg>` from an empty directory.
+3. Publish metadata to the Official MCP Registry (`mcp-publisher login github` → `mcp-publisher publish`) and verify `https://registry.modelcontextprotocol.io/servers/<url-encoded-mcpName>`.
+4. **Handoff to `backlink-builder`:** hand off downstream MCP directory submissions (LobeHub, Glama, Smithery, MCP.so, PulseMCP, MCPMarket, Agentalog, AllMCPs), `awesome-mcp-servers` PR `merged_at` triage, and independent anonymous public-link verification to **`backlink-builder`** (when available).
 
-## Stage 5: Compound and report with evidence boundaries
+## Stage 5: Report concisely with strict evidence boundaries
 
-Separate every outcome cleanly in your report:
+Keep reports brief and separate every milestone cleanly:
 
-- **Built & audited locally:** package path, unit tests run, and `audit_asset.py` result.
-- **Published receipts:** GitHub repo URL, npm package URL/version, Official MCP Registry URL.
-- **Downstream listings & citations:** only report MCP directories or third-party sites actually verified anonymously (never assume publishing `server.json` guarantees immediate indexing on third-party aggregators).
-- **SEO / GEO outcomes:** keep indexing, rankings, DR changes, AI-search citations, and referral visits unknown unless independently measured.
-
-To compound cleanly over time, include a repeatable sync script (`scripts/sync.*`) so major main-site catalog updates can ship as honest patch releases (`1.0.x`), keeping data fresh and prompting registries to re-index legitimately.
+- **Local build & QA:** repo path, unit tests, `audit_asset.py --strict` pass.
+- **Publish receipts:** GitHub URL, npm URL/version, Official MCP Registry URL.
+- **Verified downstream placements:** only report MCP directories or third-party citations independently verified anonymously (publishing `server.json` does not guarantee immediate indexing on third-party aggregators).
+- **SEO / GEO outcomes:** keep indexing, rankings, DR changes, and referral traffic unknown unless independently measured.

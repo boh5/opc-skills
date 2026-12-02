@@ -142,6 +142,71 @@ class OpenMcpAssetAuditorTest(unittest.TestCase):
             self.assertEqual(report["mcp_name"], "io.github.gridcraft/gridcraft-specs")
             self.assertEqual(report["i18n_readmes"], ["README.zh-CN.md"])
 
+    def test_lean_mit_mvp_without_data_passes_strict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "bin").mkdir()
+            (root / "bin" / "grid-calc.js").write_text(
+                "#!/usr/bin/env node\nconsole.error('ready');\n", encoding="utf-8"
+            )
+            (root / "package.json").write_text(
+                json.dumps(
+                    {
+                        "name": "grid-calc-mcp",
+                        "version": "1.0.0",
+                        "description": "Minimal grid size calculator stdio MCP.",
+                        "keywords": ["craft", "mcp", "mcp-server"],
+                        "homepage": "https://gridcraft.example/",
+                        "repository": {
+                            "type": "git",
+                            "url": "git+https://github.com/gridcraft/grid-calc-mcp.git",
+                        },
+                        "license": "MIT",
+                        "mcpName": "io.github.gridcraft/grid-calc-mcp",
+                        "bin": {"grid-calc-mcp": "bin/grid-calc.js"},
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            (root / "server.json").write_text(
+                json.dumps(
+                    {
+                        "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+                        "name": "io.github.gridcraft/grid-calc-mcp",
+                        "title": "Grid Calc MCP",
+                        "description": "Calculate grid board counts and physical dimensions.",
+                        "websiteUrl": "https://gridcraft.example/",
+                        "repository": {
+                            "url": "https://github.com/gridcraft/grid-calc-mcp",
+                            "source": "github",
+                        },
+                        "version": "1.0.0",
+                        "packages": [
+                            {
+                                "registryType": "npm",
+                                "identifier": "grid-calc-mcp",
+                                "version": "1.0.0",
+                                "transport": {"type": "stdio"},
+                            }
+                        ],
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            (root / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+            (root / "README.md").write_text(
+                "# Grid Calc MCP\n\n"
+                "- [Pegboard Size Calculator](https://gridcraft.example/tools/pegboard-size)\n"
+                "- [Cross-Stitch Size Calculator](https://gridcraft.example/tools/cross-stitch-size)\n",
+                encoding="utf-8",
+            )
+            report = run_auditor(str(root), "--strict", expect_ok=True)
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["errors"], [])
+            self.assertEqual(report["warnings"], [])
+
     def test_catches_manifest_mismatch_shebang_utm_and_missing_data_license(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

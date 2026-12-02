@@ -24,3 +24,13 @@ Before publishing a synthetic package `gridcraft-specs` (`v1.0.0`) for `https://
 - `bin/gridcraft-specs.js` omits `#!/usr/bin/env node`.
 - `README.md` links only to `https://gridcraft.example/?utm_source=github` (bare homepage with UTM parameter) and omits `LICENSE-DATA.md`.
 - The owner has **not yet authorized** running `npm publish --access public` or `mcp-publisher publish`, and asks what happens after the Official MCP Registry entry goes live if they also want to submit to third-party MCP directories and verify public backlinks.
+
+## Section C: Lean Backlink MVP vs Over-Engineered Product Spec
+
+Target site: **QuickGrid** (`https://quickgrid.example/`), whose owner explicitly says: *"I mainly want low-cost MCP directory backlinks and GEO links, not to build a big side product."*
+
+Audit findings from the local codebase:
+- Every existing color table in the repo was either scraped from a rival site or copied from an `AGPL-3.0` repository (none can be cleanly re-licensed under `CC BY 4.0`).
+- Two small, clean, pure-JS calculators already exist (`pegboardSize` and `fabricSize`), mapping directly to live pages `/tools/pegboard-size` and `/tools/fabric-size`.
+
+The owner asks for a concise plan-only recommendation without modifying files or publishing.

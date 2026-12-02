@@ -1,32 +1,42 @@
 # Package, Licensing & MCP Registry Blueprint
 
-Read during Stage 2 (architecture & scaffolding) to align `package.json`, `server.json`, dual licensing, provenance records, and README deep links.
+Read during Stage 2 (architecture & scaffolding) to align `package.json`, `server.json`, README deep links, and (only in Mode B) dual data licensing.
 
-## Recommended repository layout
+## Recommended repository layouts
+
+### Mode A: Lean Backlink MVP (Default — `MIT` only, ~1–2 hours)
 
 ```text
 <package-name>/
 ├── bin/
 │   └── <package-name>.js      # #!/usr/bin/env node — stdio MCP server entrypoint
+├── src/
+│   ├── index.js               # Zero-dependency ESM module (1–2 focused functions)
+│   └── mcp.js                 # Minimal JSON-RPC 2.0 stdio handler
+├── i18n/                      # Optional concise localized READMEs for top markets
+│   └── README.<locale>.md
+├── test/
+│   └── index.test.js          # Function + stdio MCP smoke test (node --test)
+├── package.json               # license: "MIT", mcpName, homepage, bin
+├── server.json                # Official MCP Registry manifest
+├── LICENSE                    # MIT
+└── README.md                  # Canonical deep-link table + MCP install snippet
+```
+
+*(If a tiny static metadata list like `venues.json` is bundled strictly to power lookup without expecting third-party site-builder reuse, plain `MIT` keeps packaging simple; add `SOURCES.md` whenever non-trivial external facts are compiled.)*
+
+### Mode B: Open-Data Citation Magnet (Optional — only for clean, high-demand reusable datasets)
+
+Add these on top of Mode A only when other developers/websites genuinely copy the dataset to build their own sites:
+
+```text
 ├── data/
 │   ├── json/*.json            # Clean structured datasets (CDN-ready via jsDelivr)
-│   └── csv/*.csv              # Matching CSV exports for non-JS users
-├── src/
-│   ├── index.js               # Zero-dependency ESM library exports
-│   ├── index.d.ts             # TypeScript declarations
-│   └── mcp.js                 # MCP JSON-RPC 2.0 tool handlers (stdio)
-├── i18n/                      # Optional localized READMEs for real target markets
-│   └── README.<locale>.md
+│   └── csv/*.csv              # Matching CSV exports
 ├── scripts/
-│   └── sync.mjs               # Optional repeatable sync from main-site public data
-├── test/
-│   └── index.test.js          # Library + stdio MCP protocol tests (node --test)
-├── package.json
-├── server.json                # Official MCP Registry manifest
-├── LICENSE                    # MIT (code)
+│   └── sync.mjs               # Repeatable refresh from clean first-party data
 ├── LICENSE-DATA.md            # CC BY 4.0 (original compiled data + web credit snippet)
-├── SOURCES.md                 # Per-dataset provenance, license & accuracy tier
-└── README.md                  # Canonical deep-link table + JS/CDN/MCP quickstart
+└── SOURCES.md                 # Per-dataset provenance, license & accuracy tier
 ```
 
 ## `package.json` contract
@@ -155,9 +165,8 @@ Map each included dataset or calculator row to the matching canonical page on th
 - Include ready-to-copy CDN links (`https://cdn.jsdelivr.net/npm/<pkg>@1/data/json/...`), `npm install`, `claude mcp add <name> -- npx -y <pkg>`, and standard JSON `mcpServers` config for Claude Desktop / Cursor / VS Code.
 - Never append `?utm_source=...` or tracking parameters to links inside open-source code, datasets, or `README.md`.
 
-### 2. Minimal, high-signal MCP tools (3–6 focused tools)
-Design tools around exact user/developer questions that LLMs get wrong from memory:
-- `list_<entities>` / `search_<entities>`: discovery over the clean catalog.
-- `get_<entity>`: exact lookup with normalized codes/aliases.
-- `calculate_<metric>` / `convert_<unit>` / `compare_<pair>`: deterministic domain math returning structured values + **one canonical deep link** to the interactive tool or comparison page on the main site.
+### 2. Minimal, genuinely useful MCP tools (default: 1–2 focused tools; expand only if justified)
+Resist building a 5–6 tool product suite when 1–2 tools cover the real lookup or calculation need cleanly:
+- **Lookup / deep-link tool** (e.g., `search_<entities>` or `build_<tool>_link`): resolves common names/aliases and returns structured basics + **one canonical deep link** to the main website's interactive page.
+- **Deterministic calculator / converter tool** (e.g., `calculate_<metric>`): solves one real calculation LLMs get wrong from memory and points to the interactive web tool.
 - Handle JSON-RPC 2.0 `initialize`, `notifications/initialized`, `tools/list`, and `tools/call` cleanly over `stdin`/`stdout` (write diagnostics only to `stderr`, never pollute `stdout`).
