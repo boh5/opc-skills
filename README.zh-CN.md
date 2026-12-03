@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 十九个平级 Skill
+## 二十个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -12,6 +12,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `keyword-demand-validator` | 验证关键词需求、趋势、意图与点击潜力，严格区分不同指标。 |
 | `serp-competition-auditor` | 从页面、运营者、搜索意图和 SERP 功能层面检查真实竞争。 |
 | `solo-business-evaluator` | 判断机会是否适合独立开发者实施、维护、防守和变现。 |
+| `site-analytics-setup` | 审计、标准化配置并可视化/数据双验收独立站的 GA4 与自托管 Umami（v3+）后台（14 个月事件保留、低日活关闭 Google Signals 防数据阈值隐藏、Search Console 关联、带顶部折线图的 11 卡 GA4 报告概况、Umami 漏斗/目标/ChatGPT 细分、可扩展双站 Dashboard 与单站转化 Board），并排查双端流量与归因口径差异。 |
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查与交集分流），完成已授权的提交，分别核验回执、公开链接与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
@@ -88,7 +89,13 @@ npx skills add . --skill reddit-warmup --agent codex --yes
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-安装全部十九个 Skill：
+安装 GA4 + Umami 站内数据分析标准化配置 Skill：
+
+```bash
+npx skills add . --skill site-analytics-setup --agent codex --global --yes
+```
+
+安装全部二十个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -112,6 +119,14 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 只安装 `x-post-writer` 也不会自动安装选题 Skill。需要从最新消息开始时，使用上面的成对安装命令，并让运行环境同时提供这两个 Skill。它们不会自行安装、建立定时任务或发帖。公开仓库安装命令只有在这些新增改动推送后才会包含新 Skill。
 
 公开提交到 Plugins Directory 还需要经过验证的开发者或企业身份、政策声明、评审用例和通过 Skill 扫描。对于当前这个纯 Skills Plugin，网站、支持、隐私和条款 URL 是可选项；如填写，必须是与发布者匹配的真实公开 HTTPS 地址。详见 [发布检查清单](docs/release-checklist.md)。
+
+## 独立站数据分析配置（GA4 + Umami）
+
+`site-analytics-setup` 用于新站上线或老站盘点时，把 GA4 与自托管 Umami（v3+）整理成统一、有图表、可复核的标准配置，而不是拍脑袋乱配。它先只读审计两边的真实事件量、时区、保留期、Search Console 关联和现有看板，给方案待确认后再落地；覆盖 GA4 的 14 个月保留、低日活关闭 Google Signals 防阈值隐藏、用带走势折线图的 5 行 11 卡「核心流量概况」替代无图表的「用户行为」模板，以及 Umami 的漏斗/目标/`ChatGPT 访客` 细分、按站纵向扩展的主 `Dashboard` 与单站深度 `Boards`；落地后强制截图+数据双验收，并内置 GA4 与 Umami 跨平台口径差异诊断（ChatGPT 丢 Referer 掉进 Direct、时区错位与日内延迟、SPA 浏览量剪刀差与 Core Web Vitals 顺带巡检）。
+
+```text
+用 $site-analytics-setup 审计我网站的 GA4 和 Umami 配置（近 7 天真实事件、保留期、时区、Search Console 关联、漏斗、目标、细分和看板），先给我一套精简标准化方案，等我确认后再配置并截图+数据双验收。
+```
 
 ## 外链获取
 

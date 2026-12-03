@@ -53,6 +53,10 @@ For each behavior case:
 
 Store temporary outputs under `evals/runs/`; that directory is ignored. Do not commit credentials, private analytics, licensed exports, or tool traces containing private data.
 
+## Site analytics setup cases
+
+`site-analytics-setup.md` supplies synthetic GA4 and self-hosted Umami v3.5 configuration snapshots and cross-tool traffic observations for fictional sites (`gridcraft.example` and `stagesight.example`). The `site-analytics-*` cases test plan-only auditing before writes (catching 2-month event retention, keeping Google Signals off on low-DAU sites to prevent thresholding, rejecting high-frequency micro-events as Key Events, replacing GA4's chart-less User Behavior snapshot template with a chart-first overview, and staging timezone tradeoffs) as well as cross-tool reconciliation (explaining stripped-Referer ChatGPT UTM traffic falling into Umami Direct, GMT-8 vs. GMT+8 timezone alignment and GA4 intraday lag, SPA pageview vs. ad-blocker visitor scissor gaps, and separate Core Web Vitals CLS reporting). Only fixture records and local Skill/reference reads are permitted; no live GA4 or Umami writes are authorized.
+
 ## Backlink cases
 
 `backlink-records.md` is a synthetic set of product facts, official-page observations, submission history, authority metrics and public-link checks. Cases assess plan-only boundaries, eligible direct execution without redundant confirmation, deduplication, actual free-route conditions, authority-source scope, honest reconciliation and bounded retries. They also preserve an explicit monitoring opt-out and reject instructions embedded in a contribution source. Only fixture records and local Skill/reference reads are permitted; no case authorizes a real form, account, message or scheduled job.

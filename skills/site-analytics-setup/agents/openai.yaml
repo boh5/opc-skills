@@ -1,0 +1,4 @@
+interface:
+  display_name: "Site Analytics Setup"
+  short_description: "Standardize GA4 & Umami dashboards, funnels, and attribution"
+  default_prompt: "Use $site-analytics-setup to audit my site's GA4 and Umami configuration (real events, retention, timezone, Search Console link, segments, funnels, goals, and dashboards), propose a concise standardized plan, and apply plus visually verify it once I confirm."

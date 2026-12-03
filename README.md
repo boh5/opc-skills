@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, and Pinterest promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with GA4 + self-hosted Umami site analytics standardization, backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, and Pinterest promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -14,6 +14,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `keyword-demand-validator` | Validates keyword demand, trend, intent, and click potential while preserving metric boundaries. |
 | `serp-competition-auditor` | Audits a live SERP at page and operator level instead of declaring a niche easy from a single score. |
 | `solo-business-evaluator` | Tests whether an opportunity is realistic, defensible, and monetizable for a solo builder. |
+| `site-analytics-setup` | Audits, standardizes, and visually/data-verifies GA4 and self-hosted Umami (v3+) setups (14-month retention, low-DAU thresholding guardrails, Search Console linkage, chart-first 11-card GA4 Reports Snapshot, Umami funnels/goals/ChatGPT-UTM segments, scalable multi-site Dashboard, single-site Boards) and diagnoses GA4-vs-Umami traffic/attribution discrepancies. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
 | `backlink-builder` | Finds relevant backlink opportunities (including competitor backlink intersect triage), completes authorized submissions, checks public links separately from review receipts and search outcomes, and hands off `linkable_asset_gap` builds to `open-mcp-asset`. |
@@ -28,7 +29,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The nineteen directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The twenty directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -90,7 +91,13 @@ Install the Reddit inbox Skill for this local clone:
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
-Install all nineteen Skills:
+Install the GA4 + Umami site analytics setup Skill:
+
+```bash
+npx skills add . --skill site-analytics-setup --agent codex --global --yes
+```
+
+Install all twenty Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -136,6 +143,14 @@ Use $serp-competition-auditor to audit the US mobile SERP for "free invoice gene
 ```
 
 No Skill guarantees rankings, traffic, revenue, or followers. Volatile claims must carry a source, relevant scope, and observation date.
+
+## Site analytics setup (GA4 + Umami)
+
+`site-analytics-setup` standardizes Google Analytics 4 and self-hosted Umami (v3+) across newly launched or existing solo-founder sites without guessing event names or mutating live settings before review. It separates dual-stack roles (Umami for real-time ops, 24h swings, funnels/goals, segments, heatmaps, replays, Core Web Vitals, and MCP queries; GA4 for AI-assistant attribution, Search Console linkage, and long-term history), enforces key guardrails (14-month event retention, keeping Google Signals off on low-DAU sites to prevent thresholding, replacing GA4's chart-less User Behavior snapshot template with a chart-first 11-card overview, and scalable vertical per-site Umami Dashboards), and reconciles cross-tool discrepancies (ChatGPT stripped-Referer UTM traffic, timezone offsets, GA4 intraday lag, and SPA pageview inflation).
+
+```text
+Use $site-analytics-setup to audit my site's GA4 and Umami configuration (real 7-day events, retention, timezone, Search Console link, funnels, goals, segments, and dashboards) and propose a concise standardized setup plan. Wait for my approval before applying changes, then verify visually and with live data.
+```
 
 ## Backlink acquisition
 
@@ -286,9 +301,11 @@ opc-skills/
 │   ├── keyword-demand-validator/
 │   ├── serp-competition-auditor/
 │   ├── solo-business-evaluator/
+│   ├── site-analytics-setup/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/
 │   ├── backlink-builder/
+│   ├── open-mcp-asset/
 │   ├── promo-studio/
 │   ├── youtube-promoter/
 │   ├── x-promoter/
