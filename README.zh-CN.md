@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 二十个平级 Skill
+## 二十一个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -12,6 +12,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `keyword-demand-validator` | 验证关键词需求、趋势、意图与点击潜力，严格区分不同指标。 |
 | `serp-competition-auditor` | 从页面、运营者、搜索意图和 SERP 功能层面检查真实竞争。 |
 | `solo-business-evaluator` | 判断机会是否适合独立开发者实施、维护、防守和变现。 |
+| `product-ux-design` | 设计并审计零文档、低摩擦的 Web 产品交互与双受众内容结构：交互面（Surface A）首屏直达可用工具、首次价值 `<= 3` 步且不强制前置登录、默认值与一键示例、精简正常路径文案、渐进式披露、补齐真实边界态，并保留密码/付款/隐私/报错四大高注意力例外；内容面（Surface B）将文档、FAQ、指南、JSON-LD 与 `/llms.txt` 隔离到折下或独立可收录路由，兼顾 SEO、AI/GEO 检索与搜索空降真人。 |
 | `site-analytics-setup` | 审计、标准化配置并可视化/数据双验收独立站的 GA4 与自托管 Umami（v3+）后台（14 个月事件保留、低日活关闭 Google Signals 防数据阈值隐藏、Search Console 关联、带顶部折线图的 11 卡 GA4 报告概况、Umami 漏斗/目标/ChatGPT 细分、可扩展双站 Dashboard 与单站转化 Board），并排查双端流量与归因口径差异。 |
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
@@ -89,13 +90,19 @@ npx skills add . --skill reddit-warmup --agent codex --yes
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
+安装零文档产品交互与 SEO/AI 双受众内容设计 Skill：
+
+```bash
+npx skills add . --skill product-ux-design --agent codex --yes
+```
+
 安装 GA4 + Umami 站内数据分析标准化配置 Skill：
 
 ```bash
 npx skills add . --skill site-analytics-setup --agent codex --global --yes
 ```
 
-安装全部二十个 Skill：
+安装全部二十一个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -119,6 +126,14 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 只安装 `x-post-writer` 也不会自动安装选题 Skill。需要从最新消息开始时，使用上面的成对安装命令，并让运行环境同时提供这两个 Skill。它们不会自行安装、建立定时任务或发帖。公开仓库安装命令只有在这些新增改动推送后才会包含新 Skill。
 
 公开提交到 Plugins Directory 还需要经过验证的开发者或企业身份、政策声明、评审用例和通过 Skill 扫描。对于当前这个纯 Skills Plugin，网站、支持、隐私和条款 URL 是可选项；如填写，必须是与发布者匹配的真实公开 HTTPS 地址。详见 [发布检查清单](docs/release-checklist.md)。
+
+## 零文档产品交互与 SEO/AI 双受众内容设计
+
+`product-ux-design` 为独立站、交互式工具和 Web 产品建立「双表面架构」：在**交互表面（Surface A）**默认访客零记忆、零耐心、不看说明书——桌面与移动端首屏直接给到可用入口，首次拿到核心结果（TTFV）严格 `<= 3` 步且不设前置登录墙，用合理默认值和一键示例消除空白冷启动，禁用全屏新手引导轮播，正常路径 UI 说明压在 `<= 3` 行以内，用渐进式披露收纳进阶参数而非阉割功能，同时在**密码/登录、付款/定价、隐私/上传、报错恢复**四个高注意力时刻给出完整、具体、保留用户输入的信息；在**内容与文档表面（Surface B）**，不指望用文档补救烂交互，而是把指南、对比表、FAQ、JSON-LD 与 `/llms.txt` 清晰放在交互折下或独立可收录路由，采用结论前置、事实表格、无灌水反废话标准，同时服务搜索引擎（SEO）、AI 回答/Agent（GEO）以及从搜索直接空降的真人，并提供一键回跳工具入口。
+
+```text
+用 $product-ux-design 审计我产品的首页、核心工具工作台、移动端流程以及折下 FAQ/文档结构，按 P0/P1/P2 给出具体的前后对照修改方案，严格区分交互面（Surface A）与 SEO/AI 内容面（Surface B）。
+```
 
 ## 独立站数据分析配置（GA4 + Umami）
 

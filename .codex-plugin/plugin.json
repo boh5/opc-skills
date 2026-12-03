@@ -1,7 +1,7 @@
 {
   "name": "opc-skills",
-  "version": "0.21.0",
-  "description": "Product and SEO research, site analytics standardization (GA4 + Umami), backlink acquisition, open-data + MCP asset publishing, AI/tech topics, X drafting, illustrated explainers, modular multi-platform product promotion (Promo Studio + YouTube, X, Reddit, TikTok, Pinterest), Reddit account warmup, and Reddit inbox triage.",
+  "version": "0.22.0",
+  "description": "Product and SEO research, zero-friction product UX and dual-audience SEO/AI content design, site analytics standardization (GA4 + Umami), backlink acquisition, open-data + MCP asset publishing, AI/tech topics, X drafting, illustrated explainers, modular multi-platform product promotion (Promo Studio + YouTube, X, Reddit, TikTok, Pinterest), Reddit account warmup, and Reddit inbox triage.",
   "repository": "https://github.com/boh5/opc-skills",
   "homepage": "https://github.com/boh5/opc-skills#readme",
   "author": {
@@ -32,19 +32,22 @@
     "reddit-promoter",
     "reddit-inbox",
     "site-analytics-setup",
-    "web-analytics"
+    "web-analytics",
+    "product-ux-design",
+    "ux-design"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "OPC Skills",
-    "shortDescription": "Research, backlinks, content",
-    "longDescription": "Discover product and SEO opportunities, standardize and verify GA4 and self-hosted Umami analytics setups, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, orchestrate multi-platform product promotion packs with per-channel switches and fail-closed QA across YouTube, X, Reddit, TikTok, and Pinterest, build authentic Reddit account credibility safely, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
+    "shortDescription": "Research, UX, growth, content",
+    "longDescription": "Discover product and SEO opportunities, design and audit zero-friction consumer web UX with SEO/AI-first dual-audience content architecture, standardize and verify GA4 and self-hosted Umami analytics setups, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, orchestrate multi-platform product promotion packs with per-channel switches and fail-closed QA across YouTube, X, Reddit, TikTok, and Pinterest, build authentic Reddit account credibility safely, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
     "developerName": "OPC Skills contributors",
     "category": "Education & Research",
     "capabilities": [
       "Web research",
       "Product opportunity discovery",
       "SEO analysis",
+      "Zero-doc consumer product UX design, friction audits, and SEO/AI-first dual-audience content architecture",
       "GA4 and self-hosted Umami dashboard, funnel, segment, and attribution setup & verification",
       "Backlink discovery, authorized submissions and verification",
       "Open-source dataset and stdio MCP server asset building, licensing, QA and registry release",

@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with GA4 + self-hosted Umami site analytics standardization, backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, and Pinterest promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with zero-friction product UX and dual-audience SEO/AI content design, GA4 + self-hosted Umami site analytics standardization, backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, and Pinterest promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -14,6 +14,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `keyword-demand-validator` | Validates keyword demand, trend, intent, and click potential while preserving metric boundaries. |
 | `serp-competition-auditor` | Audits a live SERP at page and operator level instead of declaring a niche easy from a single score. |
 | `solo-business-evaluator` | Tests whether an opportunity is realistic, defensible, and monetizable for a solo builder. |
+| `product-ux-design` | Designs and audits zero-doc web UX (working entry above the fold, `<= 3`-step first value without forced upfront signup, defaults/examples, concise happy-path UI copy, progressive disclosure, real edge states, and explicit auth/payment/privacy/error exceptions) alongside below-the-fold or dedicated docs/FAQs/JSON-LD/`llms.txt` structured for SEO, AI retrieval (GEO/agents), and search-landing humans. |
 | `site-analytics-setup` | Audits, standardizes, and visually/data-verifies GA4 and self-hosted Umami (v3+) setups (14-month retention, low-DAU thresholding guardrails, Search Console linkage, chart-first 11-card GA4 Reports Snapshot, Umami funnels/goals/ChatGPT-UTM segments, scalable multi-site Dashboard, single-site Boards) and diagnoses GA4-vs-Umami traffic/attribution discrepancies. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
@@ -29,7 +30,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The twenty directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The twenty-one directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -91,13 +92,19 @@ Install the Reddit inbox Skill for this local clone:
 npx skills add . --skill reddit-inbox --agent codex --yes
 ```
 
+Install the zero-friction product UX and dual-audience content design Skill:
+
+```bash
+npx skills add . --skill product-ux-design --agent codex --yes
+```
+
 Install the GA4 + Umami site analytics setup Skill:
 
 ```bash
 npx skills add . --skill site-analytics-setup --agent codex --global --yes
 ```
 
-Install all twenty Skills:
+Install all twenty-one Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -143,6 +150,14 @@ Use $serp-competition-auditor to audit the US mobile SERP for "free invoice gene
 ```
 
 No Skill guarantees rankings, traffic, revenue, or followers. Volatile claims must carry a source, relevant scope, and observation date.
+
+## Product UX & dual-audience content design
+
+`product-ux-design` encodes a clean two-surface model for solo-builder websites and interactive tools: keep the **interactive app surface (Surface A)** zero-doc and low-friction (working entry above the fold on desktop and mobile, `<= 3` steps to first value without forced signup walls, smart defaults and 1-click sample presets, unmistakable actions, concise happy-path copy, progressive disclosure, real empty/loading/error/localized states, and explicit detail at auth/password, payment/pricing, privacy, and error-recovery moments), while placing **docs, FAQs, guides, structured data, and `/llms.txt` (Surface B)** below the fold or on dedicated crawlable routes for SEO, AI retrieval/agents, and search-landing humans—without thin keyword filler.
+
+```text
+Use $product-ux-design to audit my product's landing page, interactive workspace, mobile flow, and below-the-fold FAQ/docs structure. Return prioritized P0/P1/P2 before-and-after fixes separating Surface A interactive UX from Surface B SEO/AI content.
+```
 
 ## Site analytics setup (GA4 + Umami)
 

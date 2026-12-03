@@ -1,0 +1,4 @@
+interface:
+  display_name: "Product UX Design"
+  short_description: "Zero-doc consumer UX and SEO/AI-first content architecture"
+  default_prompt: "Use $product-ux-design to design or audit my product's user flows, above-the-fold layout, UI copy, auth/payment/error states, and below-the-fold SEO/AI documentation structure so first value takes 3 zero-doc steps or fewer while site content stays structured for search, AI agents, and search-landing humans."
