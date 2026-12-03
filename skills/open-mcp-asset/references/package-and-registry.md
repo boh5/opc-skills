@@ -130,6 +130,7 @@ Rules:
 ```
 
 Rules:
+- Keep `server.json` `"description"` concise and **`<= 100` characters** (hard schema limit enforced by the Official MCP Registry and `scripts/audit_asset.py`).
 - Keep `server.json` `"version"` and `packages[0].version` synced with `package.json` `"version"` on every release.
 - Verify the current official schema URL if the MCP Registry publishes a newer stable schema revision before release.
 

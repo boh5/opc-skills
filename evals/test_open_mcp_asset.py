@@ -112,16 +112,31 @@ def make_valid_repo(root: Path, base_url: str = "https://gridcraft.example") -> 
 
 class _LiveHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path in ("/", "/tools/alpha-chart", "/zh-CN/tools/palettes"):
+        if self.path in ("/", "/tools/alpha-chart", "/zh-CN/tools/palettes") or self.path.startswith("/items/"):
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
-            self.wfile.write(b"<html><head><title>GridCraft Tool</title></head><body>OK</body></html>")
+            self.wfile.write(
+                b'<html><head><title>GridCraft Tool</title><meta name="robots" content="index,follow"></head><body>OK</body></html>'
+            )
         elif self.path == "/tools/broken":
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
             self.end_headers()
             self.wfile.write(b"<html><head><title>404 Not Found</title></head><body>Missing</body></html>")
+        elif self.path == "/tools/noindex-meta":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(
+                b'<html><head><title>Hidden Tool</title><meta content="noindex, nofollow" name="robots"/></head><body>Hidden</body></html>'
+            )
+        elif self.path == "/tools/noindex-header":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("X-Robots-Tag", "noindex, noarchive")
+            self.end_headers()
+            self.wfile.write(b"<html><head><title>Header Noindex</title></head><body>Hidden</body></html>")
         else:
             self.send_response(404)
             self.end_headers()
@@ -269,7 +284,23 @@ class OpenMcpAssetAuditorTest(unittest.TestCase):
             res_strict = run_auditor(str(root), "--strict", expect_ok=False)
             self.assertFalse(res_strict["ok"])
 
-    def test_live_url_check_detects_soft_404(self):
+    def test_catches_server_description_over_100_chars_and_allows_exact_100(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_valid_repo(root)
+            srv_path = root / "server.json"
+            srv = json.loads(srv_path.read_text(encoding="utf-8"))
+            srv["description"] = "A" * 101
+            srv_path.write_text(json.dumps(srv), encoding="utf-8")
+            bad = run_auditor(str(root), "--strict", expect_ok=False)
+            self.assertTrue(any("100-character limit" in e for e in bad["errors"]))
+
+            srv["description"] = "A" * 100
+            srv_path.write_text(json.dumps(srv), encoding="utf-8")
+            good = run_auditor(str(root), "--strict", expect_ok=True)
+            self.assertTrue(good["ok"])
+
+    def test_live_url_check_detects_soft_404_noindex_and_checks_over_25_urls(self):
         server = HTTPServer(("127.0.0.1", 0), _LiveHandler)
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -278,19 +309,39 @@ class OpenMcpAssetAuditorTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 make_valid_repo(root)
-                # Point check_live_urls directly via module import on local HTTP test server
                 sys.path.insert(0, str(AUDIT_SCRIPT.parent))
                 import audit_asset  # type: ignore
 
+                # Verify soft-404, meta robots noindex, and X-Robots-Tag noindex are all caught
                 errs: list[str] = []
                 checks = audit_asset.check_live_urls(
-                    [f"http://127.0.0.1:{port}/tools/alpha-chart", f"http://127.0.0.1:{port}/tools/broken"],
+                    [
+                        f"http://127.0.0.1:{port}/tools/alpha-chart",
+                        f"http://127.0.0.1:{port}/tools/broken",
+                        f"http://127.0.0.1:{port}/tools/noindex-meta",
+                        f"http://127.0.0.1:{port}/tools/noindex-header",
+                    ],
                     errs,
                 )
-                self.assertEqual(len(checks), 2)
+                self.assertEqual(len(checks), 4)
                 self.assertTrue(checks[0]["ok"])
+                self.assertFalse(checks[0]["noindex"])
                 self.assertFalse(checks[1]["ok"])
-                self.assertTrue(any("soft_404=True" in e for e in errs))
+                self.assertFalse(checks[2]["ok"])
+                self.assertTrue(checks[2]["noindex"])
+                self.assertFalse(checks[3]["ok"])
+                self.assertTrue(checks[3]["noindex"])
+                joined = "\n".join(errs)
+                self.assertIn("soft_404=True", joined)
+                self.assertIn("noindex=True", joined)
+
+                # Verify unlimited default checks > 25 URLs without silent truncation
+                many_errs: list[str] = []
+                many_urls = [f"http://127.0.0.1:{port}/items/{i}" for i in range(30)]
+                many_checks = audit_asset.check_live_urls(many_urls, many_errs)
+                self.assertEqual(len(many_checks), 30)
+                self.assertEqual(many_errs, [])
+                self.assertTrue(all(c["ok"] for c in many_checks))
         finally:
             server.shutdown()
             server.server_close()

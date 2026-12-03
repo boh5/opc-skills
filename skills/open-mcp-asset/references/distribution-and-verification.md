@@ -20,6 +20,7 @@ The Official MCP Registry verifies npm package ownership by fetching `package.js
 - Push the clean repository (with `LICENSE`, `LICENSE-DATA.md` if applicable, `SOURCES.md`, `server.json`, `README.md`, and optional `i18n/`).
 - Set the GitHub repository **Website / Homepage** field to `https://<canonical-domain>/`.
 - Set 10–20 accurate **Topics** (always include `mcp-server`, `model-context-protocol`, plus domain and data-format topics).
+- **LobeHub 30-minute push window (zero OAuth):** LobeHub's automated crawler runs every 30 minutes at `:00` and `:30` (~40–60s past the mark) and ingests recently pushed GitHub MCP repos (`pushed_at` within the preceding ~30 min) rather than relying solely on the Official MCP Registry. Time the initial push (or a genuine README/doc polish commit if the initial release missed the tick) for **`:20–:27`** or **`:50–:57`**, then verify `https://market.lobehub.com/api/v1/plugins/<owner>-<repo>` and `curl -sL -A "Mozilla/5.0" "https://lobehub.com/mcp/<owner>-<repo>"` (Python `urllib` triggers HTTP `402` on `lobehub.com`). **Never authorize `lhm github connect` broad `repo`/`workflow`/`gist` GitHub write scopes.**
 
 ### 2. Public npm release
 ```bash
@@ -46,10 +47,10 @@ Verify the live registry entry independently:
 
 Publishing to GitHub + npm + Official MCP Registry triggers automatic crawling by many MCP/agent aggregators, though timing and coverage vary by host and are **never guaranteed**.
 
-For proactive submission and verification on third-party directories, hand off to **`backlink-builder`** (so every submission follows deduplication, `$0`-free screening, anti-bot/CAPTCHA compliance, and ledger hygiene):
+For proactive submission and verification on third-party directories, read [channel-radar.md](channel-radar.md) first (which separates recently verified `$0` / auto-indexed MCP channels from demoted dead, paid-only, forced-badge, and star-gated traps) and hand off to **`backlink-builder`** (so every submission follows deduplication, `$0`-free screening, anti-bot/CAPTCHA compliance, and ledger hygiene):
 
-- **MCP & agent catalogs** (verify current free rules before submitting): LobeHub MCP Marketplace, Glama, Smithery, MCP.so, PulseMCP, MCPMarket, Agentalog, AllMCPs.
-- **Curated GitHub lists** (e.g., `awesome-mcp-servers` or niche domain awesome-lists): per `backlink-builder`, inspect recent closed PR `merged_at` history before opening a PR so effort is not wasted on repositories that routinely close external PRs unmerged.
+- **MCP & agent catalogs:** prioritize active `$0` / auto-indexed channels listed in [channel-radar.md](channel-radar.md) (such as LobeHub zero-OAuth push crawler, Glama auto-index, Grok Build Directory, MCP Servers, LibHunt, MCP.Directory, Agentalog) and re-verify live rules before submitting; skip demoted paid-only or shut-down sites unless their official terms change.
+- **Curated GitHub lists** (e.g., `awesome-mcp-servers` or niche domain awesome-lists): per `backlink-builder`, inspect recent closed PR `merged_at` history and `CONTRIBUTING.md` before opening a PR so effort is not wasted on dead PR backlogs, forced reciprocal badges, or AI-agent star-gates.
 - **Developer/craft/hobby communities:** share genuinely useful open data or tools only where community rules allow; never spam promotional links.
 
 ## Evidence & outcome boundaries

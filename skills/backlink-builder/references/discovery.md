@@ -1,6 +1,6 @@
 # Find suitable referring pages
 
-Read for new prospecting, a supplied social tip or a request to prioritize high-DR channels. Build on the user's niche and actual product rather than copying a fixed platform list.
+Read for new prospecting, a supplied social tip or a request to prioritize high-DR channels. Build on the user's niche and actual product rather than copying a fixed platform list. Check [channel-radar.md](channel-radar.md) before fresh prospecting to avoid repeating already-evidenced dead, paid-only, soft-paywall, badge-gated, or star-gated traps, while always re-verifying current live rules on every active candidate before submitting.
 
 ## Competitor backlink reverse-engineering & intersect
 

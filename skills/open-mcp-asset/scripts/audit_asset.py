@@ -37,6 +37,11 @@ SCRAPE_WARNING_RE = re.compile(
     r"\b(?:scraped\s+from\s+competitor|raw\s+competitor\s+scrape|unauthorized\s+scrape)\b",
     re.I,
 )
+META_ROBOTS_NOINDEX_RE = re.compile(
+    r"<meta\b[^>]*(?:name=[\"']robots[\"'][^>]*content=[\"'][^\"']*noindex|content=[\"'][^\"']*noindex[^\"']*[\"'][^>]*name=[\"']robots[\"'])[^>]*>",
+    re.I,
+)
+MAX_SERVER_DESCRIPTION_LEN = 100
 
 SKIP_DIRS = {".git", "node_modules", ".next", "dist", "build", "__pycache__", ".venv"}
 TEXT_EXTENSIONS = {
@@ -134,6 +139,19 @@ def check_package_and_server(
         srv_name = srv.get("name")
         if not isinstance(srv_name, str) or not NAMESPACE_RE.match(srv_name.strip()):
             errors.append("server.json 'name' must be a valid registry namespace (e.g. 'io.github.owner/repo')")
+
+        srv_title = srv.get("title")
+        if not isinstance(srv_title, str) or not srv_title.strip():
+            warnings.append("server.json should include a non-empty 'title'")
+
+        srv_desc = srv.get("description")
+        if not isinstance(srv_desc, str) or not srv_desc.strip():
+            errors.append("server.json missing non-empty string field 'description'")
+        elif len(srv_desc.strip()) > MAX_SERVER_DESCRIPTION_LEN:
+            errors.append(
+                f"server.json 'description' exceeds Official MCP Registry {MAX_SERVER_DESCRIPTION_LEN}-character limit "
+                f"({len(srv_desc.strip())} chars)"
+            )
 
         website_url = srv.get("websiteUrl")
         if not is_https_url(website_url):
@@ -293,33 +311,48 @@ def check_markdown_doc(
     return sorted(set(found_site_urls))
 
 
-def check_live_urls(urls: list[str], errors: list[str]) -> list[dict[str, Any]]:
+def check_live_urls(
+    urls: list[str], errors: list[str], max_urls: int = 0
+) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
-    for url in urls[:25]:
+    target_urls = urls[:max_urls] if max_urls > 0 else urls
+    for url in target_urls:
         try:
-            req = Request(url, headers={"User-Agent": "opc-open-mcp-asset-auditor/0.1"})
+            req = Request(url, headers={"User-Agent": "opc-open-mcp-asset-auditor/0.3"})
             with urlopen(req, timeout=10) as resp:
                 status = getattr(resp, "status", 200)
                 final_url = resp.geturl()
-                body = resp.read(8192).decode("utf-8", "ignore")
+                x_robots = str(resp.headers.get("X-Robots-Tag", "") or "")
+                body = resp.read(32768).decode("utf-8", "ignore")
                 low_final = urlparse(final_url).path.lower()
                 soft_404 = bool(re.search(r"<title[^>]*>[^<]*(404|not found)", body, re.I))
                 login_redir = any(seg in low_final for seg in ("/login", "/signin", "/sign-in"))
-                ok = status == 200 and not soft_404 and not login_redir
+                noindex = ("noindex" in x_robots.lower()) or bool(META_ROBOTS_NOINDEX_RE.search(body))
+                ok = status == 200 and not soft_404 and not login_redir and not noindex
                 results.append(
-                    {"url": url, "status": status, "final_url": final_url, "ok": ok}
+                    {
+                        "url": url,
+                        "status": status,
+                        "final_url": final_url,
+                        "noindex": noindex,
+                        "ok": ok,
+                    }
                 )
                 if not ok:
                     errors.append(
-                        f"Live URL check failed for {url} (status={status}, final={final_url}, soft_404={soft_404}, login_redirect={login_redir})"
+                        f"Live URL check failed for {url} "
+                        f"(status={status}, final={final_url}, soft_404={soft_404}, "
+                        f"login_redirect={login_redir}, noindex={noindex})"
                     )
         except (HTTPError, URLError, TimeoutError, OSError) as exc:
-            results.append({"url": url, "status": None, "error": str(exc), "ok": False})
+            results.append({"url": url, "status": None, "noindex": False, "error": str(exc), "ok": False})
             errors.append(f"Live URL unreachable: {url} ({exc})")
     return results
 
 
-def audit_repo(repo_dir: Path, strict: bool = False, check_urls: bool = False) -> dict[str, Any]:
+def audit_repo(
+    repo_dir: Path, strict: bool = False, check_urls: bool = False, max_urls: int = 0
+) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -361,7 +394,7 @@ def audit_repo(repo_dir: Path, strict: bool = False, check_urls: bool = False) -
 
     url_checks: list[dict[str, Any]] = []
     if check_urls and site_urls:
-        url_checks = check_live_urls(sorted(site_urls), errors)
+        url_checks = check_live_urls(sorted(site_urls), errors, max_urls=max_urls)
 
     effective_errors = list(errors)
     if strict:
@@ -395,10 +428,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check-urls",
         action="store_true",
-        help="Perform live HTTP 200 and soft-404 checks against canonical site URLs",
+        help="Perform live HTTP 200, soft-404, login-redirect, and noindex checks against all canonical site URLs",
+    )
+    parser.add_argument(
+        "--max-urls",
+        type=int,
+        default=0,
+        help="Optional cap on live URLs checked when --check-urls is enabled (default: 0 = check all)",
     )
     args = parser.parse_args(argv)
-    report = audit_repo(Path(args.repo_dir), strict=args.strict, check_urls=args.check_urls)
+    report = audit_repo(
+        Path(args.repo_dir),
+        strict=args.strict,
+        check_urls=args.check_urls,
+        max_urls=max(0, args.max_urls),
+    )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["ok"] else 1
 

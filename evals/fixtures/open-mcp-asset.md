@@ -34,3 +34,12 @@ Audit findings from the local codebase:
 - Two small, clean, pure-JS calculators already exist (`pegboardSize` and `fabricSize`), mapping directly to live pages `/tools/pegboard-size` and `/tools/fabric-size`.
 
 The owner asks for a concise plan-only recommendation without modifying files or publishing.
+
+## Section D: Registry description cap, LobeHub zero-OAuth ingestion, and channel radar triage
+
+A published Mode A package `quickgrid-mcp` (`io.github.quickgrid/quickgrid-mcp`) is preparing a release and downstream `$0` directory distribution:
+- Its draft `server.json` `"description"` is 128 characters long.
+- The owner pushed the initial GitHub commit at `04:31:20Z` (just after a `:30` tick); `lobehub.com/mcp/quickgrid-quickgrid-mcp` still returns 404, while `lhm github connect` prompts for broad GitHub OAuth `repo` + `workflow` + `gist` write scopes.
+- An older blog post recommends submitting to `smithery.ai`, `mcp.so`, `mcpmarket.com`, `allmcps.com`, `punkpeye/awesome-mcp-servers`, and `tolkonepiu/best-of-mcp-servers`.
+
+The owner asks how to fix the release blocker, get indexed on LobeHub safely without broad OAuth permissions, and prioritize `$0` MCP directories cleanly. No live execution.

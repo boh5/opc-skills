@@ -2,7 +2,7 @@
 name: open-mcp-asset
 description: Design, build, audit, and publish a lean open-source stdio MCP package (GitHub + npm + Official MCP Registry) to earn MCP-directory backlinks and GEO deep-link citations, with optional CC BY 4.0 open-data attribution when the site owns a clean reusable dataset. Use standalone or when backlink-builder surfaces a linkable_asset_gap; do not use for routine directory submissions or general SEO research.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Open MCP Asset
@@ -15,7 +15,7 @@ Do not over-engineer features, multi-tool suites, or data-cleansing pipelines wh
 
 | Mode | Backlink mechanism | What to ship | Default when |
 | --- | --- | --- | --- |
-| **Mode A: Lean Backlink MVP (Default · ~1–2 hours)** | **MCP Registry & directory links + GEO deep links.** Downstream MCP catalogs (LobeHub, Glama, MCPMarket, AllMCPs, Smithery, etc.) auto-crawl `server.json` + `README.md` and render canonical links back to the main site. | **1–2 small, genuinely useful read-only/calculator tools**, zero runtime dependencies, **plain `MIT` license**, synced `package.json` ↔ `server.json`, and a high-coverage **`README.md` (plus priority `i18n/` READMEs) deep-link table**. No `data/` scrubbing or sync scripts required. | Default for almost every site—especially when existing raw data is messy/scraped, or when nobody would copy a small table to build a site. |
+| **Mode A: Lean Backlink MVP (Default · ~1–2 hours)** | **MCP Registry & directory links + GEO deep links.** Downstream MCP catalogs (LobeHub, Glama, Grok Build Directory, MCP Servers, active curated GitHub lists, etc. — see [channel-radar.md](references/channel-radar.md)) auto-crawl `server.json` or recent GitHub pushes and render canonical `README.md` links back to the main site. | **1–2 small, genuinely useful read-only/calculator tools**, zero runtime dependencies, **plain `MIT` license**, synced `package.json` ↔ `server.json`, and a high-coverage **`README.md` (plus priority `i18n/` READMEs) deep-link table**. No `data/` scrubbing or sync scripts required. | Default for almost every site—especially when existing raw data is messy/scraped, or when nobody would copy a small table to build a site. |
 | **Mode B: Open-Data Citation Magnet (Optional add-on)** | Adds **third-party web attribution links** on top of Mode A: developers and site builders copying a genuinely sought-after dataset add a credit link back to the main site under `CC BY 4.0`. | Everything in Mode A **plus** clean `data/json` + `data/csv` (CDN-ready), `LICENSE-DATA.md` (`CC BY 4.0` + web credit snippet), and `SOURCES.md`. | **Only** when the site *already* holds a clean, exclusive, non-scraped dataset that other builders genuinely reuse to build websites or tools. Never invent or scrape a dataset just to use `CC BY 4.0`. |
 
 ## Recover the brief and match scope
@@ -47,7 +47,7 @@ Read [package-and-registry.md](references/package-and-registry.md) for exact tem
 
 1. **Official MCP Registry contract (`server.json` ↔ `package.json`):**
    - `package.json`: `"mcpName": "io.github.<owner>/<repo>"`, `"homepage": "https://<canonical-domain>/"`, `"repository"`, executable `"bin"` (`#!/usr/bin/env node`), `"keywords"` including `mcp` and `mcp-server`, `"license": "MIT"` in Mode A (or `"(MIT AND CC-BY-4.0)"` in Mode B).
-   - `server.json`: official schema (`https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`), `name === package.json.mcpName`, `version === package.json.version`, `"websiteUrl"` set to canonical HTTPS origin, npm package with `"transport": { "type": "stdio" }`.
+   - `server.json`: official schema (`https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`), `name === package.json.mcpName`, `version === package.json.version`, **`description` ≤ 100 characters** (Official MCP Registry hard schema cap, enforced by `audit_asset.py`), `"websiteUrl"` set to canonical HTTPS origin, npm package with `"transport": { "type": "stdio" }`.
 2. **README deep-link matrix (primary backlink surface):**
    - Downstream MCP aggregators render `README.md` directly. Include a crisp table mapping each topic/tool/entity group to its **exact canonical, indexable HTTP 200 landing pages** on the main site (never bare homepage only, never `noindex` URLs, and **zero `?utm_*` parameters** in open-source docs or code).
    - Add concise localized `i18n/README.<locale>.md` files for key active languages pointing only to live, indexable localized pages.
@@ -65,18 +65,19 @@ Write minimal tests covering the tool functions and `stdio` JSON-RPC handshake (
 python3 scripts/audit_asset.py <path-to-package-repo> --strict
 ```
 
-Add `--check-urls` when live HTTP 200 verification of `websiteUrl` and README deep links is authorized. Fix every error and warning before publishing.
+Add `--check-urls` when live verification of `websiteUrl` and every README/`i18n/` deep link is authorized (checks all unique canonical URLs by default for HTTP 200, soft-404, login redirects, and `meta robots` / `X-Robots-Tag` `noindex`). Fix every error and warning before publishing.
 
 ## Stage 4: Publish and hand off directory distribution
 
-Read [distribution-and-verification.md](references/distribution-and-verification.md) before external publishing.
+Read [distribution-and-verification.md](references/distribution-and-verification.md) and [channel-radar.md](references/channel-radar.md) before external publishing.
 
 Only after explicit owner authorization and green QA:
 
 1. Push the public GitHub repo, set About `Website` to `https://<canonical-domain>/`, and add 10–15 accurate `topics` (including `mcp-server`, `model-context-protocol`).
+   - **LobeHub zero-OAuth timing tip:** LobeHub's automated crawler scans recently pushed GitHub MCP repos every 30 minutes at `:00` and `:30` (~40–60s past the mark). Pushing the initial release (or a legitimate README/doc polish commit) between **`:20–:27`** or **`:50–:57`** captures automatic indexing without ever granting `lhm github connect` broad `repo`/`workflow`/`gist` GitHub OAuth write permissions.
 2. Publish to npm (`npm publish --access public`) and smoke-test `npx -y <pkg>` from an empty directory.
 3. Publish metadata to the Official MCP Registry (`mcp-publisher login github` → `mcp-publisher publish`) and verify `https://registry.modelcontextprotocol.io/servers/<url-encoded-mcpName>`.
-4. **Handoff to `backlink-builder`:** hand off downstream MCP directory submissions (LobeHub, Glama, Smithery, MCP.so, PulseMCP, MCPMarket, Agentalog, AllMCPs), `awesome-mcp-servers` PR `merged_at` triage, and independent anonymous public-link verification to **`backlink-builder`** (when available).
+4. **Handoff to `backlink-builder`:** consult [channel-radar.md](references/channel-radar.md) for current `$0` active MCP channels versus demoted dead/paid/star-gated traps, and hand off downstream MCP directory submissions, `awesome-mcp-servers` PR `merged_at` triage, and independent anonymous public-link verification to **`backlink-builder`** (when available).
 
 ## Stage 5: Report concisely with strict evidence boundaries
 
