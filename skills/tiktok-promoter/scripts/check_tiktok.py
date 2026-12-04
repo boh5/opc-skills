@@ -135,6 +135,30 @@ def _check_text_hygiene(text: str, field: str, errors: list[str], warnings: list
             warnings.append(f"{field}: {msg}")
 
 
+def _check_offplatform_text(
+    text: str,
+    field: str,
+    verified_hosts: set[str],
+    bio_link_active: bool,
+    errors: list[str],
+) -> None:
+    if not text:
+        return
+    if URL_RE.search(text):
+        errors.append(
+            f"{field}: contains raw http(s):// URL (TikTok suppresses off-platform links in text/OCR/ASR/comments; remove URLs completely and use plain brand name)"
+        )
+    bare = _find_bare_domains(text, verified_hosts)
+    if bare:
+        errors.append(
+            f"{field}: contains bare domain(s) ({', '.join(bare)}): TikTok OCR/ASR/comment filters suppress off-platform domain redirects; use plain brand name without TLD"
+        )
+    if BIO_LINK_CUE_RE.search(text) and not bio_link_active:
+        errors.append(
+            f"{field}: mentions 'link in bio' while bio_link_active is not true; omit until a clickable bio link is active and use plain brand name only"
+        )
+
+
 def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
     errors: list[str] = []
     warnings: list[str] = []
@@ -235,17 +259,7 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
                 errors.append(f"photo-mode slide_texts must have at least 2 slides (got {len(slide_texts)})")
             for idx, st in enumerate(slide_texts):
                 _check_text_hygiene(st, f"slide_texts[{idx}]", errors, warnings, allow_synthetic)
-                if URL_RE.search(st):
-                    errors.append(f"slide_texts[{idx}]: raw http(s):// URLs in TikTok slides trigger off-platform suppression; use plain brand name")
-                sbare = _find_bare_domains(st, verified_hosts)
-                if sbare:
-                    warnings.append(
-                        f"slide_texts[{idx}]: contains bare domain(s) {', '.join(sbare)}; prefer plain brand name on cold TikTok accounts"
-                    )
-                if BIO_LINK_CUE_RE.search(st) and not bio_link_active:
-                    warnings.append(
-                        f"slide_texts[{idx}]: mentions 'link in bio' while bio_link_active is not true; omit until clickable bio link is active"
-                    )
+                _check_offplatform_text(st, f"slide_texts[{idx}]", verified_hosts, bio_link_active, errors)
             if media_paths and len(media_paths) != len(slide_texts):
                 warnings.append(f"photo-mode media_paths ({len(media_paths)}) and slide_texts ({len(slide_texts)}) counts differ")
         elif not media_paths:
@@ -262,11 +276,19 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
         hook = str(data.get("hook_0_3s", "")).strip()
         if hook:
             _check_text_hygiene(hook, "hook_0_3s", errors, warnings, allow_synthetic)
+            _check_offplatform_text(hook, "hook_0_3s", verified_hosts, bio_link_active, errors)
         ost = data.get("on_screen_text")
         if isinstance(ost, list):
             for idx, item in enumerate(ost):
                 txt = item.get("text", "") if isinstance(item, dict) else str(item)
                 _check_text_hygiene(str(txt), f"on_screen_text[{idx}]", errors, warnings, allow_synthetic)
+                _check_offplatform_text(str(txt), f"on_screen_text[{idx}]", verified_hosts, bio_link_active, errors)
+
+    for comment_key in ("first_comment", "author_comment", "pinned_comment"):
+        c_val = str(data.get(comment_key, "")).strip()
+        if c_val:
+            _check_text_hygiene(c_val, comment_key, errors, warnings, allow_synthetic)
+            _check_offplatform_text(c_val, comment_key, verified_hosts, bio_link_active, errors)
 
     caption = str(data.get("caption", "")).strip()
     if not caption:
@@ -320,6 +342,15 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
             tr_slides = tr.get("slide_texts") if isinstance(tr.get("slide_texts"), list) else []
             if len(tr_slides) != len(slide_texts) or any(not str(x).strip() for x in tr_slides):
                 errors.append("review_translation.slide_texts must match slide_texts count when review_language differs")
+        for comment_key in ("first_comment", "author_comment", "pinned_comment"):
+            if str(data.get(comment_key, "")).strip():
+                tr_comment = str(tr.get(comment_key, "")).strip()
+                if not tr_comment:
+                    errors.append(
+                        f"review_translation.{comment_key} is required when {comment_key} is set and review_language differs from content_language"
+                    )
+                else:
+                    _check_text_hygiene(tr_comment, f"review_translation.{comment_key}", errors, warnings, allow_synthetic)
 
     return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}
 

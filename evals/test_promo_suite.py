@@ -631,6 +631,70 @@ class PlatformLintersTest(unittest.TestCase):
             tsv = run_py(CHECK_TT, "--file", str(tf), expect_ok=False)
             self.assertIn("has_audio=false", "\n".join(tsv["errors"]))
 
+            # Clean video dispatch with plain brand-name overlays + pure engagement first_comment passes --for-publish
+            tt_vid_good = {
+                "synthetic": True,
+                "format": "video",
+                "content_language": "en",
+                "review_language": "zh-CN",
+                "brand_domain": "craftdemo.test",
+                "verified_urls": {"https://craftdemo.test/": 200},
+                "bio_link_active": False,
+                "has_audio": True,
+                "duration_sec": 28,
+                "ai_modified": True,
+                "ai_realistic_media": False,
+                "media_paths": ["assets/demo-9x16.mp4"],
+                "media_qa_passed": True,
+                "hook_0_3s": "Blurry screenshot vs crisp 1:1 printable grid",
+                "on_screen_text": [
+                    "Blurry screenshot vs crisp 1:1 grid",
+                    "Search CraftDemo to try free",
+                ],
+                "caption": "Turn a pet photo into a 1:1 printable craft grid in 3 steps.\n\nSearch CraftDemo to try it free in your browser.\n\n#CraftPatterns #DIYProjects #GridArt #HandmadeCrafts",
+                "first_comment": "Would you start with a pet photo or a pixel character?",
+                "review_translation": {
+                    "caption": "3 步把宠物照片转成 1:1 可打印手工网格，搜索 CraftDemo 免费浏览器试用。",
+                    "first_comment": "你会先拿宠物照还是像素角色来试？",
+                },
+            }
+            tf.write_text(json.dumps(tt_vid_good, ensure_ascii=False), encoding="utf-8")
+            tvg = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
+            self.assertTrue(tvg["ok"])
+
+            # Hard errors on full-chain OCR/ASR/author-comment off-platform links, bare domains, and slide_texts bare domains
+            tt_ocr_bad = dict(tt_vid_good)
+            tt_ocr_bad["hook_0_3s"] = "Check craftdemo.test for grids"
+            tt_ocr_bad["on_screen_text"] = ["Visit https://craftdemo.test/ now", "Check link in bio"]
+            tt_ocr_bad["first_comment"] = "Grab it at craftdemo.test (link in bio)"
+            tt_ocr_bad["review_translation"] = {"caption": "仅翻译正文"}
+            tf.write_text(json.dumps(tt_ocr_bad, ensure_ascii=False), encoding="utf-8")
+            tob = run_py(CHECK_TT, "--file", str(tf), expect_ok=False)
+            tob_joined = "\n".join(tob["errors"])
+            self.assertIn("hook_0_3s: contains bare domain(s)", tob_joined)
+            self.assertIn("on_screen_text[0]: contains raw http(s):// URL", tob_joined)
+            self.assertIn("on_screen_text[1]: mentions 'link in bio'", tob_joined)
+            self.assertIn("first_comment: contains bare domain(s)", tob_joined)
+            self.assertIn("first_comment: mentions 'link in bio'", tob_joined)
+            self.assertIn("review_translation.first_comment is required", tob_joined)
+
+            tt_slide_bad = dict(tt_good)
+            tt_slide_bad["slide_texts"] = [
+                "Blurry photo vs crisp grid",
+                "Try craftdemo.test free",
+                "Check link in bio for templates",
+                "Save for later",
+            ]
+            tt_slide_bad["review_translation"] = {
+                "caption": "3 步转图",
+                "slide_texts": ["页1", "页2", "页3", "页4"],
+            }
+            tf.write_text(json.dumps(tt_slide_bad, ensure_ascii=False), encoding="utf-8")
+            tsb = run_py(CHECK_TT, "--file", str(tf), expect_ok=False)
+            tsb_joined = "\n".join(tsb["errors"])
+            self.assertIn("slide_texts[1]: contains bare domain(s)", tsb_joined)
+            self.assertIn("slide_texts[2]: mentions 'link in bio'", tsb_joined)
+
             pf = Path(tmp) / "pin.json"
             pin_good = {
                 "synthetic": True,

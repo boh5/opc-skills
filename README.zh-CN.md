@@ -18,11 +18,11 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查与交集分流），完成已授权的提交，分别核验回执、公开链接与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
 | `open-mcp-asset` | 为已有网站低成本构建、确定性预检（`scripts/audit_asset.py`）并发布轻量开源 `stdio` MCP 包（GitHub + npm + 官方 MCP Registry）以获取 MCP 目录外链与 GEO 深链：默认极简外链 MVP 模式（1–2 个实用 `MIT` 工具 + 规范 README 深链），仅在自有干净高复用数据集时按需开启 `CC BY 4.0` 数据署名模式。 |
-| `promo-studio` | 平台无关的推广母内容与渠道开关中枢（`0.4.0`）：选题冷却去重、外链 HTTP 200 与软 404 实测、多形态母素材生产与双感官 Fail-Closed QA（第 0 帧即动 + 必配音画）、账号成熟度分级与单账号单赛道隔离、拟真 AI 披露区分、输出标准 `opc-promo-pack/v1` 内容包，并维护单项目 + 跨项目共享渠道锁。 |
-| `youtube-promoter` | YouTube 深度运营（`0.3.0`）：支持 Shorts（9:16）、搜索向 16:9 标准长视频、长剪短切片与社区帖，含第 0 帧即动与必配声校验、首行 GEO URL、新号 Shorts 置顶评论无外链问答、仅拟真 AI 才勾披露、章节边界、无频道停手移交与双视图可见性核验。 |
-| `x-promoter` | X (Twitter) 海外产品多形态深度运营（`0.3.0`）：支持对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点与新鲜 `1–6h` `f=live` 实时求助回复；默认无链干货主帖 + 每周限额自回复挂链防回复降权、未索链回复硬拦截外链/裸域名、280 加权字数校验与未登录搜索封禁巡检 + 48–72h 冷却。 |
+| `promo-studio` | 平台无关的推广母内容与渠道开关中枢（`0.5.0`）：选题冷却去重、外链 HTTP 200 与软 404 实测、多形态母素材生产与双感官 Fail-Closed QA（第 0 帧即动、必配音画、Shorts/TikTok 共用母片纯品牌搜索收尾）、账号成熟度分级与单账号单赛道隔离、拟真 AI 披露区分、复盘 UTM 剔除平台安全爬虫爆发、输出标准 `opc-promo-pack/v1` 内容包，并维护单项目 + 跨项目共享渠道锁。 |
+| `youtube-promoter` | YouTube 深度运营（`0.4.0`）：支持 Shorts（9:16）、搜索向 16:9 标准长视频、长剪短切片与社区帖，含 0–2s 强反差第 0 帧钩子、适配 TikTok 共用的结尾 3s 品牌搜索引导、必配声校验、首行 GEO URL、新号 Shorts 置顶评论无外链问答、仅拟真 AI 才勾披露、章节边界、多频道前置核对与 `PUBLIC` 精确选择器防误选、无频道停手移交与双视图可见性核验。 |
+| `x-promoter` | X (Twitter) 海外产品多形态深度运营（`0.4.0`）：支持对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点与新鲜 `1–24h`（优先 `1–6h`）`f=live` 实时求助回复（低粉号默认必配 2–3 条真回复 + 1 条精炼图卡/短视频）；默认无链干货主帖 + 每周限额自回复挂链防回复降权、未索链回复硬拦截外链/裸域名、DraftJS 剪贴板粘贴验链与行内回复聚焦传图防坑、280 加权字数校验与未登录搜索封禁巡检 + 48–72h 冷却。 |
 | `reddit-promoter` | Reddit 深度推广（`0.4.0`）：统一消费 `opc-promo-pack/v1` 与渠道锁，默认 `prepare-only` 人工手动提交防自动化指纹、强制 CQS/账号成熟度门禁（≥21天/已验邮/稳定IP/≥5:1非推广占比）、默认干净无 UTM 规范链接、版规错峰、`<200` Karma 防连发限速、发后 5 分钟 `body !== "[ Removed by Reddit ]"` 熔断与双视图核验。 |
-| `tiktok-promoter` | 海外 TikTok 深度推广（`0.3.0`）：支持 9:16 原生短视频与 3–8 页 Photo Mode 滑屏图文，硬拦截文案外链/裸域名/`##` 拼错与未开通 `bio_link_active` 的 `link in bio` 话术，强制 Studio 下拉点选 `#tag` 芯片、视频与图文双必配音/配乐、仅拟真 AI 勾披露、手机端兜底与 24h 播放/搜索巡检。 |
+| `tiktok-promoter` | 海外 TikTok 深度推广（`0.4.0`）：有通过 QA 的 9:16 MP4 时默认优先发原生短视频 `video`（无视频再降级至必配乐 Photo Mode 图文），全链路硬拦截文案、画面 OCR 字幕、幻灯片与作者评论中的外链/裸域名/`##` 拼错及未开通 `bio_link_active` 的 `link in bio` 话术，强制 Studio 下拉点选 `#tag` 芯片、视频与图文双必配音/配乐、仅拟真 AI 勾披露、手机端兜底与 24h 播放/搜索巡检。 |
 | `pinterest-promoter` | Pinterest 长青视觉搜索推广（`0.3.0`）：支持 2:3 标准 Pin 与 Video Pin，强制域名认领前置核验（`domain_claimed`）、硬拦截短链跳转、前 40 字搜索词标题、无刷屏标签自然描述、描述性 Alt 文本、优先真实非 AI 产品图（`ai_modified: false`）与保守 14 天 Fresh-Pin 错峰。 |
 | `reddit-warmup` | 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma，包含 CQS/Karma 阶梯风控、`old.reddit.com` HTML 选帖、去 AI 味写作、本地 SQLite 台账与发后 5 分钟存活熔断复查。 |
 | `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
@@ -189,7 +189,7 @@ Skill 包里是可复用指令和模板。每位使用者的 `state.sqlite`、`l
 
 产品推广采用对称的两层架构，兼顾“先出母内容不重复劳动”和“每个平台深度多形态运营”：
 
-1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实并优先从站内实时目录/近期热门活动/应季专题抓取高意图选题，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重（去重时自动剥离 `utm_*` 保持规范 URL 唯一）与外链 HTTP 200 / 软 404 实测，提供 `promo_hub.py tag-url` 统一生成简洁的 `utm_source=<channel>` 归因链接（避免移动端 App 内置浏览器跳 Safari/Chrome 时丢 `document.referrer` 变成 `direct`），按主题产出博主原生感多形态母素材（支持 Remotion `9:16` 短视频、本地 TTS 自然口播、停顿对齐防碰撞字幕、无版权 Lo-Fi/手工配乐、高对比域名收尾，以及 `16:9` 视频、`2:3` 竖图 Pin 或对比图卡），执行 Fail-Closed 视觉抽帧 + 成品音频双重质检（`probe-media --extract-frames --extract-audio`），最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
+1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实并优先从站内实时目录/近期热门活动/应季专题抓取高意图选题，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重（去重时自动剥离 `utm_*` 保持规范 URL 唯一）与外链 HTTP 200 / 软 404 实测，提供 `promo_hub.py tag-url` 统一生成简洁的 `utm_source=<channel>` 归因链接（避免移动端 App 内置浏览器跳 Safari/Chrome 时丢 `document.referrer` 变成 `direct`），按主题产出博主原生感多形态母素材（支持 Remotion `9:16` 短视频、本地 TTS 自然口播、停顿对齐防碰撞字幕、无版权 Lo-Fi/手工配乐、Shorts/TikTok 通用纯品牌搜索收尾，以及 `16:9` 视频、`2:3` 竖图 Pin 或对比图卡），执行 Fail-Closed 视觉抽帧 + 成品音频双重质检（`probe-media --extract-frames --extract-audio`）与复盘一方统计 Session 剔除安全爬虫口径，最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
 2. **五个平级深度平台 Skill**（既可消费 `opc-promo-pack/v1`，也可独立单跑，外发可点击产品链接统一附简洁 `utm_source=<channel>`）：
    - `youtube-promoter`：Shorts、搜索向 16:9 长视频（含封面-标题自检）、长剪短切片、社区帖（外链带 `?utm_source=youtube`）；
    - `x-promoter`：对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点、`f=live` 实时搜索高意图精准回复（外链与主页 Bio 带 `?utm_source=x`）；

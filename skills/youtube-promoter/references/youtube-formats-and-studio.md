@@ -8,7 +8,7 @@ Load this reference when selecting between Shorts, standard long-form videos, lo
 
 | Format | Aspect / Length | Core Job | Script & Visual Pattern |
 | --- | --- | --- | --- |
-| **`shorts`** | `9:16` (`1080×1920 @ 30fps`), `15–58s` (sweet spot `18–38s`) | Discovery reach, fast side-by-side proof, Shorts search + GEO | **Immediate Frame-0 motion** + visual/text/verbal hook (`0–2s`, **never freeze `frames 0..5` on a static poster**) → context (`2–6s`) → core proof/comparison (`6–20s`) → honest detail/caveat → clean safe-zone domain CTA. Mandatory clean audio (`has_audio: true`: voiceover + ducked royalty-free BGM). No channel intro. |
+| **`shorts`** | `9:16` (`1080×1920 @ 30fps`), `15–58s` (sweet spot `18–38s`) | Discovery reach, fast side-by-side proof, Shorts search + GEO | **Immediate Frame-0 extreme visual contrast** + text/verbal hook (`0–2s`, **never freeze `frames 0..5` on a static poster**) → context (`2–6s`) → core proof/comparison (`6–20s`) → honest detail/caveat → **closing `3s` safe-zone plain brand-search CTA** (`Search "BrandName"`, omitting `.com` so the same MP4 cross-posts safely to TikTok). Mandatory clean audio (`has_audio: true`: voiceover + ducked royalty-free BGM). No channel intro. |
 | **`video`** | `16:9` (`1920×1080 @ 30fps`), `1–8m` | Evergreen Google/YouTube Search, Perplexity/AI Overview citation, **Related Video target for Shorts** | Outcome preview (`0–15s`) → concrete steps/comparison with visual pattern interrupts every `15–25s` → honest edge cases → clean tool CTA. |
 | **`long-to-shorts`** | `9:16` clips (`15–45s`) cut from a `16:9` demo | Multiply one long walkthrough into 2–5 standalone vertical hits | Pick self-contained proof moments (comparison, surprising number, before/after), reframe cleanly for 9:16 safe zones, write standalone Frame-0 hook & captions, link back via **Related Video**. |
 | **`community-post`** | Image (`1:1` or `16:9`), poll, or short update | Lightweight daily touchpoint or Q&A when no video was rendered | 1 concrete question or visual contrast + verified canonical URL directly in post. |
@@ -59,14 +59,15 @@ Never duplicate the exact same words on the thumbnail and the title:
 
 ## 4. YouTube Studio Upload & Visibility Guardrails (Authorized Runs Only)
 
-1. **Channel Check First:** open `https://studio.youtube.com` in the signed-in browser.
+1. **Active Channel Verification First (Multi-Channel Safety):** open `https://studio.youtube.com` in the signed-in browser and explicitly inspect the active channel name / `@handle` in the Studio header/avatar switcher before clicking Create/Upload.
    - Signed out → pause `youtube`, hand off login to the user.
+   - Wrong channel active in a multi-channel Google account → switch to the target niche channel first and re-verify the channel header before uploading.
    - Displays **"No channel"** or `Create a channel` prompt → **stop immediately**, pause `youtube` (in local and shared channel locks if configured), and report to the user without auto-creating a channel or inventing a `@handle`.
 2. **Fail-Closed Media & Audio Gate:** refuse upload if `media_qa_passed` is not `true`, `has_audio` is `false`, or the video file is missing/corrupted.
-3. **Upload & Metadata:**
+3. **Upload, Metadata & Exact Visibility Selector (Localized Substring Trap):**
    - Reserve `send-pending` in the ledger before clicking Upload/Publish.
    - Upload MP4, fill exact linted Title and Description (verifying Line-1 canonical URL), upload custom thumbnail (for `video` or Shorts custom cover without baking static frames into the MP4), set `Related Video` (for `shorts` when a matching long-form video exists), check `Altered or synthetic content` **ONLY** when `ai_realistic_media: true` (realistic synthetic scenes/people/cloned voices — leave unchecked for authentic 3D/UI/craft renders and standard non-impersonating TTS), and set `Not made for kids` (unless explicitly kids content).
-   - Set visibility to `Public` only when explicitly authorized; use `Unlisted` or `Draft` if the user requested Studio review first.
+   - **Never click visibility radios via substring text matching (e.g., `:has-text("公开")`)**: in localized zh-CN YouTube Studio, `"不公开列出"` (Unlisted) contains `"公开"` and gets selected by mistake! Always target the exact radio attribute **`tp-yt-paper-radio-button[name="PUBLIC"]`** (or `[name="UNLISTED"]` / `[name="PRIVATE"]` for review-in-Studio requests), confirm `aria-checked="true"` on the intended radio, AND verify the final primary button text reads **`Publish` / `发布`** (not `Save` / `保存`) before clicking.
    - Confirm the created `videoId` in YouTube Studio Content list before retrying any ambiguous click.
 4. **Pinned Comment & Dual Verification:**
    - Post and pin the reviewed comment when authorized (link-free viewer question for `shorts` on new/small channels; verified URL allowed on long-form `video`); confirm `Pinned by <channel>` appears.

@@ -37,7 +37,7 @@ Reject corporate ad tropes completely:
 | **1. Immediate Frame-0 Motion Hook** | `0–4.5s` | Full-bleed motion hero starting at **Frame 0** (live 3D sweep, blurry→crisp split wipe, or instant transformation — **never freeze `frames 0..5` on a static cover card**, which causes >70% immediate swipe-away in Shorts feeds; keep static covers strictly as separate Studio thumbnails!) | Two-piece native sticky-note sticker: compact colored context pill (e.g. `[EVENT · DATES]` or `[SEASONAL DIY]`) + bold white opinionated line (*"[Popular option] might actually be a trap."* / *"Stop squinting at blurry screenshots."*). |
 | **2. Proof & Contrast Beats (2–3 scenes)** | `5–8s` each | Real captured motion, step-by-step animated build, zoom-in detail, or real before/after wipe | One clean top-left `NativeTag` (title + compact monospace live stat) + one candid reaction pill (*"fighting heads & phones"*, *"clean view right over..."*, *"exact codes counted"*). |
 | **3. Multi-Way Stacked Showdown** | `3–5s` | 2-row or 3-row vertical split-stack comparing the exact options shown earlier | Highlight each row (`border` + brightness + scale) in exact sync as the narrator recaps Option A, B, and C. |
-| **4. Comment-Bait + Prominent Native Domain Close** | `4–6s` (incl. `1.2–1.6s` post-VO hold) | **Fade middle row's label/card to `opacity: 0`** before popping the centered white card | Question driving comments (*"A, B, or C? Comment yours next"*) + unmistakable **high-contrast dark browser-bar pill** (`• domain.com` + crisp right-side action chip like `Free 3D Views ↗` / `Free Charts ↗`). Mention `domain.com` casually once at the end of the voiceover and keep a quiet top-left credit (`<Type> · domain.com`) throughout. *(For cold TikTok uploads where bare-domain redirects are risky, render a TikTok-clean cut or use plain brand name in captions.)* |
+| **4. Comment-Bait + TikTok-Safe Brand-Search Close** | `4–6s` (incl. `1.2–1.6s` post-VO hold) | **Fade middle row's label/card to `opacity: 0`** before popping the centered white card | Question driving comments (*"A, B, or C? Comment yours next"*) + unmistakable **high-contrast dark brand-search pill** (`Search "BrandName"` / `• BrandName` + crisp right-side action chip like `Free 3D Views` / `Free Charts`). Mention **`BrandName`** (or `Search "BrandName"`) casually once in the closing 3s voiceover and keep a quiet top-left brand credit (`<Type> · BrandName`) throughout — **omit `.com`/TLD, `https://`, and `"link in bio"` in frames, captions, and speech** so ONE `9:16` MP4 master stays 100% safe for TikTok OCR/ASR AND converts mobile YouTube Shorts viewers via brand search (while YouTube Description Line 1 still holds the full `?utm_source=youtube` URL). Reserve a `• domain.com` pill strictly for non-TikTok-only cuts. |
 
 ---
 
@@ -56,7 +56,7 @@ When local Apple Silicon MLX Qwen3-TTS (`mlx-community/Qwen3-TTS-12Hz-1.7B-Voice
   - *Events / sports / tech / travel:* relaxed 25-year-old conversational creator with dry humor and podcast intimacy.
   - *Crafts / DIY / hobbies / lifestyle:* warm, cheerful 24-year-old creator sharing a genuine tip with a friend.
 - **Single-pass generation only:** generate the entire script in one pass per take (across 2 seeds such as `--seeds 42,88`) so voice timbre stays 100% consistent without jarring stitch seams.
-- **Phonetic hygiene for TTS vs. clean display captions:** spell acronyms, model numbers, and domains phonetically in the TTS input (`"G-A one"`, `"one-thirteen"`, `"brand-tool dot com"`), while keeping crisp native notation (`"GA1"`, `"113"`, `"brandtool.com"`) in the caption spec.
+- **Phonetic hygiene for TTS vs. clean display captions:** spell acronyms, model numbers, and brand names phonetically in the TTS input (`"G-A one"`, `"one-thirteen"`, `"Melt-Dots"`), while keeping crisp native notation (`"GA1"`, `"113"`, `"MeltDots"`) in the caption spec — and omit `"dot com"` on shared Shorts + TikTok masters so TikTok ASR hears the plain brand name rather than a domain redirect.
 - **Audition every take by ear** (`read_file` on each generated WAV) and choose the most natural human delivery. Mark `ai_modified: true` and `ai_realistic_media: false` in `pack.json` when using non-impersonating AI TTS over authentic product captures (reserve `ai_realistic_media: true` only for realistic synthetic scenes, people, or cloned voices).
 
 If local TTS is unavailable on the host, either use a user-supplied human voice recording, another authorized TTS provider, or produce a tight visual-caption-led clip with a clean royalty-free music bed (still audited by ear).
@@ -118,7 +118,7 @@ Keep temporary Remotion project scaffolds inside the campaign pack workspace (e.
    - Ensure a subtle bottom contrast gradient (`rgba(0,0,0,0.48–0.58)`) underneath captions on light/bright scenes.
 3. **Zero bleed-through on stacked finale cards:**
    - When popping a centered closing card over a 3-row stacked comparison, fade out Row 2's text labels AND preview tiles (`opacity: 1 → 0`) right before the card enters (`8` frames earlier).
-   - Make the closing white card symmetrically centered (`left: 60–68, right: 60–68`, `background: rgba(255,255,255,0.98)`) with the dark high-contrast domain pill (`#0b0d16`, glowing brand accent dot, bold `38–40px` `domain.com`, compact right-side action badge).
+   - Make the closing white card symmetrically centered (`left: 60–68, right: 60–68`, `background: rgba(255,255,255,0.98)`) with the dark high-contrast **brand-search pill** (`#0b0d16`, glowing brand accent dot, bold `38–40px` `Search "BrandName"` or `BrandName`, compact right-side action badge — omitting `.com` on shared Shorts + TikTok masters so OCR never flags an off-platform domain).
    - Keep Row 3's subject clear of the caption band (offset `bottomOffset` or shift Row 3 content vertically so text never touches artwork).
 4. **Standardized H.264 `yuv420p` BT.709 finalization pass:**
    - Remotion's default JPEG-frame H.264 encode can output `yuvj420p`, which triggers platform color-shift warnings. Always finalize with:
@@ -146,10 +146,10 @@ Before setting `qa_passed: true` on any rendered video:
    Confirm `ok: true`, `warnings: []`, `width: 1080`, `height: 1920`, `fps: 30.0`, `video_codec: "h264"`, `pix_fmt: "yuv420p"`, `has_audio: true`, `audio_codec: "aac"`.
 2. **Visually inspect EVERY extracted QA frame via `read_file`** (plus targeted scene/closing frames if any transition falls between evenly spaced samples):
    - Zero touching/colliding words in highlighted captions.
-   - Zero background label/card bleed-through behind the closing domain card.
+   - Zero background label/card bleed-through behind the closing brand card.
    - Zero stray HUD dots, loading spinners, or blank frames.
    - Safe-zone clearance and exact numeric match with `key_facts`.
-   - Domain pill unmistakable at mobile thumbnail scale.
+   - Brand-search pill unmistakable at mobile thumbnail scale (with zero `.com`/URL/`link in bio` on shared TikTok masters).
 3. **Audit the extracted final mixed audio (`final-mix.wav`) via `read_file`:**
    - Natural conversational human cadence (zero stiff commercial tone).
    - Clean pronunciation of brand name, domain, acronyms, and numbers.

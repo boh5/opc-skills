@@ -4,12 +4,14 @@ Load this reference when preparing TikTok `video` or `photo-mode` assets, checki
 
 ---
 
-## 1. Format Specs & Mandatory Audio Rules
+## 1. Format Specs, Priority & Mandatory Audio Rules
+
+**Format Priority:** default to **`video`** whenever a QA-passed `9:16` MP4 (`video_9x16`) is ready in the pack; fall back to audio-backed **`photo-mode`** only when no QA-passed video exists or the topic is inherently a static multi-card reference deck.
 
 | Format | Dimensions / Length | Best Use Case | Key Rule |
 | --- | --- | --- | --- |
-| **`video`** | `1080×1920` (`9:16`), `30 fps`, H.264 `yuv420p` + AAC, `15–45s` | 3D walkthroughs, real-time tool demos, rapid before/after comparisons | Frame-0 motion + 0–2s visual/text/verbal hook; captions inside safe zone (`y: 120–1560px`, right `140px` clear); `has_audio: true` with voiceover + clean original/royalty-free BGM (or subtle `5–10%` TikTok Commercial Sound; NEVER copyrighted songs!) |
-| **`photo-mode`** | `3–8` crisp `1080×1920` PNG slides + **native TikTok soundtrack** | High-save before/after guides, chart sets, spec breakdowns | Uniform `9:16` framing; readable bold headline on Slide 1; 1 concrete takeaway per slide; plain brand name on last slide (no URLs/bare domains); **MUST attach a TikTok Commercial / royalty-free sound in Studio or mobile app** (never post silent slides!) |
+| **`video`** *(Default when MP4 is ready)* | `1080×1920` (`9:16`), `30 fps`, H.264 `yuv420p` + AAC, `15–45s` | 3D walkthroughs, real-time tool demos, rapid before/after comparisons | Frame-0 motion + 0–2s visual/text/verbal hook; safe zone (`y: 120–1560px`, right `140px` clear); **OCR/ASR-clean visuals & VO** (`Search "BrandName"`, zero `.com`/TLD, zero `https://`, zero `link in bio` unless `bio_link_active: true`); `has_audio: true` with voiceover + clean original/royalty-free BGM (or subtle `5–10%` TikTok Commercial Sound; NEVER copyrighted songs!) |
+| **`photo-mode`** *(Fallback when no video exists)* | `3–8` crisp `1080×1920` PNG slides + **native TikTok soundtrack** | High-save before/after guides, chart sets, spec breakdowns when no MP4 is available | Uniform `9:16` framing; readable bold headline on Slide 1; 1 concrete takeaway per slide; **plain brand name only across all slides** (zero URLs, zero bare domains, zero `link in bio` unless `bio_link_active: true`); **MUST attach a TikTok Commercial / royalty-free sound in Studio or mobile app** (never post silent slides!) |
 
 ---
 
@@ -17,7 +19,7 @@ Load this reference when preparing TikTok `video` or `photo-mode` assets, checki
 
 ```json
 {
-  "format": "photo-mode",
+  "format": "video",
   "content_language": "en",
   "review_language": "zh-CN",
   "brand_domain": "example.test",
@@ -25,18 +27,26 @@ Load this reference when preparing TikTok `video` or `photo-mode` assets, checki
     "https://example.test/": 200
   },
   "bio_link_active": false,
-  "sound_track": "TikTok Studio Commercial Sound — cozy acoustic / upbeat lo-fi",
-  "media_paths": ["assets/slide-1.png", "assets/slide-2.png", "assets/slide-3.png", "assets/slide-4.png"],
+  "has_audio": true,
+  "duration_sec": 28,
+  "media_paths": ["assets/demo-9x16.mp4"],
   "media_qa_passed": true,
-  "ai_modified": false,
+  "ai_modified": true,
   "ai_realistic_media": false,
+  "hook_0_3s": "Blurry screenshot vs crisp 1:1 printable grid",
+  "on_screen_text": [
+    "Blurry screenshot vs crisp 1:1 grid",
+    "Search BrandName to try free"
+  ],
   "caption": "Turn a pet photo into a 1:1 printable craft grid in 3 steps.\n\nConvert directly in your browser across 20 real palettes with exact color counts and auto-tiled pages — search BrandName to try it free.\n\n#CraftPatterns #DIYProjects #GridArt #HandmadeGifts",
+  "first_comment": "Would you start with a pet photo or a pixel sprite?",
   "review_translation": {
-    "caption": "Complete verbatim translation"
+    "caption": "Complete verbatim translation",
+    "first_comment": "Complete verbatim translation"
   }
 }
 ```
-*(For `video`, include `"has_audio": true` and `"duration_sec"`. Keep `caption` strictly free of raw `https://` URLs, bare domains like `example.test`, malformed `##tags`, and `"link in bio"` unless `"bio_link_active": true` is verified on the account. Once clickable bio links are unlocked at ≥1,000 followers or verified Business Account, set `"bio_link_active": true` and `"bio_url": "https://example.test/?utm_source=tiktok"`.)*
+*(For `photo-mode`, set `"format": "photo-mode"`, include `"sound_track"` and `>= 2` slides in `"media_paths"` / `"slide_texts"`. Keep `caption`, `hook_0_3s`, `on_screen_text`, `slide_texts`, and `first_comment` strictly free of raw `https://` URLs, bare domains like `example.test`, malformed `##tags`, and `"link in bio"` unless `"bio_link_active": true` is verified on the account. Once clickable bio links are unlocked at ≥1,000 followers or verified Business Account, set `"bio_link_active": true` and `"bio_url": "https://example.test/?utm_source=tiktok"`.)*
 
 ---
 
@@ -50,4 +60,5 @@ Load this reference when preparing TikTok `video` or `photo-mode` assets, checki
 6. **Enter caption and select every `#hashtag` via autocomplete:** paste the clean link-free caption body first, then type each `#tag` individually and **click the matching suggestion chip from TikTok Studio's autocomplete dropdown** so TikTok persists real tag entities (`challenges` / `textExtra`) instead of dead plain text. Verify rendered hashtag chips visually before clicking Post.
 7. **Set AIGC toggle accurately:** enable TikTok's `"AI-generated content"` label **only** when `ai_realistic_media: true` (realistic synthetic scenes/people/cloned voices). Leave it OFF for authentic 3D/UI/craft renders and standard non-impersonating narration.
 8. Submit once; check the signed-in profile grid before retrying any ambiguous click.
-9. **Verify visibility + 24h audit + mobile fallback:** check signed-in creator view and independent logged-out view separately (closing temporary tabs immediately). Re-check at ~24h for `playCount`, `totalPlayTime > 0`, and search indexing; if web Studio uploads repeatedly stall `< 50` views or show `VQScore: 0`, switch to **manual mobile app upload** (`prepare-only`). Keep TikTok views/saves distinct from website traffic.
+9. **Author comment hygiene (never self-comment a domain or URL):** never immediately self-comment a URL or bare domain (`.com`/TLD) after publishing — TikTok detects author-comment links as off-platform evasion and either silently hides the comment or suppresses video reach, while comments remain non-clickable anyway. If leaving an author first comment, keep it a **pure engagement question** (0 URLs, 0 bare domains, 0 `link in bio`), and reply with the plain brand name (`"It's BrandName — free in browser, just search BrandName"`) only when a real viewer asks what tool/site it is.
+10. **Verify visibility + 24h audit + mobile fallback:** check signed-in creator view and independent logged-out view separately (closing temporary tabs immediately). Re-check at ~24h for `playCount`, `totalPlayTime > 0`, and search indexing; if web Studio uploads repeatedly stall `< 50` views or show `VQScore: 0`, switch to **manual mobile app upload** (`prepare-only`). Keep TikTok views/saves distinct from website traffic.

@@ -6,29 +6,29 @@ Load this reference when selecting X post shapes, writing multi-tweet threads, r
 
 ## 1. Content Pillar & Format Rotation (Avoid Repetitive Daily Pitching)
 
-Across a week of daily runs, rotate both **content pillars** and **formats** so the account reads like a useful maker rather than an automated promo feed:
+Across a week of runs, rotate **content pillars** and **formats** so the account reads like a useful maker rather than an automated promo feed. **On cold/low-follower accounts (`< 500` followers), default each run to `1` concise `visual-card` or `native-video` post paired with `2–3` fresh `listening-reply` drafts** (`dispatches/x_replies.json`), reserving multi-tweet `thread`s for genuinely deep teardowns instead of defaulting every run to a 4-tweet thread:
 
 | Format | Best Trigger | Structure |
 | --- | --- | --- |
-| **`visual-card`** (`1–4` PNGs) | Comparison tables, before/after conversions, chart previews | 1-line specific user problem + 1 concrete metric + `1–4` crisp PNGs. Default **linkless** (`link_in_reply: false`, relying on Bio/Pinned Tweet); cap `self_reply` link drops to `≤ 2–3×/week`. |
+| **`visual-card`** (`1–4` PNGs) *(Default primary post on `< 500` accounts)* | Comparison tables, before/after conversions, chart previews | 1-line specific user problem + 1 concrete metric + `1–4` crisp PNGs. Default **linkless** (`link_in_reply: false`, relying on Bio/Pinned Tweet); cap `self_reply` link drops to `≤ 2–3×/week`. |
 | **`native-video`** (`15–30s` MP4) | 3D sightline demos, live interactive UI workflows | Punchy 2-line setup + looping native video. Linkless by default or selective `self_reply` within weekly cap. |
-| **`thread`** (`3–7` tweets) | Tutorials, honest tool comparisons, build-in-public teardowns | Tweet 1: sharp hook + visual (zero links). Tweets 2–N: one concrete step/fact per tweet. Optional `self_reply` with verified link when `link_in_reply: true`. |
+| **`thread`** (`3–7` tweets) | Deep tutorials, honest tool comparisons, build-in-public teardowns (selective, not every run on tiny accounts) | Tweet 1: sharp hook + visual (zero links). Tweets 2–N: one concrete step/fact per tweet. Optional `self_reply` with verified link when `link_in_reply: true`. |
 | **`quote-tweet`** | Event announcements, craft challenges, relevant community showcases | Read full target tweet first; add concrete new value or comparison without hijacking or dunking (linkless by default). |
-| **`listening-reply`** (`1–2` replies/day) | **Fresh `1–6h`** live users asking a concrete comparison or workflow question | Pure factual help (with custom screenshot when helpful) + **ZERO external URLs or bare domains unless the user explicitly asked for a tool/link (`link_requested: true`)**. Never copy-paste identical wording. |
+| **`listening-reply`** (`2–3` replies/run; required companion on `< 500` accounts) | **Fresh `1–6h` (up to `24h` in sparse niches)** live users asking a concrete comparison or workflow question | Pure factual help (with custom screenshot when helpful) + **ZERO external URLs or bare domains unless the user explicitly asked for a tool/link (`link_requested: true`)**. Never copy-paste identical wording. |
 
 ---
 
-## 2. Daily High-Intent Listening Triage (`f=live`)
+## 2. High-Intent Listening Triage (`f=live`) — Core Low-Follower Growth Loop
 
-When including `listening-reply` in a daily run (signed-in browser, read-only scan before any authorized reply):
+Run a signed-in read-only scan on every promotion cycle for low-follower accounts (before any authorized reply) and save candidate replies to a dedicated dispatch file (e.g., `dispatches/x_replies.json`):
 
 1. Open targeted live queries (`https://x.com/search?q=<exact-phrase>&f=live`) or a curated X List (`https://x.com/i/lists/<id>`).
-2. **Prioritize posts from the last `1–6 hours`** (golden visibility window — avoid 2–3 day old threads where top replies already captured all attention). Only go up to `12–24h` if the question still has `0–2` replies.
+2. **Prioritize posts from the last `1–6 hours`** (golden visibility window — avoid 2–3 day old threads where top replies already captured all attention). In lower-volume craft/niche verticals, expand up to **`24h`** when the question still has `0–2` replies.
 3. Score candidates quickly (1–10):
    - **ICP & intent fit (2x):** explicitly asking a question, comparing options, or hitting a concrete frustration
    - **Actionable help (2x):** you can give specific real numbers, a custom screenshot, or a concrete tip
    - **Vibe & recency (1x):** genuine question (skip rants, spam bots, hostile dunks, or buried 500-reply megathreads)
-4. Cap at **1–2 high-signal replies per run**, spaced cleanly, with freshly written wording every time. Always verify the target tweet URL and read existing replies first so you don't repeat what someone already answered. Keep replies **100% link-free and bare-domain-free** unless the author explicitly asked for a tool or URL (`"link_requested": true`).
+4. Target **2–3 high-signal replies per run** (spaced cleanly across minutes, never rapid-fire bursts), with freshly written wording every time. Always verify the target tweet URL and read existing replies first so you don't repeat what someone already answered. Keep replies **100% link-free and bare-domain-free** unless the author explicitly asked for a tool or URL (`"link_requested": true`).
 
 ---
 
@@ -62,8 +62,9 @@ When including `listening-reply` in a daily run (signed-in browser, read-only sc
 ## 4. X Web Composer Publishing, Search Ban Audit & Cooldown Guardrails
 
 1. Confirm signed-in `@handle` first. If signed out, locked, or rate-limited, stop and pause `x` cleanly without bypassing any challenge.
-2. Attach QA-passed media first and verify the uploaded thumbnail/video preview renders before entering text.
-3. Reserve `send-pending` in the ledger before clicking Post. If submission redirects ambiguously or times out, inspect `https://x.com/<handle>` before retrying to prevent duplicate posts.
-4. When `link_in_reply: true` is active, open the created `/status/<id>` permalink, post the self-reply with verified URL(s), and confirm the reply status ID attaches cleanly.
-5. **Search Ban / Reply Deboost check:** periodically search `from:<handle>` in a logged-out browser (or inspect whether replies get collapsed under `"Show probable spam"`). If deboosting or a Search Ban appears, pause `x` for **48–72 hours** (`promo_hub.py channel-set x --state paused`) with zero automated posts or link replies before resuming with linkless engagement.
-6. Check signed-in author view AND an independent incognito tab (closing the temporary tab right after). If incognito hits X's login wall, mark `verified_logged_out: false` explicitly rather than guessing.
+2. **Inline reply focus & media upload:** for inline replies on a `/status/<id>` page, **focus `[data-testid="tweetTextarea_0"]` first** so X expands the reply composer toolbar and attaches `input[data-testid="fileInput"]` to the active reply box. Always attach QA-passed media and verify the uploaded thumbnail/video preview finishes rendering before clicking Post.
+3. **DraftJS URL paste hygiene (prevent mangled links):** whenever composing a post, self-reply, or requested-link reply containing a URL, **never rely on DraftJS `insertText` or simulated character typing** — DraftJS frequently splits or corrupts query strings (`?utm_source=x`). Dispatch a synthetic **`ClipboardEvent('paste')`** with the exact plain-text payload into the focused editor, confirm the preview renders intact, and after publishing verify `entities.urls[0].expanded_url` via X's Syndication endpoint (`https://cdn.syndication.twimg.com/tweet-result?id=<status_id>`) or the live DOM anchor.
+4. Reserve `send-pending` in the ledger before clicking Post. If submission redirects ambiguously or times out, inspect `https://x.com/<handle>` before retrying to prevent duplicate posts.
+5. When `link_in_reply: true` is active, open the created `/status/<id>` permalink, post the self-reply via `ClipboardEvent('paste')` with verified URL(s), verify the published `expanded_url` via Syndication, and confirm the reply status ID attaches cleanly.
+6. **Search Ban / Reply Deboost check:** periodically search `from:<handle>` in a logged-out browser (or inspect whether replies get collapsed under `"Show probable spam"`). If deboosting or a Search Ban appears, pause `x` for **48–72 hours** (`promo_hub.py channel-set x --state paused`) with zero automated posts or link replies before resuming with linkless engagement.
+7. Check signed-in author view AND an independent incognito tab (closing the temporary tab right after). If incognito hits X's login wall, mark `verified_logged_out: false` explicitly rather than guessing.
