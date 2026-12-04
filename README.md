@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with zero-friction product UX and dual-audience SEO/AI content design, GA4 + self-hosted Umami site analytics standardization, backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, and Pinterest promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with zero-friction product UX and dual-audience SEO/AI content design, research-first engineering proposals (`deep-proposal`) and verified end-to-end delivery (`ship-flow`), GA4 + self-hosted Umami site analytics standardization, backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, and Pinterest promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -15,6 +15,8 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `serp-competition-auditor` | Audits a live SERP at page and operator level instead of declaring a niche easy from a single score. |
 | `solo-business-evaluator` | Tests whether an opportunity is realistic, defensible, and monetizable for a solo builder. |
 | `product-ux-design` | Designs and audits zero-doc web UX (working entry above the fold, `<= 3`-step first value without forced upfront signup, defaults/examples, concise happy-path UI copy, progressive disclosure, real edge states, and explicit auth/payment/privacy/error exceptions) alongside below-the-fold or dedicated docs/FAQs/JSON-LD/`llms.txt` structured for SEO, AI retrieval (GEO/agents), and search-landing humans. |
+| `deep-proposal` | Research-first architecture and product proposal workflow before coding: inspects actual repo state, studies real competitors and official best practices, stress-tests complex plans via 2–3 independent multi-angle subagents (synthesized without raw role-play transcripts), attaches isolated visual demos or comparison charts when applicable, and returns a concise 1-2-3 decision plan without modifying production code. |
+| `ship-flow` | End-to-end engineering delivery workflow from approved plan to verified handover: optional isolated worktree setup, root-cause implementation with build/test/data steps and self-authored project-skill sync (never editing third-party installed skills), independent fresh-subagent code review and fix loop, real-browser desktop and mobile UI/UX QA and fix loop, and final handover via local preview (`preview`, default) or PR release with live production verification (`release`). |
 | `site-analytics-setup` | Audits, standardizes, and visually/data-verifies GA4 and self-hosted Umami (v3+) setups (14-month retention, low-DAU thresholding guardrails, Search Console linkage, chart-first 11-card GA4 Reports Snapshot, Umami funnels/goals/ChatGPT-UTM segments, scalable multi-site Dashboard, single-site Boards) and diagnoses GA4-vs-Umami traffic/attribution discrepancies. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
@@ -30,7 +32,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The twenty-one directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The twenty-three directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -104,7 +106,13 @@ Install the GA4 + Umami site analytics setup Skill:
 npx skills add . --skill site-analytics-setup --agent codex --global --yes
 ```
 
-Install all twenty-one Skills:
+Install the research-first proposal and end-to-end delivery workflow Skills:
+
+```bash
+npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
+```
+
+Install all twenty-three Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -150,6 +158,21 @@ Use $serp-competition-auditor to audit the US mobile SERP for "free invoice gene
 ```
 
 No Skill guarantees rankings, traffic, revenue, or followers. Volatile claims must carry a source, relevant scope, and observation date.
+
+## Research-first proposals & end-to-end delivery (`deep-proposal` & `ship-flow`)
+
+`deep-proposal` and `ship-flow` separate thinking from shipping so solo builders can benchmark and decide fast without cluttering production code, then execute approved work through a repeatable verification gate:
+
+- `deep-proposal` stays strictly read-only on production code, inspects actual repository state alongside real competitors and official best practices, runs 2–3 independent multi-angle subagents to stress-test complex trade-offs (synthesizing critiques cleanly instead of dumping `PM:/UI:` role transcripts), attaches isolated visual demos or charts for UI/data decisions, and outputs a concise 1-2-3 plan ready for approval.
+- `ship-flow` takes an approved plan end-to-end: isolates work in a dedicated branch/worktree when appropriate, implements the structural root-cause fix without dead fallbacks or tombstone tests, runs required builds/tests/data steps, keeps **self-authored** project skills in sync (without touching third-party installed skills), runs an independent subagent review + fix loop, runs real-browser desktop and mobile UI/UX QA + fix loop for visual changes, and finishes with either a running local `preview` (default) or an authorized PR `release` plus live production verification.
+
+```text
+Use $deep-proposal to research how our caching and routing compare to top competitors, stress-test the trade-offs with independent subagents, and return a concise 1-2-3 plan without modifying production code.
+```
+
+```text
+Use $ship-flow to implement the approved plan in an isolated worktree, complete required data and self-authored skill updates, run independent subagent review and real-browser desktop/mobile QA, and leave a local preview URL ready for my inspection.
+```
 
 ## Product UX & dual-audience content design
 
@@ -316,6 +339,9 @@ opc-skills/
 │   ├── keyword-demand-validator/
 │   ├── serp-competition-auditor/
 │   ├── solo-business-evaluator/
+│   ├── product-ux-design/
+│   ├── deep-proposal/
+│   ├── ship-flow/
 │   ├── site-analytics-setup/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/

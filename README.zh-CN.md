@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、深度研究先出方案（`deep-proposal`）与端到端工程交付闭环（`ship-flow`）、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 二十一个平级 Skill
+## 二十三个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -13,6 +13,8 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `serp-competition-auditor` | 从页面、运营者、搜索意图和 SERP 功能层面检查真实竞争。 |
 | `solo-business-evaluator` | 判断机会是否适合独立开发者实施、维护、防守和变现。 |
 | `product-ux-design` | 设计并审计零文档、低摩擦的 Web 产品交互与双受众内容结构：交互面（Surface A）首屏直达可用工具、首次价值 `<= 3` 步且不强制前置登录、默认值与一键示例、精简正常路径文案、渐进式披露、补齐真实边界态，并保留密码/付款/隐私/报错四大高注意力例外；内容面（Surface B）将文档、FAQ、指南、JSON-LD 与 `/llms.txt` 隔离到折下或独立可收录路由，兼顾 SEO、AI/GEO 检索与搜索空降真人。 |
+| `deep-proposal` | 先深研出方案再动手（不改生产代码）：检查真实代码现状、研究竞品与官方最佳实践、对复杂方案拉 2–3 个独立子 Agent 多角度评审并内部消化（不输出角色分栏长文）、UI/数据选型先附隔离 Demo 或对比图，输出 1-2-3 精简拍板方案。 |
+| `ship-flow` | 端到端工程交付闭环：按需独立 worktree 隔离、从架构层面根治实现（不留废 fallback/兼容壳/墓碑测试）并同步必要数据与项目自有 Skill（禁改第三方已安装 Skill）、独立新子 Agent Review + Fix 闭环、真实浏览器 Desktop + Mobile UI/UX QA + Fix 闭环，按需以本地预览（`preview`，默认）或 PR 发版 + 线上验收（`release`）收尾。 |
 | `site-analytics-setup` | 审计、标准化配置并可视化/数据双验收独立站的 GA4 与自托管 Umami（v3+）后台（14 个月事件保留、低日活关闭 Google Signals 防数据阈值隐藏、Search Console 关联、带顶部折线图的 11 卡 GA4 报告概况、Umami 漏斗/目标/ChatGPT 细分、可扩展双站 Dashboard 与单站转化 Board），并排查双端流量与归因口径差异。 |
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
@@ -102,7 +104,13 @@ npx skills add . --skill product-ux-design --agent codex --yes
 npx skills add . --skill site-analytics-setup --agent codex --global --yes
 ```
 
-安装全部二十一个 Skill：
+安装先出方案与端到端工程交付工作流 Skill：
+
+```bash
+npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
+```
+
+安装全部二十三个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -126,6 +134,21 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 只安装 `x-post-writer` 也不会自动安装选题 Skill。需要从最新消息开始时，使用上面的成对安装命令，并让运行环境同时提供这两个 Skill。它们不会自行安装、建立定时任务或发帖。公开仓库安装命令只有在这些新增改动推送后才会包含新 Skill。
 
 公开提交到 Plugins Directory 还需要经过验证的开发者或企业身份、政策声明、评审用例和通过 Skill 扫描。对于当前这个纯 Skills Plugin，网站、支持、隐私和条款 URL 是可选项；如填写，必须是与发布者匹配的真实公开 HTTPS 地址。详见 [发布检查清单](docs/release-checklist.md)。
+
+## 深度研究方案与端到端工程交付（`deep-proposal` & `ship-flow`）
+
+这两个 Skill 把「先想清楚再动手」和「高标准闭环交付」拆开固化，省去每次重复叮嘱评审、真实 QA 与发版纪律：
+
+- `deep-proposal` 只研不改生产代码：核查真实代码现状、竞品实现与官方最佳实践；面对复杂或架构级决策时，派 2–3 个不同视角的独立子 Agent 交叉评审并内部消化（绝不把 `PM:/UI:` 角色分栏原文堆给用户）；遇到视觉/UI 或数据选型先出隔离 Demo 或对比图表；最终用「结论先行 + 1-2-3 方案 + 单个拍板问题」交付。
+- `ship-flow` 承接已确认方案并跑完交付闭环：按需在独立 worktree/分支隔离开发、架构级根治（不打补丁、不留无用 fallback/墓碑测试）、补齐必需构建/测试/数据步骤并同步受影响的**项目自有** Skill（严禁修改第三方安装的 Skill）、启动独立全新子 Agent 做 Code Review + Fix 循环、用真实浏览器做 Desktop 与 Mobile 双端 UI/UX QA + Fix 循环，最后按授权二选一收尾——默认本地起服给预览链接（`preview`），明确授权发版时走 PR 合并并完成线上真实 URL 验收（`release`）。
+
+```text
+用 $deep-proposal 结合当前代码和主流竞品，深度研究这套缓存与路由方案怎么优化，复杂权衡拉多视角子 Agent 评审后，给 1-2-3 精简方案（先别改生产代码）。
+```
+
+```text
+用 $ship-flow 在独立 worktree 按方案实施，同步必要数据和自有 Skill，做独立子 Agent Review 和真实浏览器桌面/移动端 QA，完事本地启动给我看。
+```
 
 ## 零文档产品交互与 SEO/AI 双受众内容设计
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Deep Proposal"
+  short_description: "Research-first architecture and product proposal before coding"
+  default_prompt: "Use $deep-proposal to research the codebase, real competitors, and best practices, stress-test complex trade-offs with independent subagents, attach an isolated demo or chart if visual/data choices are involved, and return a concise 1-2-3 proposal without editing production code."

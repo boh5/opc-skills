@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ship Flow"
+  short_description: "Worktree, root-cause build, subagent review, real QA, preview or release"
+  default_prompt: "Use $ship-flow to implement the approved plan cleanly in an isolated worktree if needed, update required data and self-authored project skills, run an independent subagent review and fix loop, run real-browser desktop and mobile UI/UX QA and fix loop, and finish with local preview or PR release plus live verification."
