@@ -9,6 +9,7 @@ Load this reference when writing `pack.json`, configuring cross-project shared c
 Keep all mutable state and generated packs inside the caller's workspace (never inside the installed Skill directory, and keep both directories out of Git):
 
 - **Project ledger:** `<workspace>/.promo-studio/<profile>/state.sqlite`
+- **Confirmed per-channel account bindings (plain text, local-only):** `<workspace>/.promo-studio/<profile>/accounts.json`
 - **Optional shared account-level channel locks:** `<shared-dir>/.promo-channels.json` (passed via `--channel-locks <abs-path>` when multiple projects share the same browser accounts)
 - **Dated campaign packs:** `<workspace>/.local/promo-packs/<YYYY-MM-DD>-<topic-slug>/`
   - `pack.json` — canonical `opc-promo-pack/v1` master brief & asset manifest
@@ -78,6 +79,36 @@ Before scaling daily cross-posting, classify each social account conservatively:
 - **`warming` (clean search indexing, stable impressions, verified bio/domain):** gradually increase cadence while monitoring 24h search visibility (`from:<handle>` on X, TikTok search index, YouTube Shorts stay-vs-swipe rate, Reddit 5-minute survival).
 - **`established` (verified audience engagement, claimed domains, healthy CQS/trust):** full multi-format rotation while keeping all platform anti-spam caps intact.
 
+### Per-Project Confirmed Account Bindings (`accounts.json`)
+
+Different operators legitimately organize social accounts differently (for example: one primary Google account hosting separate YouTube Brand Account sub-channels per project, separate dedicated login accounts per brand, or one shared personal maker account on platforms that do not support sub-channels). Rather than hardcoding one strategy inside a Skill, `promo-studio` persists the user's confirmed decision in plain text at `<workspace>/.promo-studio/<profile>/accounts.json` (gitignored so login emails never leak into Git):
+
+```json
+{
+  "version": 1,
+  "channels": {
+    "youtube": {
+      "login_account": "owner@example.com",
+      "target_handle": "@projectchannel",
+      "target_name": "Project Name",
+      "target_id": "UCxxxxxxxxxxxxxxxxxxxxxx",
+      "channel_mode": "subchannel",
+      "allow_switch_login_account": false,
+      "allow_switch_subchannel": true,
+      "allow_create_channel": false,
+      "confirmed_by_user": true,
+      "notes": "Dedicated Brand Account sub-channel under primary Google account",
+      "updated_at": "2026-12-05T15:30:00Z"
+    }
+  }
+}
+```
+
+Enforcement contract:
+- **First run / unbound channel:** inspect signed-in browser sessions read-only (never switching, creating, or posting), ask the user to choose the login account, target channel/handle/board, and policy flags, then save via `promo_hub.py account-set <channel> ...`.
+- **Fail-closed publish gate:** `promo_hub.py record-dispatch --status send-pending` rejects any channel that lacks a valid `confirmed_by_user: true` binding in `accounts.json`.
+- **Strict boundary adherence:** agents MUST verify both `login_account` and target identity before publishing, MUST NOT switch top-level login accounts when `allow_switch_login_account` is `false`, MUST NOT switch sub-channels when `allow_switch_subchannel` is `false`, and MUST NOT create channels when `allow_create_channel` is `false`.
+
 ### Shared Account-Level Channel Locks (`--channel-locks`)
 
 When one solo founder operates multiple projects (e.g., `project-a` and `project-b`) using the **same logged-in Chrome accounts** (such as a shared personal maker X account or during transition before separating niche accounts), pass the same `--channel-locks <abs-path>` file (for example `/abs/path/to/shared/.promo-channels.json`) in every project's commands and schedules.
@@ -124,8 +155,11 @@ Global flags (`--workspace`, `--profile`, `--channel-locks`) may appear before o
 | Subcommand | Required / Key Flags | Purpose |
 | --- | --- | --- |
 | `init` | `--workspace <dir> --project <slug> --origin <https://...> [--profile <slug>]` | Create per-project SQLite ledger once |
-| `channels` | `[--workspace <dir>] [--channel-locks <json>]` | Show resolved `enabled` / `paused` / `disabled` state for all 5 channels |
+| `channels` | `[--workspace <dir>] [--channel-locks <json>]` | Show resolved `enabled` / `paused` / `disabled` state and `accounts.json` binding status for all 5 channels |
 | `channel-set <ch>` | `--state enabled\|paused\|disabled --scope local\|shared\|both [--reason <txt>] [--until YYYY-MM-DD]` | Toggle one channel locally, across shared accounts, or both |
+| `accounts` | `--workspace <dir> [--channel <ch>]` | Inspect user-confirmed login accounts, target channels/handles, and switch/create boundaries in `accounts.json` |
+| `account-set <ch>` | `--workspace <dir> --login-account <id> [--target-handle <h>] [--target-name <n>] [--target-id <id>] [--channel-mode subchannel\|dedicated-account\|shared-account] [--allow-switch-login-account true\|false] [--allow-switch-subchannel true\|false] [--allow-create-channel true\|false]` | Persist a user-confirmed per-channel account binding in plain-text `accounts.json` (all switch/create flags default `false`) |
+| `account-clear <ch>` | `--workspace <dir>` | Remove a channel's binding from `accounts.json` so onboarding confirms again |
 | `status` | `--workspace <dir> [--days 30]` | Inspect recent dispatches and channel switches |
 | `check-candidate` | `--workspace <dir> --topic-key <slug> [--url <url>] [--channel <ch>] [--cooldown-days 14]` | Check 14-day publish cooldown (stripping `utm_*`) & channel lock |
 | `verify-urls` | `<url1> [<url2> ...]` | Verify live HTTP `200` without soft-404 `<title>` or `/login` redirects |

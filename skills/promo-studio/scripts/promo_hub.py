@@ -35,6 +35,7 @@ UTM_PARAMS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_te
 UTM_PARAM_SET = set(UTM_PARAMS)
 SAFE_UTM_VALUE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,99}$", re.I)
 CHANNEL_STATES = ("enabled", "paused", "disabled")
+ACCOUNT_CHANNEL_MODES = ("subchannel", "dedicated-account", "shared-account")
 MEDIA_TIERS = ("video_9x16", "video_16x9", "pin_2x3", "stills", "plan_only", "blocked")
 DISPATCH_STATUSES = (
     "drafted",
@@ -322,6 +323,125 @@ def db_path_for(workspace: str, profile: str) -> Path:
     return ws / ".promo-studio" / prof / "state.sqlite"
 
 
+def accounts_path_for(workspace: str, profile: str) -> Path:
+    return db_path_for(workspace, profile).parent / "accounts.json"
+
+
+def parse_bool_arg(value: str, flag: str) -> bool:
+    low = str(value).strip().lower()
+    if low in ("true", "1", "yes"):
+        return True
+    if low in ("false", "0", "no"):
+        return False
+    fail(f"{flag} must be 'true' or 'false', got '{value}'")
+    return False
+
+
+def load_accounts_manifest(path: Path) -> tuple[dict, bool]:
+    if not path.is_file():
+        return {"version": 1, "channels": {}}, False
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        fail(f"Invalid JSON in account bindings file {path}: {exc}")
+    if not isinstance(loaded, dict):
+        fail(f"Account bindings file {path} root must be a JSON object")
+    channels = loaded.get("channels")
+    if channels is None:
+        loaded["channels"] = {}
+    elif not isinstance(channels, dict):
+        fail(f"Account bindings file {path} 'channels' field must be a JSON object")
+    loaded.setdefault("version", 1)
+    return loaded, True
+
+
+def validate_account_entry(channel: str, entry: object) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    if not isinstance(entry, dict):
+        return False, [f"channel '{channel}' binding must be a JSON object"]
+
+    login_account = str(entry.get("login_account") or "").strip()
+    target_handle = str(entry.get("target_handle") or "").strip()
+    target_name = str(entry.get("target_name") or "").strip()
+    target_id = str(entry.get("target_id") or "").strip()
+    channel_mode = entry.get("channel_mode")
+
+    if not login_account:
+        errors.append("missing non-empty 'login_account'")
+    elif PLACEHOLDER_RE.search(login_account):
+        errors.append("'login_account' contains unresolved placeholder token")
+
+    if not any((target_handle, target_name, target_id)):
+        errors.append("at least one of 'target_handle', 'target_name', or 'target_id' is required")
+    for field_name, field_val in (
+        ("target_handle", target_handle),
+        ("target_name", target_name),
+        ("target_id", target_id),
+    ):
+        if field_val and PLACEHOLDER_RE.search(field_val):
+            errors.append(f"'{field_name}' contains unresolved placeholder token")
+
+    if channel_mode is not None and channel_mode not in ACCOUNT_CHANNEL_MODES:
+        errors.append(f"'channel_mode' must be one of {ACCOUNT_CHANNEL_MODES}, got '{channel_mode}'")
+
+    for flag_name in ("allow_switch_login_account", "allow_switch_subchannel", "allow_create_channel"):
+        if not isinstance(entry.get(flag_name), bool):
+            errors.append(f"'{flag_name}' must be a boolean (true/false)")
+
+    if entry.get("confirmed_by_user") is not True:
+        errors.append("'confirmed_by_user' must be true")
+
+    return len(errors) == 0, errors
+
+
+def resolve_account_bindings(workspace: str | None, profile: str) -> tuple[Path | None, bool, dict[str, dict | None], dict[str, list[str]], list[str], list[str]]:
+    if not workspace:
+        return None, False, {ch: None for ch in CHANNELS}, {}, [], list(CHANNELS)
+    acc_path = accounts_path_for(workspace, profile)
+    manifest, exists = load_accounts_manifest(acc_path)
+    raw_channels = manifest.get("channels", {})
+    bindings: dict[str, dict | None] = {}
+    errors_by_channel: dict[str, list[str]] = {}
+    bound: list[str] = []
+    unbound: list[str] = []
+    for ch in CHANNELS:
+        entry = raw_channels.get(ch)
+        if entry is None:
+            bindings[ch] = None
+            unbound.append(ch)
+            continue
+        ok, errs = validate_account_entry(ch, entry)
+        if ok:
+            bindings[ch] = entry
+            bound.append(ch)
+        else:
+            bindings[ch] = None
+            errors_by_channel[ch] = errs
+            unbound.append(ch)
+    return acc_path, exists, bindings, errors_by_channel, bound, unbound
+
+
+def _enforce_account_binding_gate(workspace: str, profile: str, channel: str) -> dict:
+    acc_path = accounts_path_for(workspace, profile)
+    manifest, exists = load_accounts_manifest(acc_path)
+    entry = manifest.get("channels", {}).get(channel)
+    if not exists or entry is None:
+        fail(
+            f"Fail-closed account binding gate blocked send-pending for '{channel}': "
+            f"no confirmed account binding in {acc_path}. "
+            f"Inspect signed-in browser accounts read-only, confirm login_account, target channel/handle, "
+            f"and switch/create boundaries with the user, then run `promo_hub.py account-set {channel} ...` before publishing."
+        )
+    ok, errs = validate_account_entry(channel, entry)
+    if not ok:
+        fail(
+            f"Fail-closed account binding gate blocked send-pending for '{channel}': "
+            f"invalid binding in {acc_path} ({'; '.join(errs)}). "
+            f"Re-confirm with the user and update via `promo_hub.py account-set {channel} ...`."
+        )
+    return entry
+
+
 def connect_db(path: Path, create: bool = False) -> sqlite3.Connection:
     if not create and not path.is_file():
         fail(f"Ledger not initialized at {path}. Run 'init' first.")
@@ -480,6 +600,12 @@ def cmd_channels(args: argparse.Namespace) -> dict:
     finally:
         if conn is not None:
             conn.close()
+    acc_path, acc_exists, bindings, acc_errors, bound, unbound = resolve_account_bindings(args.workspace, args.profile)
+    for ch in CHANNELS:
+        resolved[ch]["account_bound"] = bindings[ch] is not None
+        resolved[ch]["account"] = bindings[ch]
+        if ch in acc_errors:
+            resolved[ch]["account_errors"] = acc_errors[ch]
     enabled = [ch for ch, info in resolved.items() if info["allowed"]]
     blocked = {ch: info for ch, info in resolved.items() if not info["allowed"]}
     return {
@@ -487,7 +613,102 @@ def cmd_channels(args: argparse.Namespace) -> dict:
         "enabled_channels": enabled,
         "blocked_channels": blocked,
         "channels": resolved,
+        "accounts_file": str(acc_path) if acc_path else None,
+        "accounts_file_exists": acc_exists,
+        "bound_channels": bound,
+        "unbound_channels": unbound,
         "shared_locks_file": str(Path(args.channel_locks).expanduser().resolve()) if args.channel_locks else None,
+    }
+
+
+def cmd_accounts(args: argparse.Namespace) -> dict:
+    if not args.workspace:
+        fail("--workspace is required for 'accounts'")
+    acc_path, exists, bindings, errors_by_channel, bound, unbound = resolve_account_bindings(args.workspace, args.profile)
+    if args.channel:
+        ch = args.channel.strip().lower()
+        return {
+            "ok": True,
+            "accounts_file": str(acc_path),
+            "exists": exists,
+            "channel": ch,
+            "bound": bindings[ch] is not None,
+            "account": bindings[ch],
+            "errors": errors_by_channel.get(ch, []),
+        }
+    return {
+        "ok": True,
+        "accounts_file": str(acc_path),
+        "exists": exists,
+        "bound_channels": bound,
+        "unbound_channels": unbound,
+        "accounts": bindings,
+        "errors_by_channel": errors_by_channel,
+    }
+
+
+def cmd_account_set(args: argparse.Namespace) -> dict:
+    if not args.workspace:
+        fail("--workspace is required for 'account-set'")
+    channel = args.channel.strip().lower()
+    if channel not in CHANNELS:
+        fail(f"Unsupported channel '{channel}'; expected one of {CHANNELS}")
+
+    login_account = (args.login_account or "").strip()
+    target_handle = (args.target_handle or "").strip() or None
+    target_name = (args.target_name or "").strip() or None
+    target_id = (args.target_id or "").strip() or None
+    notes = (args.notes or "").strip() or None
+    channel_mode = args.channel_mode.strip().lower() if args.channel_mode else None
+
+    entry = {
+        "login_account": login_account,
+        "target_handle": target_handle,
+        "target_name": target_name,
+        "target_id": target_id,
+        "channel_mode": channel_mode,
+        "allow_switch_login_account": parse_bool_arg(args.allow_switch_login_account, "--allow-switch-login-account"),
+        "allow_switch_subchannel": parse_bool_arg(args.allow_switch_subchannel, "--allow-switch-subchannel"),
+        "allow_create_channel": parse_bool_arg(args.allow_create_channel, "--allow-create-channel"),
+        "confirmed_by_user": True,
+        "notes": notes,
+        "updated_at": utc_now(),
+    }
+    ok, errs = validate_account_entry(channel, entry)
+    if not ok:
+        fail(f"Invalid account binding for '{channel}': {'; '.join(errs)}")
+    if notes and PLACEHOLDER_RE.search(notes):
+        fail("notes contains unresolved placeholder token")
+
+    acc_path = accounts_path_for(args.workspace, args.profile)
+    manifest, _ = load_accounts_manifest(acc_path)
+    acc_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest["channels"][channel] = entry
+    acc_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {
+        "ok": True,
+        "accounts_file": str(acc_path),
+        "channel": channel,
+        "account": entry,
+    }
+
+
+def cmd_account_clear(args: argparse.Namespace) -> dict:
+    if not args.workspace:
+        fail("--workspace is required for 'account-clear'")
+    channel = args.channel.strip().lower()
+    if channel not in CHANNELS:
+        fail(f"Unsupported channel '{channel}'; expected one of {CHANNELS}")
+    acc_path = accounts_path_for(args.workspace, args.profile)
+    manifest, exists = load_accounts_manifest(acc_path)
+    removed = manifest.get("channels", {}).pop(channel, None) is not None
+    if exists:
+        acc_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {
+        "ok": True,
+        "accounts_file": str(acc_path),
+        "channel": channel,
+        "removed": removed,
     }
 
 
@@ -590,12 +811,18 @@ def cmd_status(args: argparse.Namespace) -> dict:
             if len(recent) < 20:
                 recent.append(dict(r))
         channels = resolve_channels(conn, args.channel_locks)
+    acc_path, acc_exists, bindings, _, bound, unbound = resolve_account_bindings(args.workspace, args.profile)
     return {
         "ok": True,
         "db_path": str(path),
+        "accounts_file": str(acc_path) if acc_path else None,
+        "accounts_file_exists": acc_exists,
         "project": prof["project"],
         "origin": prof["origin"],
         "channels": channels,
+        "bound_channels": bound,
+        "unbound_channels": unbound,
+        "accounts": bindings,
         "window_days": args.days,
         "counts_by_status": by_status,
         "counts_by_channel": by_channel,
@@ -724,6 +951,7 @@ def cmd_record_dispatch(args: argparse.Namespace) -> dict:
             )
 
         if args.status == "send-pending":
+            _enforce_account_binding_gate(args.workspace, args.profile, args.channel)
             _enforce_pack_media_gate(args.pack_dir, args.channel, fmt)
 
         existing = conn.execute("SELECT * FROM dispatches WHERE dispatch_key = ?", (dispatch_key,)).fetchone()
@@ -1237,6 +1465,7 @@ def cmd_render_summary(args: argparse.Namespace) -> dict:
 
     dispatches = []
     channels_state = {}
+    bindings: dict[str, dict | None] = {}
     if args.workspace:
         dbp = db_path_for(args.workspace, args.profile)
         if dbp.is_file():
@@ -1247,6 +1476,7 @@ def cmd_render_summary(args: argparse.Namespace) -> dict:
                     (normalize_slug(str(pack.get("topic_key", "")), "topic_key"),),
                 ).fetchall()
                 dispatches = [dict(r) for r in rows]
+        _, _, bindings, _, _, _ = resolve_account_bindings(args.workspace, args.profile)
 
     lines = [
         f"# Promo Campaign Summary · {pack.get('title', pack.get('topic_key', ''))}",
@@ -1280,6 +1510,30 @@ def cmd_render_summary(args: argparse.Namespace) -> dict:
         for ch, info in channels_state.items():
             extra = f" ({info['source']}: {info['reason']})" if not info["allowed"] else ""
             lines.append(f"- `{ch}`: `{info['effective_state']}`{extra}")
+
+    if args.workspace and bindings:
+        summary_channels = [
+            ch for ch in CHANNELS
+            if (channels_state.get(ch, {}).get("allowed", False) or bindings.get(ch) is not None)
+        ]
+        if summary_channels:
+            lines.extend(["", "## Target Accounts (Confirmed Bindings)", ""])
+            for ch in summary_channels:
+                acc = bindings.get(ch)
+                if acc:
+                    target_parts = [p for p in (acc.get("target_name"), acc.get("target_handle"), acc.get("target_id")) if p]
+                    target_str = " / ".join(target_parts)
+                    mode_str = f" [{acc['channel_mode']}]" if acc.get("channel_mode") else ""
+                    policies = (
+                        f"switch-login=`{str(acc['allow_switch_login_account']).lower()}`, "
+                        f"switch-subchannel=`{str(acc['allow_switch_subchannel']).lower()}`, "
+                        f"create-channel=`{str(acc['allow_create_channel']).lower()}`"
+                    )
+                    lines.append(f"- `{ch}`: login `{acc['login_account']}` → `{target_str}`{mode_str} ({policies})")
+                else:
+                    lines.append(
+                        f"- `{ch}`: **UNBOUND** — confirm login account, target channel/handle, and switch/create policies with the user via `promo_hub.py account-set {ch}` before publishing."
+                    )
 
     if dispatches:
         lines.extend(["", "## Platform Dispatches", ""])
@@ -1318,6 +1572,24 @@ def build_parser() -> argparse.ArgumentParser:
     s_cset.add_argument("--reason", help="Reason for pausing or disabling")
     s_cset.add_argument("--until", help="Optional resume date YYYY-MM-DD (paused only)")
     s_cset.add_argument("--scope", default="local", choices=("local", "shared", "both"))
+
+    s_accs = sub.add_parser("accounts", parents=[shared], help="Inspect user-confirmed per-channel account bindings in accounts.json")
+    s_accs.add_argument("--channel", choices=CHANNELS, help="Optional single channel to inspect")
+
+    s_aset = sub.add_parser("account-set", parents=[shared], help="Persist user-confirmed login account, target channel/handle, and switch/create policies in accounts.json")
+    s_aset.add_argument("channel", choices=CHANNELS)
+    s_aset.add_argument("--login-account", required=True, help="Top-level browser login account (e.g., Google email or platform login handle)")
+    s_aset.add_argument("--target-handle", help="Public @handle / username on the platform")
+    s_aset.add_argument("--target-name", help="Display channel name or default board name")
+    s_aset.add_argument("--target-id", help="Stable platform channel/account ID (e.g., YouTube UC... channel ID)")
+    s_aset.add_argument("--channel-mode", choices=ACCOUNT_CHANNEL_MODES, help="Account topology chosen by the user")
+    s_aset.add_argument("--allow-switch-login-account", default="false", help="Allow switching top-level login accounts (true|false, default false)")
+    s_aset.add_argument("--allow-switch-subchannel", default="false", help="Allow switching sub-channels/Brand Accounts inside the bound login account (true|false, default false)")
+    s_aset.add_argument("--allow-create-channel", default="false", help="Allow creating a new channel/board without asking again (true|false, default false)")
+    s_aset.add_argument("--notes", help="Optional operator notes")
+
+    s_aclr = sub.add_parser("account-clear", parents=[shared], help="Remove a channel's binding from accounts.json so onboarding asks again")
+    s_aclr.add_argument("channel", choices=CHANNELS)
 
     s_st = sub.add_parser("status", parents=[shared], help="Show project status, channel switches, and recent dispatches")
     s_st.add_argument("--days", type=int, default=30)
@@ -1385,6 +1657,12 @@ def main() -> None:
         out, code = cmd_channels(args), 0
     elif args.cmd == "channel-set":
         out, code = cmd_channel_set(args), 0
+    elif args.cmd == "accounts":
+        out, code = cmd_accounts(args), 0
+    elif args.cmd == "account-set":
+        out, code = cmd_account_set(args), 0
+    elif args.cmd == "account-clear":
+        out, code = cmd_account_clear(args), 0
     elif args.cmd == "status":
         out, code = cmd_status(args), 0
     elif args.cmd == "check-candidate":

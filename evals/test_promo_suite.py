@@ -154,7 +154,42 @@ class PromoStudioHubTest(unittest.TestCase):
             chk_dry = run_py(PROMO_HUB, "check-candidate", "--workspace", str(ws_b), "--topic-key", "bts-sg", "--url", "https://seatvp.com/venues/sg")
             self.assertTrue(chk_dry["eligible"])
 
-            # Healthy channel (x) advances drafted -> send-pending -> published; verified-public rejects --verified-logged-out 0
+            # Healthy channel (x) blocks send-pending until bound via account-set, then advances drafted -> send-pending -> published
+            unbound_x = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws_b),
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-11-30-bts-x",
+                "--topic-key", "bts-sg",
+                "--channel", "x",
+                "--format", "visual-card",
+                "--canonical-url", "https://seatvp.com/venues/sg",
+                "--status", "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed account binding gate", unbound_x["error"])
+
+            run_py(
+                PROMO_HUB,
+                "account-set", "x",
+                "--workspace", str(ws_b),
+                "--login-account", "@demo",
+                "--target-handle", "@demo",
+                "--channel-mode", "shared-account",
+            )
+            run_py(
+                PROMO_HUB,
+                "account-set", "youtube",
+                "--workspace", str(ws_b),
+                "--login-account", "owner@example.test",
+                "--target-name", "SeatVP Demo",
+                "--target-handle", "@seatvpdemo",
+                "--target-id", "UCdemo123",
+                "--channel-mode", "subchannel",
+                "--allow-switch-subchannel", "true",
+            )
+
             run_py(
                 PROMO_HUB,
                 "record-dispatch",
@@ -328,6 +363,26 @@ class PromoStudioHubTest(unittest.TestCase):
             pf.write_text(json.dumps(pack), encoding="utf-8")
             ws = d / "ws"
             run_py(PROMO_HUB, "init", "--workspace", str(ws), "--project", "craft", "--origin", "https://craft-demo.test")
+            run_py(
+                PROMO_HUB,
+                "account-set", "youtube",
+                "--workspace", str(ws),
+                "--login-account", "owner@example.test",
+                "--target-name", "Craft Demo",
+                "--target-handle", "@craftdemo",
+                "--target-id", "UCcraft999",
+                "--channel-mode", "subchannel",
+                "--allow-switch-subchannel", "true",
+            )
+            run_py(
+                PROMO_HUB,
+                "account-set", "pinterest",
+                "--workspace", str(ws),
+                "--login-account", "owner@example.test",
+                "--target-handle", "@craftowner",
+                "--target-name", "Craft Patterns Board",
+                "--channel-mode", "shared-account",
+            )
             # Video channel blocked by fail-closed media gate; Pinterest still channel passes!
             blocked_vid = run_py(
                 PROMO_HUB,
@@ -363,6 +418,137 @@ class PromoStudioHubTest(unittest.TestCase):
             pf.write_text(json.dumps(pack), encoding="utf-8")
             strict_zero = run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media", expect_ok=False)
             self.assertIn("qa_passed=true", "\n".join(strict_zero["errors"]))
+
+    def test_account_binding_contract_and_fail_closed_send_pending(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "project-yt"
+            run_py(PROMO_HUB, "init", "--workspace", str(ws), "--project", "demo-app", "--origin", "https://demo-app.test")
+
+            # Initially accounts.json does not exist and all channels are unbound
+            acc0 = run_py(PROMO_HUB, "accounts", "--workspace", str(ws))
+            self.assertFalse(acc0["exists"])
+            self.assertEqual(acc0["bound_channels"], [])
+            self.assertIn("youtube", acc0["unbound_channels"])
+
+            ch0 = run_py(PROMO_HUB, "channels", "--workspace", str(ws))
+            self.assertFalse(ch0["channels"]["youtube"]["account_bound"])
+            self.assertIsNone(ch0["channels"]["youtube"]["account"])
+
+            # Reject placeholders and missing target identifiers
+            bad_ph = run_py(
+                PROMO_HUB,
+                "account-set", "youtube",
+                "--workspace", str(ws),
+                "--login-account", "owner@example.test",
+                "--target-handle", "<handle>",
+                expect_ok=False,
+            )
+            self.assertIn("placeholder", bad_ph["error"])
+
+            bad_missing = run_py(
+                PROMO_HUB,
+                "account-set", "youtube",
+                "--workspace", str(ws),
+                "--login-account", "owner@example.test",
+                expect_ok=False,
+            )
+            self.assertIn("target_handle", bad_missing["error"])
+
+            # Persist confirmed subchannel binding under primary login with default strict boundaries
+            saved_yt = run_py(
+                PROMO_HUB,
+                "account-set", "youtube",
+                "--workspace", str(ws),
+                "--login-account", "owner@example.test",
+                "--target-name", "Demo Brand Channel",
+                "--target-handle", "@demobrand",
+                "--target-id", "UC1234567890",
+                "--channel-mode", "subchannel",
+                "--allow-switch-subchannel", "true",
+                "--notes", "Brand Account under primary Google login",
+            )
+            self.assertTrue(saved_yt["account"]["confirmed_by_user"])
+            self.assertFalse(saved_yt["account"]["allow_switch_login_account"])
+            self.assertTrue(saved_yt["account"]["allow_switch_subchannel"])
+            self.assertFalse(saved_yt["account"]["allow_create_channel"])
+
+            acc_file = Path(saved_yt["accounts_file"])
+            self.assertTrue(acc_file.is_file())
+            self.assertEqual(acc_file.name, "accounts.json")
+
+            # channels & accounts reflect bound youtube and unbound x
+            ch1 = run_py(PROMO_HUB, "channels", "--workspace", str(ws))
+            self.assertTrue(ch1["channels"]["youtube"]["account_bound"])
+            self.assertEqual(ch1["channels"]["youtube"]["account"]["login_account"], "owner@example.test")
+            self.assertFalse(ch1["channels"]["x"]["account_bound"])
+
+            # render-summary echoes confirmed bindings AND explicitly flags unbound enabled channels
+            pack = run_py(PROMO_HUB, "schema")
+            pack["primary_url"] = "https://demo-app.test/guide"
+            pack["verified_urls"] = {"https://demo-app.test/guide": 200}
+            pack["media"] = {
+                "assets": [{"id": "p1", "role": "shotlist_plan", "tier": "plan_only", "qa_passed": False}],
+                "shotlist": [{"time": "0:00-0:03", "visual": "Demo", "overlay": "Demo"}],
+            }
+            pf = root / "pack.json"
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            sum_res = run_py(PROMO_HUB, "render-summary", "--file", str(pf), "--workspace", str(ws))
+            summary_text = Path(sum_res["rendered"]).read_text(encoding="utf-8")
+            self.assertIn("## Target Accounts (Confirmed Bindings)", summary_text)
+            self.assertIn("owner@example.test", summary_text)
+            self.assertIn("@demobrand", summary_text)
+            self.assertIn("switch-login=`false`", summary_text)
+            self.assertIn("`x`: **UNBOUND**", summary_text)
+
+            # Bound youtube passes send-pending; unconfirmed tamper fails closed; account-clear re-blocks
+            ok_yt = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-05-yt-bound",
+                "--topic-key", "guide",
+                "--channel", "youtube",
+                "--format", "shorts",
+                "--canonical-url", "https://demo-app.test/guide",
+                "--status", "send-pending",
+            )
+            self.assertEqual(ok_yt["dispatch"]["status"], "send-pending")
+
+            # Tampering confirmed_by_user=false blocks subsequent send-pending
+            raw = json.loads(acc_file.read_text(encoding="utf-8"))
+            raw["channels"]["youtube"]["confirmed_by_user"] = False
+            acc_file.write_text(json.dumps(raw), encoding="utf-8")
+            blocked_tamper = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-05-yt-tamper",
+                "--topic-key", "guide-2",
+                "--channel", "youtube",
+                "--format", "shorts",
+                "--canonical-url", "https://demo-app.test/guide-2",
+                "--status", "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("confirmed_by_user", blocked_tamper["error"])
+
+            # Clear removes channel and blocks send-pending
+            clr = run_py(PROMO_HUB, "account-clear", "youtube", "--workspace", str(ws))
+            self.assertTrue(clr["removed"])
+            blocked_after_clear = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-05-yt-cleared",
+                "--topic-key", "guide-3",
+                "--channel", "youtube",
+                "--format", "shorts",
+                "--canonical-url", "https://demo-app.test/guide-3",
+                "--status", "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed account binding gate", blocked_after_clear["error"])
 
 
 class PlatformLintersTest(unittest.TestCase):

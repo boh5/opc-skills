@@ -2,7 +2,7 @@
 name: tiktok-promoter
 description: Plan, adapt, lint, publish when authorized, and verify overseas TikTok product promotion across 9:16 native short videos (default when a QA-passed MP4 exists) and audio-backed multi-slide Photo Mode carousels for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces 1-2s Frame-0 hooks, TikTok safe zones, full-chain zero-URL/zero-bare-domain/zero-bio-link hygiene across captions, on-screen text/slides/voiceover (OCR/ASR), and author comments, autocomplete hashtag chip selection, mandatory music/audio on both videos and Photo Mode slides, accurate realistic-only AIGC disclosure, signed-in TikTok Studio guardrails with mobile fallback, and separate creator/logged-out/24h search visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), Reddit promotion (use reddit-promoter), Pinterest Pins (use pinterest-promoter), or Chinese Douyin animated explainers (use everyday-human-explainer).
 metadata:
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # TikTok Promoter
@@ -55,8 +55,8 @@ Load [tiktok-formats-and-studio.md](references/tiktok-formats-and-studio.md) whe
 
 ## Operate TikTok Studio safely, select hashtag chips, and audit at 24h
 
-- Open `https://www.tiktok.com/tiktokstudio/upload` in the signed-in browser.
-- If signed out, prompted for phone/QR login, or blocked by a CAPTCHA/security puzzle, **stop immediately, pause `tiktok` cleanly (leaving other platforms running), and hand off to the user** — never bypass verification gates.
+- **User-Confirmed Account Binding First (`accounts.json`):** check the project's `tiktok` entry in `<workspace>/.promo-studio/<profile>/accounts.json` (`promo_hub.py accounts --channel tiktok`). If unbound, read-only inspect the signed-in TikTok `@handle`, confirm with the user which account this project uses and whether account switching is allowed, and save via `promo_hub.py account-set tiktok ...` before any live upload.
+- Open `https://www.tiktok.com/tiktokstudio/upload` in the signed-in browser and verify the active `@handle` matches the bound `accounts.json` entry. If signed out, signed into a different account when `allow_switch_login_account` is `false`, prompted for phone/QR login, or blocked by a CAPTCHA/security puzzle, **stop immediately, report actual vs. bound `@handle`, pause `tiktok` cleanly (leaving other platforms running), and hand off to the user** — never silently switch accounts or bypass verification gates.
 - **Select every `#hashtag` from TikTok Studio's autocomplete dropdown (critical web-uploader bug fix):** pasting `#Tag1 #Tag2` as raw plain text into TikTok Studio Web often publishes dead plain text (`challenges: []`, `textExtra: []`) that fails tag indexing. Type each `#tag` individually, wait for the autocomplete menu, click the suggestion chip, and verify styled clickable hashtag chips appear in the caption box before posting.
 - **Attach music before posting** (mandatory on `photo-mode`, optional subtle commercial-sound layer on `video`) and verify all uploaded slides/video preview cleanly. Reserve `send-pending` first, and check the profile grid before retrying any ambiguous submit.
 - **Mobile fallback & 24h health audit:** verify signed-in creator view and independent logged-out view separately (closing temporary tabs immediately). Check performance after **24 hours** (`playCount`, `totalPlayTime > 0`, and TikTok search visibility). If desktop web Studio uploads repeatedly stall `< 50` views or report zero play time / `VQScore: 0`, switch to **manual TikTok mobile app upload** (`prepare-only` handoff to the user). Keep TikTok views/saves/shares separate from first-party website visits or conversions.

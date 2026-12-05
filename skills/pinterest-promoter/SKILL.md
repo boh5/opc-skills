@@ -2,7 +2,7 @@
 name: pinterest-promoter
 description: Plan, design SEO-ready vertical Pins, lint, publish when authorized, and verify evergreen visual search promotion on Pinterest (Standard 2:3 Pins and Video Pins) for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces mandatory Domain Claim pre-flight verification, zero URL shorteners, keyword-rich titles, hashtag-free descriptions, verified HTTP 200 destination URLs, descriptive alt text, board and tagged-topic mapping, non-AI authentic visual preference and honest AI disclosure, conservative Fresh-Pin pacing (1 Pin every 2-3 days on new accounts, 14d URL cooldown), and separate creator/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), Reddit promotion (use reddit-promoter), or TikTok promotion (use tiktok-promoter).
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # Pinterest Promoter
@@ -45,8 +45,9 @@ Load [pinterest-seo-and-publishing.md](references/pinterest-seo-and-publishing.m
 
 ## Publish safely and verify visibility
 
-- Open `https://www.pinterest.com/pin-creation-tool/` in the signed-in browser.
-- If signed out, blocked by CAPTCHA/2FA/verification, or hit by a **domain spam-link block**, stop immediately, pause `pinterest` cleanly (leaving other platforms running), and hand off to the user.
+- **User-Confirmed Account & Board Binding First (`accounts.json`):** check the project's `pinterest` entry in `<workspace>/.promo-studio/<profile>/accounts.json` (`promo_hub.py accounts --channel pinterest`). If unbound, read-only inspect the signed-in Pinterest login/handle and existing boards, confirm with the user which account and default board this project uses (plus switch/create boundaries), and persist via `promo_hub.py account-set pinterest ...` before any live publish.
+- Open `https://www.pinterest.com/pin-creation-tool/` in the signed-in browser and verify the active account matches the bound `accounts.json` entry.
+- If signed out, signed into a different account when `allow_switch_login_account` is `false`, blocked by CAPTCHA/2FA/verification, or hit by a **domain spam-link block**, stop immediately, report actual vs. bound account, pause `pinterest` cleanly (leaving other platforms running), and hand off to the user.
 - Upload the QA-passed Pin image (or Video Pin + cover frame), enter exact linted Title, Description, Destination URL, Board, Tagged Topics, Alt Text, and AI disclosure setting.
 - Reserve `send-pending` before clicking Publish; check the profile/board grid before retrying any ambiguous click to prevent duplicate Pins.
 - Verify the created `/pin/<id>/` permalink in signed-in view and an independent logged-out tab (closing temporary tabs immediately). Keep Pinterest impressions, saves, and outbound clicks separate from first-party website analytics conversions.
