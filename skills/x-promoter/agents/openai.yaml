@@ -1,4 +1,4 @@
 interface:
   display_name: "X Promoter"
   short_description: "Multi-format X product growth & replies"
-  default_prompt: "Use $x-promoter to adapt a promo pack or product topic into native X promotion (visual card, video, thread, quote tweet, or fresh high-intent live-search replies), enforce conservative linkless-first cadence with capped link-in-reply and 280 weighted character linting, and verify visibility when authorized to publish."
+  default_prompt: "Use $x-promoter to adapt a promo pack or product topic into native X promotion (defaulting to native-video whenever a QA-passed video exists, with visual-card fallback, threads, quote tweets, and fresh high-intent live-search replies), enforce conservative linkless-first cadence with capped link-in-reply and 280 weighted character linting, and verify visibility when authorized to publish."

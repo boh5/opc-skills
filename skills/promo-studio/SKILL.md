@@ -2,7 +2,7 @@
 name: promo-studio
 description: Produce non-duplicate, verified multi-format product promotion master packs (opc-promo-pack/v1) and manage cross-platform channel switches (enabled, paused, disabled), URL verification, media QA, and dispatch ledgers for an existing website or product. Use as the upstream content hub before platform-specific promotion Skills (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter), or to pause/enable a single channel (such as pausing Reddit during a shadowban) across one or multiple projects sharing the same accounts. Do not use for writing standalone platform copy or posting directly without the corresponding platform Skill, personal Chinese AI/tech X drafting (use x-post-writer), Chinese animated curiosity explainers (use everyday-human-explainer), or directory backlink submissions (use backlink-builder).
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Promo Studio
@@ -50,7 +50,7 @@ Load [media-production-and-qa.md](references/media-production-and-qa.md) for for
 
 Match asset formats to the topic and enabled channels — **never force every campaign into one format**:
 
-- **`video_9x16`** (`1080×1920 @ 30fps`, `25–42s`, H.264 `yuv420p` BT.709 `+faststart` / AAC): creator-native vertical video with **immediate Frame-0 motion** (never freeze `frames 0..5` on a static cover card), **mandatory clean audio** (conversational voiceover + ducked original/royalty-free BGM + soft SFX; zero copyrighted tracks), centered outlined captions, stacked comparison, and a **brand-search comment-bait close** (`Search "BrandName"` — zero `.com`/TLD, zero `https://`, and zero `"link in bio"` in frames, captions, or voiceover when shared with TikTok so one master stays OCR/ASR-safe across both YouTube Shorts and TikTok, defaulting TikTok to `video` whenever `video_9x16` passes QA). Also feeds X native video, Reddit native video, and Pinterest Video Pins.
+- **`video_9x16`** (`1080×1920 @ 30fps`, `25–42s`, H.264 `yuv420p` BT.709 `+faststart` / AAC): creator-native vertical video with **immediate Frame-0 motion** (never freeze `frames 0..5` on a static cover card), **mandatory clean audio** (conversational voiceover + ducked original/royalty-free BGM + soft SFX; zero copyrighted tracks), centered outlined captions, stacked comparison, and a **brand-search comment-bait close** (`Search "BrandName"` — zero `.com`/TLD, zero `https://`, and zero `"link in bio"` in frames, captions, or voiceover when shared with TikTok so one master stays OCR/ASR-safe across both YouTube Shorts and TikTok, defaulting TikTok to `video` and X to `native-video` whenever `video_9x16` passes QA). Also feeds Reddit native video and Pinterest Video Pins.
 - **`video_16x9`** (`1920×1080 @ 30fps`, `30s–8m`, H.264/AAC): feeds YouTube standard tutorials/walkthroughs, X video, and Reddit showcase demos.
 - **`pin_2x3`** (`1000×1500` PNG): feeds Pinterest Standard Pins and vertical visual cards.
 - **`stills`** (`1–4` crisp `1600×1600` / `1080×1350` / `1920×1080` PNGs): feeds X visual cards/threads, Reddit galleries, YouTube Community Posts, and TikTok Photo Mode slides.

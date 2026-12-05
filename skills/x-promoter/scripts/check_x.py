@@ -15,6 +15,8 @@ import urllib.parse
 
 
 X_FORMATS = ("visual-card", "native-video", "thread", "quote-tweet", "listening-reply")
+VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".webm"}
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 EXPECTED_UTM_SOURCE = "x"
 UTM_PARAM_SET = {"utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"}
 
@@ -252,6 +254,20 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
             errors.append(f"format '{fmt}' requires media_qa_passed=true for live publishing (--for-publish)")
     elif media_qa is False and not has_media and fmt in ("visual-card", "native-video", "thread"):
         warnings.append("media_qa_passed is false (dry-run plan_only; --for-publish blocks live media upload)")
+
+    all_media = ([media_path] if media_path else []) + media_paths
+    if fmt == "native-video" and all_media:
+        bad_vids = [p for p in all_media if Path(p).suffix.lower() not in VIDEO_EXTS]
+        if bad_vids:
+            errors.append(
+                f"format 'native-video' requires video media ({', '.join(sorted(VIDEO_EXTS))}), got: {', '.join(bad_vids)}"
+            )
+    elif fmt == "visual-card" and all_media:
+        bad_imgs = [p for p in all_media if Path(p).suffix.lower() not in IMAGE_EXTS]
+        if bad_imgs:
+            errors.append(
+                f"format 'visual-card' requires image media ({', '.join(sorted(IMAGE_EXTS))}), got: {', '.join(bad_imgs)}"
+            )
 
     def check_urls(text: str, field: str, *, require_utm: bool = True) -> list[str]:
         urls = extract_urls(text)

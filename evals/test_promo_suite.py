@@ -561,6 +561,33 @@ class PlatformLintersTest(unittest.TestCase):
             f.write_text(json.dumps(qt), encoding="utf-8")
             self.assertTrue(run_py(CHECK_X, "--file", str(f))["ok"])
 
+            # 4) Video-first native-video happy path + format/media-extension mismatch guardrails
+            nv = {
+                "synthetic": True,
+                "format": "native-video",
+                "content_language": "en",
+                "media_path": "assets/demo-9x16.mp4",
+                "media_qa_passed": True,
+                "verified_urls": {"https://stageview.test/arena": 200},
+                "link_in_reply": True,
+                "main_post": "Rear Floor RS3 sits below the 1.25 m stage behind flat rows. Lower Bowl Sec 5 starts 9 m closer on a 22.5 deg rake.",
+                "self_reply": "Inspect all 58 sections in 3D (free, no login): https://stageview.test/arena?utm_source=x",
+            }
+            f.write_text(json.dumps(nv), encoding="utf-8")
+            nv_res = run_py(CHECK_X, "--file", str(f), "--for-publish")
+            self.assertTrue(nv_res["ok"])
+            self.assertEqual(nv_res["metrics"]["format"], "native-video")
+
+            bad_nv = dict(nv, media_path="assets/compare-card.png")
+            f.write_text(json.dumps(bad_nv), encoding="utf-8")
+            bad_nv_res = run_py(CHECK_X, "--file", str(f), "--for-publish", expect_ok=False)
+            self.assertIn("requires video media", "\n".join(bad_nv_res["errors"]))
+
+            bad_vc = dict(linkless_card, media_paths=["assets/demo-9x16.mp4"])
+            f.write_text(json.dumps(bad_vc), encoding="utf-8")
+            bad_vc_res = run_py(CHECK_X, "--file", str(f), "--for-publish", expect_ok=False)
+            self.assertIn("requires image media", "\n".join(bad_vc_res["errors"]))
+
     def test_tiktok_and_pinterest_linters(self):
         with tempfile.TemporaryDirectory() as tmp:
             tf = Path(tmp) / "tt.json"
