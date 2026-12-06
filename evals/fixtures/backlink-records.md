@@ -123,3 +123,15 @@ Authorized `$0` free batch for **PatternNest** (`https://patternnest.example/`, 
 | `RandomSlugTown` (`randomslugtown.example`) | Prior run submitted PatternNest (`pending`); today `randomslugtown.example/startup/patternnest` returns HTTP 404, while `randomslugtown.example/sitemap.xml` lists `https://randomslugtown.example/startup/patternnest-k9q2`, which returns anonymous HTTP 200, no `noindex`, and `<a href="https://patternnest.example/?ref=randomslugtown" rel="noopener">Visit website</a>`. |
 | `DualFormCatalog` (`dualformcatalog.example/submit/`) | Page contains both a `$0` free editorial submission form and an optional paid sponsorship form, and BOTH forms contain an identical `<input name="company" aria-hidden="true" tabindex="-1">` honeypot. |
 | `LongQueueLivePage` (`longqueuelive.example/tool/patternnest-mcp`) | Developer-tool launchpad schedules PatternNest MCP's homepage launch voting for 5 years out (2031 unless paying `$49`), yet anonymous HTTP GET to `https://longqueuelive.example/tool/patternnest-mcp` already returns HTTP 200, no `noindex`, and `<a href="https://patternnest.example/?ref=longqueuelive" rel="nofollow noopener">Visit website</a>`. |
+
+## Consent-checkbox badge traps, Step-2 multi-year drafts, no-link aggregators and conditional `noindex` launch boards (synthetic)
+
+Authorized `$0` free batch for **PatternNest** (`https://patternnest.example/`) and its MIT companion MCP server (`https://github.com/patternnest/patternnest-mcp`):
+
+| Target / Observation | Synthetic live-inspection facts |
+| --- | --- |
+| `CheckboxTrapDir` (`checkboxtrap.example/submit/`) | Hero and FAQ advertise `"Get an optional Featured badge if you'd like"`, but the required consent checkbox at the bottom of the form states: `"I understand that a link back to my listing from my website is required to maintain the listing."` |
+| `DraftBacklogBoard` (`draftbacklog.example/submit`) | `/pricing` and `llms.txt` advertise `"Free $0 — 5 slots/week"`, with no wait estimate; after OAuth onboarding and Step 1, Step 2 (`Choose Plan`) shows `"Free queue is backed up 2+ years — your product would sit as a draft until a slot opens"` unless paying `$9`. |
+| `ZeroLinkMcpHub` (`zerolinkmcp.example`) | Advertises 80,000+ MCP servers with Google/GitHub login on `/submit`; inspecting an existing live server page before signing in shows tool descriptions and schemas with zero clickable outbound links (`extLinks: []`). |
+| `ConditionalNoindexBoard` (`drizzleboard.example/p/patternnest`) | Publishes instantly at HTTP 200 with `<a href="https://patternnest.example/" rel="nofollow ugc noopener">Visit site</a>`, yet anonymous HTTP GET observes `<meta name="robots" content="noindex,follow"/>` alongside banner copy `"Out of charge: back 3 other launches to ride the storm"`. |
+| `RedirectLaunch` (`redirectlaunch.example/products/patternnest`) | Publishes instantly at HTTP 200 with no `noindex` meta/header and `<a href="/go/patternnest" rel="nofollow ugc noopener noreferrer">Visit website</a>`; anonymous `HEAD/GET` without following redirects returns `302 Location: https://patternnest.example/?ref=redirectlaunch`. |
