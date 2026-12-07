@@ -1464,6 +1464,192 @@ class PlatformLintersTest(unittest.TestCase):
             self.assertEqual(probe["extracted_audio"], str(qa_wav.resolve()))
             self.assertTrue(qa_wav.is_file() and qa_wav.stat().st_size > 10000)
 
+    def test_cross_project_shared_account_pacing_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws_a = root / "site-a"
+            ws_b = root / "site-b"
+            locks = root / ".promo-channels.json"
+
+            run_py(PROMO_HUB, "init", "--workspace", str(ws_a), "--profile", "a", "--project", "site-a", "--origin", "https://site-a.test")
+            run_py(PROMO_HUB, "init", "--workspace", str(ws_b), "--profile", "b", "--project", "site-b", "--origin", "https://site-b.test")
+
+            # Both sites bind the SAME shared personal IG & Xiaohongshu accounts
+            for ws, prof in ((ws_a, "a"), (ws_b, "b")):
+                run_py(
+                    PROMO_HUB, "account-set", "instagram",
+                    "--workspace", str(ws), "--profile", prof,
+                    "--login-account", "@shared_maker",
+                    "--target-handle", "@shared_maker",
+                    "--channel-mode", "shared-account",
+                )
+                run_py(
+                    PROMO_HUB, "account-set", "xiaohongshu",
+                    "--workspace", str(ws), "--profile", prof,
+                    "--login-account", "49214476005",
+                    "--target-handle", "49214476005",
+                    "--target-id", "49214476005",
+                    "--target-name", "fynn",
+                    "--channel-mode", "shared-account",
+                )
+
+            # Configure combined cold-start pacing on shared lock file (<=2/7d, >=72h gap across ALL projects)
+            p_ig = run_py(
+                PROMO_HUB, "account-pacing-set", "instagram",
+                "--channel-locks", str(locks),
+                "--account", "@shared_maker",
+                "--tier", "cold",
+                "--min-gap-hours", "72",
+                "--max-per-7d", "2",
+            )
+            self.assertEqual(p_ig["account_key"], "instagram:shared_maker")
+            p_xhs = run_py(
+                PROMO_HUB, "account-pacing-set", "xiaohongshu",
+                "--channel-locks", str(locks),
+                "--workspace", str(ws_a), "--profile", "a",
+                "--tier", "cold",
+                "--min-gap-hours", "72",
+                "--max-per-7d", "2",
+            )
+            self.assertEqual(p_xhs["account_key"], "xiaohongshu:49214476005")
+
+            # Site A reserves send-pending on Instagram -> succeeds and updates shared pacing
+            res_a = run_py(
+                PROMO_HUB, "record-dispatch",
+                "--workspace", str(ws_a), "--profile", "a",
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-12-07-a-ig",
+                "--topic-key", "topic-a",
+                "--channel", "instagram",
+                "--format", "carousel",
+                "--canonical-url", "https://site-a.test/post-1",
+                "--status", "send-pending",
+            )
+            self.assertEqual(res_a["dispatch"]["status"], "send-pending")
+
+            # Site B checks channels/status/check-candidate -> visibly cooling down because of Site A
+            ch_b = run_py(
+                PROMO_HUB, "channels",
+                "--workspace", str(ws_b), "--profile", "b",
+                "--channel-locks", str(locks),
+            )
+            ig_pacing = ch_b["channels"]["instagram"]["account_pacing"]
+            self.assertTrue(ig_pacing["cooling_down"])
+            self.assertEqual(ig_pacing["active_dispatches_7d"], 1)
+            self.assertEqual(ig_pacing["recent_projects_7d"], ["site-a"])
+            self.assertIsNotNone(ig_pacing["next_eligible_at"])
+
+            chk_b = run_py(
+                PROMO_HUB, "check-candidate",
+                "--workspace", str(ws_b), "--profile", "b",
+                "--channel-locks", str(locks),
+                "--topic-key", "topic-b",
+                "--url", "https://site-b.test/post-1",
+                "--channel", "instagram",
+            )
+            self.assertFalse(chk_b["eligible"])
+            self.assertIn("min_gap_hours", "\n".join(chk_b["reasons"]))
+
+            # Site B attempting send-pending FAILS CLOSED!
+            blocked_b = run_py(
+                PROMO_HUB, "record-dispatch",
+                "--workspace", str(ws_b), "--profile", "b",
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-12-07-b-ig",
+                "--topic-key", "topic-b",
+                "--channel", "instagram",
+                "--format", "carousel",
+                "--canonical-url", "https://site-b.test/post-1",
+                "--status", "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed shared-account pacing gate", blocked_b["error"])
+            self.assertIn("site-a", blocked_b["error"])
+
+            # Site A marks send-pending -> failed: releases the shared slot immediately so Site B can proceed
+            run_py(
+                PROMO_HUB, "record-dispatch",
+                "--workspace", str(ws_a), "--profile", "a",
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-12-07-a-ig",
+                "--topic-key", "topic-a",
+                "--channel", "instagram",
+                "--format", "carousel",
+                "--canonical-url", "https://site-a.test/post-1",
+                "--status", "failed",
+            )
+            ok_b = run_py(
+                PROMO_HUB, "record-dispatch",
+                "--workspace", str(ws_b), "--profile", "b",
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-12-07-b-ig",
+                "--topic-key", "topic-b",
+                "--channel", "instagram",
+                "--format", "carousel",
+                "--canonical-url", "https://site-b.test/post-1",
+                "--status", "send-pending",
+            )
+            self.assertEqual(ok_b["dispatch"]["status"], "send-pending")
+
+            # Rolling 7-day cap test: even if both previous posts were >72h ago (4d and 5d ago), a 3rd post in 7d is blocked!
+            manifest = json.loads(locks.read_text(encoding="utf-8"))
+            from datetime import datetime, timedelta, timezone
+            now_dt = datetime.now(timezone.utc)
+            manifest["shared_accounts"]["instagram:shared_maker"]["dispatches"] = [
+                {
+                    "project": "site-a",
+                    "dispatch_key": "hist-1",
+                    "status": "published",
+                    "timestamp": (now_dt - timedelta(days=4)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                },
+                {
+                    "project": "site-b",
+                    "dispatch_key": "hist-2",
+                    "status": "verified-public",
+                    "timestamp": (now_dt - timedelta(days=6)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                },
+            ]
+            locks.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+            blocked_7d = run_py(
+                PROMO_HUB, "record-dispatch",
+                "--workspace", str(ws_a), "--profile", "a",
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-12-07-a-ig-3rd",
+                "--topic-key", "topic-a-3",
+                "--channel", "instagram",
+                "--format", "carousel",
+                "--canonical-url", "https://site-a.test/post-3",
+                "--status", "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("2/2 active dispatches in last 7d", blocked_7d["error"])
+
+            # Aging out the 6d-old post to 8d ago clears both 72h gap and 7d cap -> Site A succeeds!
+            manifest["shared_accounts"]["instagram:shared_maker"]["dispatches"][1]["timestamp"] = (
+                now_dt - timedelta(days=8)
+            ).strftime("%Y-%m-%dT%H:%M:%SZ")
+            locks.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+            ok_after_window = run_py(
+                PROMO_HUB, "record-dispatch",
+                "--workspace", str(ws_a), "--profile", "a",
+                "--channel-locks", str(locks),
+                "--dispatch-key", "2026-12-07-a-ig-3rd",
+                "--topic-key", "topic-a-3",
+                "--channel", "instagram",
+                "--format", "carousel",
+                "--canonical-url", "https://site-a.test/post-3",
+                "--status", "send-pending",
+            )
+            self.assertEqual(ok_after_window["dispatch"]["status"], "send-pending")
+
+            # Clear pacing policy removes it cleanly
+            clr = run_py(
+                PROMO_HUB, "account-pacing-clear", "instagram",
+                "--channel-locks", str(locks),
+                "--account", "@shared_maker",
+            )
+            self.assertTrue(clr["removed"])
+
 
 if __name__ == "__main__":
     unittest.main()

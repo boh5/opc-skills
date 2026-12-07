@@ -125,14 +125,27 @@ When one solo founder operates multiple projects (e.g., `project-a` and `project
       "until": null,
       "updated_at": "2026-11-30T08:00:00Z"
     }
+  },
+  "shared_accounts": {
+    "instagram:shared_handle": {
+      "channel": "instagram",
+      "account": "@shared_handle",
+      "tier": "cold",
+      "min_gap_hours": 72,
+      "max_per_7d": 2,
+      "notes": "Combined cap across Project A (Mon) & Project B (Fri)",
+      "updated_at": "2026-12-07T15:00:00Z",
+      "dispatches": []
+    }
   }
 }
 ```
 
-Resolution rule for any channel:
+Resolution rule for any channel & shared account:
 - If **either** the shared lock file OR the project's local SQLite ledger sets a channel to `disabled` or active `paused` (`until` is null or `today <= until`), the effective state is blocked (`disabled` > `paused` > `enabled`).
-- Pausing a channel in one project with `--scope shared` immediately protects all other projects sharing that account, without affecting healthy channels.
-- Later, if a project moves to dedicated brand accounts, simply point that project to its own lock file (or omit `--channel-locks`).
+- Pausing a channel in one project with `--scope shared` (or `--scope both`) immediately protects all other projects sharing that account, without affecting healthy channels.
+- When multiple projects share one personal account (`channel_mode: "shared-account"`), configure a shared pacing policy via `promo_hub.py account-pacing-set <channel> --channel-locks <json> --account <handle-or-id> --tier cold --min-gap-hours 72 --max-per-7d 2`. Every `record-dispatch --channel-locks <json>` automatically syncs `send-pending`/`published`/`verified-public` activity across projects, releases slots on `failed`/`removed`, surfaces cooldown status in `channels`/`status`/`check-candidate`/`render-summary`, and **fails closed** on `send-pending` whenever either `min_gap_hours` or rolling `max_per_7d` would be violated across projects.
+- Later, if a project moves to dedicated brand accounts, simply bind the new dedicated handle in `accounts.json` (or omit `--channel-locks`).
 
 ---
 
@@ -162,6 +175,8 @@ Global flags (`--workspace`, `--profile`, `--channel-locks`) may appear before o
 | `accounts` | `--workspace <dir> [--channel <ch>]` | Inspect user-confirmed login accounts, target channels/handles, and switch/create boundaries in `accounts.json` |
 | `account-set <ch>` | `--workspace <dir> --login-account <id> [--target-handle <h>] [--target-name <n>] [--target-id <id>] [--channel-mode subchannel\|dedicated-account\|shared-account] [--allow-switch-login-account true\|false] [--allow-switch-subchannel true\|false] [--allow-create-channel true\|false]` | Persist a user-confirmed per-channel account binding in plain-text `accounts.json` (all switch/create flags default `false`) |
 | `account-clear <ch>` | `--workspace <dir>` | Remove a channel's binding from `accounts.json` so onboarding confirms again |
+| `account-pacing-set <ch>` | `--channel-locks <json> [--account <handle-or-id>] --tier cold\|warming\|established --min-gap-hours <h> --max-per-7d <n> [--notes <txt>]` | Set cross-project shared-account pacing limits (`min_gap_hours` + rolling 7-day cap) enforced fail-closed across all projects |
+| `account-pacing-clear <ch>` | `--channel-locks <json> --account <handle-or-id>` | Remove a shared-account pacing policy from `--channel-locks` JSON |
 | `status` | `--workspace <dir> [--days 30]` | Inspect recent dispatches and channel switches |
 | `check-candidate` | `--workspace <dir> --topic-key <slug> [--url <url>] [--channel <ch>] [--cooldown-days 14]` | Check 14-day publish cooldown (stripping `utm_*`) & channel lock |
 | `verify-urls` | `<url1> [<url2> ...]` | Verify live HTTP `200` without soft-404 `<title>` or `/login` redirects |

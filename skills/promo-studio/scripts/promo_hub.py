@@ -38,6 +38,7 @@ UTM_PARAM_SET = set(UTM_PARAMS)
 SAFE_UTM_VALUE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,99}$", re.I)
 CHANNEL_STATES = ("enabled", "paused", "disabled")
 ACCOUNT_CHANNEL_MODES = ("subchannel", "dedicated-account", "shared-account")
+ACCOUNT_TIERS = ("cold", "warming", "established")
 MEDIA_TIERS = ("video_9x16", "video_16x9", "pin_2x3", "stills", "plan_only", "blocked")
 DISPATCH_STATUSES = (
     "drafted",
@@ -475,33 +476,218 @@ def _is_entry_active(entry: dict | None) -> tuple[str, bool]:
     return "enabled", False
 
 
-def load_shared_locks(lock_path_str: str | None) -> dict[str, dict]:
+def load_shared_manifest(lock_path_str: str | None) -> tuple[dict, Path | None]:
     if not lock_path_str:
-        return {}
+        return {"version": 1, "channels": {}, "shared_accounts": {}}, None
     lp = Path(lock_path_str).expanduser().resolve()
     if not lp.is_file():
-        return {}
+        return {"version": 1, "channels": {}, "shared_accounts": {}}, lp
     try:
         data = json.loads(lp.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
         fail(f"Invalid JSON in shared channel locks file {lp}: {exc}")
-    channels = data.get("channels") if isinstance(data, dict) else {}
-    return channels if isinstance(channels, dict) else {}
+    if not isinstance(data, dict):
+        fail(f"Shared channel locks file {lp} root must be a JSON object")
+    if not isinstance(data.get("channels"), dict):
+        data["channels"] = {}
+    if not isinstance(data.get("shared_accounts"), dict):
+        data["shared_accounts"] = {}
+    data.setdefault("version", 1)
+    return data, lp
+
+
+def load_shared_locks(lock_path_str: str | None) -> dict[str, dict]:
+    data, _ = load_shared_manifest(lock_path_str)
+    return data["channels"]
+
+
+def load_shared_accounts(lock_path_str: str | None) -> dict[str, dict]:
+    data, _ = load_shared_manifest(lock_path_str)
+    return data["shared_accounts"]
+
+
+def parse_iso_utc(ts: str | None) -> datetime | None:
+    if not ts or not isinstance(ts, str):
+        return None
+    raw = ts.strip()
+    if not raw:
+        return None
+    try:
+        if raw.endswith("Z"):
+            raw = raw[:-1] + "+00:00"
+        dt = datetime.fromisoformat(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def normalize_account_key(channel: str, identifier: str) -> str:
+    ch = channel.strip().lower()
+    if ch not in CHANNELS:
+        fail(f"Unsupported channel '{channel}'; expected one of {CHANNELS}")
+    ident = identifier.strip().lower().lstrip("@")
+    if not ident:
+        fail("Account identifier cannot be empty")
+    return f"{ch}:{ident}"
+
+
+def account_key_for_binding(channel: str, binding: dict | None) -> str | None:
+    if not isinstance(binding, dict):
+        return None
+    for field in ("target_id", "target_handle", "login_account"):
+        val = str(binding.get(field) or "").strip()
+        if val:
+            return normalize_account_key(channel, val)
+    return None
+
+
+def evaluate_account_pacing(
+    shared_accounts: dict[str, dict],
+    channel: str,
+    binding: dict | None,
+    *,
+    exclude_dispatch_key: str | None = None,
+    exclude_project: str | None = None,
+    now: datetime | None = None,
+) -> dict | None:
+    account_key = account_key_for_binding(channel, binding)
+    if not account_key or account_key not in shared_accounts:
+        return None
+    policy = shared_accounts.get(account_key)
+    if not isinstance(policy, dict):
+        return None
+
+    now_dt = now or datetime.now(timezone.utc)
+    min_gap_hours = float(policy.get("min_gap_hours") or 0)
+    max_per_7d = int(policy.get("max_per_7d") or 0)
+    raw_dispatches = policy.get("dispatches")
+    if not isinstance(raw_dispatches, list):
+        raw_dispatches = []
+
+    active_entries: list[tuple[datetime, dict]] = []
+    for item in raw_dispatches:
+        if not isinstance(item, dict):
+            continue
+        if item.get("status") not in ACTIVE_COOLDOWN_STATUSES:
+            continue
+        if exclude_dispatch_key and item.get("dispatch_key") == exclude_dispatch_key:
+            if exclude_project is None or item.get("project") == exclude_project:
+                continue
+        ts = parse_iso_utc(item.get("timestamp"))
+        if ts is None:
+            continue
+        active_entries.append((ts, item))
+
+    active_entries.sort(key=lambda pair: pair[0], reverse=True)
+    cutoff_7d = now_dt - timedelta(days=7)
+    in_7d = [(ts, item) for ts, item in active_entries if ts >= cutoff_7d]
+
+    last_ts: datetime | None = active_entries[0][0] if active_entries else None
+    last_item: dict | None = active_entries[0][1] if active_entries else None
+    hours_since_last: float | None = None
+    if last_ts is not None:
+        hours_since_last = round(max(0.0, (now_dt - last_ts).total_seconds() / 3600.0), 2)
+
+    reasons: list[str] = []
+    unlock_candidates: list[datetime] = []
+
+    if min_gap_hours > 0 and last_ts is not None:
+        gap_unlock = last_ts + timedelta(hours=min_gap_hours)
+        if now_dt < gap_unlock:
+            unlock_candidates.append(gap_unlock)
+            last_proj = last_item.get("project") if last_item else "unknown"
+            reasons.append(
+                f"shared account '{account_key}' last dispatched {hours_since_last:.1f}h ago by project "
+                f"'{last_proj}' (< {min_gap_hours:g}h min_gap_hours)"
+            )
+
+    if max_per_7d > 0 and len(in_7d) >= max_per_7d:
+        oldest_blocking_ts = in_7d[max_per_7d - 1][0]
+        window_unlock = oldest_blocking_ts + timedelta(days=7)
+        if now_dt < window_unlock:
+            unlock_candidates.append(window_unlock)
+            reasons.append(
+                f"shared account '{account_key}' reached {len(in_7d)}/{max_per_7d} active dispatches in last 7d across projects"
+            )
+
+    next_eligible_at = max(unlock_candidates).strftime("%Y-%m-%dT%H:%M:%SZ") if unlock_candidates else None
+    return {
+        "account_key": account_key,
+        "account": policy.get("account"),
+        "tier": policy.get("tier"),
+        "min_gap_hours": min_gap_hours,
+        "max_per_7d": max_per_7d,
+        "active_dispatches_7d": len(in_7d),
+        "recent_projects_7d": sorted({str(item.get("project")) for _, item in in_7d if item.get("project")}),
+        "last_dispatch": last_item,
+        "hours_since_last": hours_since_last,
+        "cooling_down": len(reasons) > 0,
+        "next_eligible_at": next_eligible_at,
+        "blocking_reasons": reasons,
+    }
+
+
+def sync_shared_account_dispatch(
+    lock_path_str: str | None,
+    channel: str,
+    binding: dict | None,
+    *,
+    project: str,
+    dispatch_key: str,
+    status: str,
+    timestamp: str,
+) -> None:
+    if not lock_path_str or not binding:
+        return
+    account_key = account_key_for_binding(channel, binding)
+    if not account_key:
+        return
+    data, lp = load_shared_manifest(lock_path_str)
+    if lp is None or account_key not in data["shared_accounts"]:
+        return
+    policy = data["shared_accounts"][account_key]
+    if not isinstance(policy, dict):
+        return
+    existing = policy.get("dispatches")
+    if not isinstance(existing, list):
+        existing = []
+
+    cutoff_30d = datetime.now(timezone.utc) - timedelta(days=30)
+    kept: list[dict] = []
+    for item in existing:
+        if not isinstance(item, dict):
+            continue
+        if item.get("dispatch_key") == dispatch_key and item.get("project") == project:
+            continue
+        ts = parse_iso_utc(item.get("timestamp"))
+        if ts is not None and ts < cutoff_30d:
+            continue
+        kept.append(item)
+
+    if status in ACTIVE_COOLDOWN_STATUSES:
+        kept.append(
+            {
+                "project": project,
+                "dispatch_key": dispatch_key,
+                "status": status,
+                "timestamp": timestamp,
+            }
+        )
+        kept.sort(key=lambda item: str(item.get("timestamp") or ""), reverse=True)
+
+    policy["dispatches"] = kept
+    policy["updated_at"] = utc_now()
+    lp.parent.mkdir(parents=True, exist_ok=True)
+    lp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def save_shared_lock(lock_path_str: str, channel: str, state: str, reason: str | None, until: str | None) -> dict:
-    lp = Path(lock_path_str).expanduser().resolve()
+    data, lp = load_shared_manifest(lock_path_str)
+    if lp is None:
+        fail("--channel-locks <path> is required")
     lp.parent.mkdir(parents=True, exist_ok=True)
-    data: dict = {"version": 1, "channels": {}}
-    if lp.is_file():
-        try:
-            loaded = json.loads(lp.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                data = loaded
-                if not isinstance(data.get("channels"), dict):
-                    data["channels"] = {}
-        except json.JSONDecodeError as exc:
-            fail(f"Invalid JSON in shared channel locks file {lp}: {exc}")
     entry = {
         "state": state,
         "reason": reason if state != "enabled" else None,
@@ -607,9 +793,13 @@ def cmd_channels(args: argparse.Namespace) -> dict:
         if conn is not None:
             conn.close()
     acc_path, acc_exists, bindings, acc_errors, bound, unbound = resolve_account_bindings(args.workspace, args.profile)
+    shared_accounts = load_shared_accounts(args.channel_locks)
     for ch in CHANNELS:
         resolved[ch]["account_bound"] = bindings[ch] is not None
         resolved[ch]["account"] = bindings[ch]
+        pacing = evaluate_account_pacing(shared_accounts, ch, bindings[ch])
+        if pacing is not None:
+            resolved[ch]["account_pacing"] = pacing
         if ch in acc_errors:
             resolved[ch]["account_errors"] = acc_errors[ch]
     enabled = [ch for ch, info in resolved.items() if info["allowed"]]
@@ -718,6 +908,74 @@ def cmd_account_clear(args: argparse.Namespace) -> dict:
     }
 
 
+def cmd_account_pacing_set(args: argparse.Namespace) -> dict:
+    if not args.channel_locks:
+        fail("--channel-locks <path> is required for 'account-pacing-set'")
+    channel = args.channel.strip().lower()
+    if channel not in CHANNELS:
+        fail(f"Unsupported channel '{channel}'; expected one of {CHANNELS}")
+    if args.tier not in ACCOUNT_TIERS:
+        fail(f"Unsupported tier '{args.tier}'; expected one of {ACCOUNT_TIERS}")
+    if args.min_gap_hours < 0:
+        fail("--min-gap-hours must be >= 0")
+    if args.max_per_7d < 0:
+        fail("--max-per-7d must be >= 0")
+
+    account_ident = (args.account or "").strip()
+    if not account_ident:
+        if not args.workspace:
+            fail("Provide --account <handle-or-id> or --workspace to infer from accounts.json")
+        _, _, bindings, _, _, _ = resolve_account_bindings(args.workspace, args.profile)
+        bound_entry = bindings.get(channel)
+        if not bound_entry:
+            fail(f"No confirmed account binding for '{channel}' in workspace; pass --account explicitly")
+        account_ident = str(
+            bound_entry.get("target_id") or bound_entry.get("target_handle") or bound_entry.get("login_account") or ""
+        ).strip()
+    account_key = normalize_account_key(channel, account_ident)
+
+    data, lp = load_shared_manifest(args.channel_locks)
+    assert lp is not None
+    existing = data["shared_accounts"].get(account_key)
+    dispatches = existing.get("dispatches", []) if isinstance(existing, dict) and isinstance(existing.get("dispatches"), list) else []
+    entry = {
+        "channel": channel,
+        "account": account_ident,
+        "tier": args.tier,
+        "min_gap_hours": args.min_gap_hours,
+        "max_per_7d": args.max_per_7d,
+        "notes": (args.notes or "").strip() or None,
+        "updated_at": utc_now(),
+        "dispatches": dispatches,
+    }
+    data["shared_accounts"][account_key] = entry
+    lp.parent.mkdir(parents=True, exist_ok=True)
+    lp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {
+        "ok": True,
+        "shared_locks_file": str(lp),
+        "account_key": account_key,
+        "policy": entry,
+    }
+
+
+def cmd_account_pacing_clear(args: argparse.Namespace) -> dict:
+    if not args.channel_locks:
+        fail("--channel-locks <path> is required for 'account-pacing-clear'")
+    account_key = normalize_account_key(args.channel, args.account)
+    data, lp = load_shared_manifest(args.channel_locks)
+    assert lp is not None
+    removed = data["shared_accounts"].pop(account_key, None) is not None
+    if lp.is_file():
+        lp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {
+        "ok": True,
+        "shared_locks_file": str(lp),
+        "account_key": account_key,
+        "removed": removed,
+    }
+
+
 def cmd_channel_set(args: argparse.Namespace) -> dict:
     channel = args.channel.strip().lower()
     if channel not in CHANNELS:
@@ -818,6 +1076,13 @@ def cmd_status(args: argparse.Namespace) -> dict:
                 recent.append(dict(r))
         channels = resolve_channels(conn, args.channel_locks)
     acc_path, acc_exists, bindings, _, bound, unbound = resolve_account_bindings(args.workspace, args.profile)
+    shared_accounts = load_shared_accounts(args.channel_locks)
+    shared_pacing: dict[str, dict] = {}
+    for ch in CHANNELS:
+        pacing = evaluate_account_pacing(shared_accounts, ch, bindings[ch])
+        if pacing is not None:
+            channels[ch]["account_pacing"] = pacing
+            shared_pacing[ch] = pacing
     return {
         "ok": True,
         "db_path": str(path),
@@ -829,6 +1094,7 @@ def cmd_status(args: argparse.Namespace) -> dict:
         "bound_channels": bound,
         "unbound_channels": unbound,
         "accounts": bindings,
+        "shared_account_pacing": shared_pacing,
         "window_days": args.days,
         "counts_by_status": by_status,
         "counts_by_channel": by_channel,
@@ -865,9 +1131,15 @@ def cmd_check_candidate(args: argparse.Namespace) -> dict:
         ]
 
     reasons = []
-    if args.channel and not channels[args.channel]["allowed"]:
-        info = channels[args.channel]
-        reasons.append(f"channel '{args.channel}' is {info['effective_state']} ({info['source']}): {info['reason']}")
+    account_pacing = None
+    if args.channel:
+        if not channels[args.channel]["allowed"]:
+            info = channels[args.channel]
+            reasons.append(f"channel '{args.channel}' is {info['effective_state']} ({info['source']}): {info['reason']}")
+        _, _, bindings, _, _, _ = resolve_account_bindings(args.workspace, args.profile)
+        account_pacing = evaluate_account_pacing(load_shared_accounts(args.channel_locks), args.channel, bindings.get(args.channel))
+        if account_pacing and account_pacing["cooling_down"]:
+            reasons.extend(account_pacing["blocking_reasons"])
     if matches:
         reasons.append(f"candidate already covered within {cooldown_days}d cooldown ({len(matches)} matching dispatch(es))")
     return {
@@ -878,6 +1150,7 @@ def cmd_check_candidate(args: argparse.Namespace) -> dict:
         "cooldown_days": cooldown_days,
         "reasons": reasons,
         "matching_dispatches": matches,
+        "account_pacing": account_pacing,
         "enabled_channels": [ch for ch, info in channels.items() if info["allowed"]],
     }
 
@@ -957,7 +1230,22 @@ def cmd_record_dispatch(args: argparse.Namespace) -> dict:
             )
 
         if args.status == "send-pending":
-            _enforce_account_binding_gate(args.workspace, args.profile, args.channel)
+            bound_entry = _enforce_account_binding_gate(args.workspace, args.profile, args.channel)
+            prof_check = conn.execute("SELECT project FROM profile WHERE id = 1").fetchone()
+            cur_project = prof_check["project"] if prof_check else args.profile
+            pacing = evaluate_account_pacing(
+                load_shared_accounts(args.channel_locks),
+                args.channel,
+                bound_entry,
+                exclude_dispatch_key=dispatch_key,
+                exclude_project=cur_project,
+            )
+            if pacing and pacing["cooling_down"]:
+                fail(
+                    f"Fail-closed shared-account pacing gate blocked send-pending for '{args.channel}': "
+                    f"{'; '.join(pacing['blocking_reasons'])}. "
+                    f"Next eligible at {pacing['next_eligible_at']}."
+                )
             _enforce_pack_media_gate(args.pack_dir, args.channel, fmt)
 
         existing = conn.execute("SELECT * FROM dispatches WHERE dispatch_key = ?", (dispatch_key,)).fetchone()
@@ -1047,6 +1335,20 @@ def cmd_record_dispatch(args: argparse.Namespace) -> dict:
             )
         conn.commit()
         saved = dict(conn.execute("SELECT * FROM dispatches WHERE dispatch_key = ?", (dispatch_key,)).fetchone())
+        prof_row = conn.execute("SELECT project FROM profile WHERE id = 1").fetchone()
+        project_slug = prof_row["project"] if prof_row else args.profile
+    if args.channel_locks and args.status in (*ACTIVE_COOLDOWN_STATUSES, "failed", "removed"):
+        _, _, bindings, _, _, _ = resolve_account_bindings(args.workspace, args.profile)
+        sync_ts = saved.get("published_at") or now
+        sync_shared_account_dispatch(
+            args.channel_locks,
+            args.channel,
+            bindings.get(args.channel),
+            project=project_slug,
+            dispatch_key=dispatch_key,
+            status=args.status,
+            timestamp=sync_ts,
+        )
     return {"ok": True, "dispatch": saved}
 
 
@@ -1544,6 +1846,7 @@ def cmd_render_summary(args: argparse.Namespace) -> dict:
             lines.append(f"- `{ch}`: `{info['effective_state']}`{extra}")
 
     if args.workspace and bindings:
+        shared_accounts = load_shared_accounts(args.channel_locks)
         summary_channels = [
             ch for ch in CHANNELS
             if (channels_state.get(ch, {}).get("allowed", False) or bindings.get(ch) is not None)
@@ -1561,7 +1864,16 @@ def cmd_render_summary(args: argparse.Namespace) -> dict:
                         f"switch-subchannel=`{str(acc['allow_switch_subchannel']).lower()}`, "
                         f"create-channel=`{str(acc['allow_create_channel']).lower()}`"
                     )
-                    lines.append(f"- `{ch}`: login `{acc['login_account']}` → `{target_str}`{mode_str} ({policies})")
+                    pacing = evaluate_account_pacing(shared_accounts, ch, acc)
+                    pacing_str = ""
+                    if pacing:
+                        state_label = f"COOLING DOWN until `{pacing['next_eligible_at']}`" if pacing["cooling_down"] else "eligible"
+                        pacing_str = (
+                            f"; shared-pacing=`{pacing['tier']}` "
+                            f"(`{pacing['active_dispatches_7d']}/{pacing['max_per_7d']}` in 7d, "
+                            f"min gap `{pacing['min_gap_hours']:g}h`, {state_label})"
+                        )
+                    lines.append(f"- `{ch}`: login `{acc['login_account']}` → `{target_str}`{mode_str} ({policies}{pacing_str})")
                 else:
                     lines.append(
                         f"- `{ch}`: **UNBOUND** — confirm login account, target channel/handle, and switch/create policies with the user via `promo_hub.py account-set {ch}` before publishing."
@@ -1622,6 +1934,26 @@ def build_parser() -> argparse.ArgumentParser:
 
     s_aclr = sub.add_parser("account-clear", parents=[shared], help="Remove a channel's binding from accounts.json so onboarding asks again")
     s_aclr.add_argument("channel", choices=CHANNELS)
+
+    s_pset = sub.add_parser(
+        "account-pacing-set",
+        parents=[shared],
+        help="Configure cross-project shared-account pacing limits (min gap hours & 7-day cap) in --channel-locks JSON",
+    )
+    s_pset.add_argument("channel", choices=CHANNELS)
+    s_pset.add_argument("--account", help="Shared account @handle or stable ID (optional if --workspace has a bound account)")
+    s_pset.add_argument("--tier", default="cold", choices=ACCOUNT_TIERS, help="Account maturity tier (cold|warming|established)")
+    s_pset.add_argument("--min-gap-hours", type=float, required=True, help="Minimum hours required between dispatches across ALL projects sharing this account")
+    s_pset.add_argument("--max-per-7d", type=int, required=True, help="Maximum active dispatches allowed in any rolling 7-day window across ALL projects")
+    s_pset.add_argument("--notes", help="Optional pacing notes")
+
+    s_pclr = sub.add_parser(
+        "account-pacing-clear",
+        parents=[shared],
+        help="Remove a shared-account pacing policy from --channel-locks JSON",
+    )
+    s_pclr.add_argument("channel", choices=CHANNELS)
+    s_pclr.add_argument("--account", required=True, help="Shared account @handle or stable ID")
 
     s_st = sub.add_parser("status", parents=[shared], help="Show project status, channel switches, and recent dispatches")
     s_st.add_argument("--days", type=int, default=30)
@@ -1695,6 +2027,10 @@ def main() -> None:
         out, code = cmd_account_set(args), 0
     elif args.cmd == "account-clear":
         out, code = cmd_account_clear(args), 0
+    elif args.cmd == "account-pacing-set":
+        out, code = cmd_account_pacing_set(args), 0
+    elif args.cmd == "account-pacing-clear":
+        out, code = cmd_account_pacing_clear(args), 0
     elif args.cmd == "status":
         out, code = cmd_status(args), 0
     elif args.cmd == "check-candidate":
