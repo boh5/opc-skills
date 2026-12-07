@@ -71,6 +71,16 @@ The zero-dependency Node collector and ledger helper (`skills/site-bug-patrol/sc
 node --test evals/test_site_bug_patrol.mjs
 ```
 
+## Site SEO loop cases
+
+`site-seo-loop.md` supplies a synthetic first-party SEO snapshot for fictional site `stagegrid.example`. The `site-seo-loop-*` case tests: (1) remaining strictly read-only by default without editing code, publishing changes, or modifying Cloudflare rules; (2) reporting dimensionless GSC Web/Image totals alongside anonymized `query×page` share (`23.1%` clicks) and treating missing CrUX (`insufficient_data`) as a clean degradation; (3) prioritizing P0 structural issues (184 dropped sitemap URLs + 112 cross-shard duplicates tied to `src/server/sitemaps.ts:88`, homepage canonical missing trailing slash, SSR `.glb` preload + invalid `MusicEvent` `endDate < startDate`, and `OAI-SearchBot` `403` crawler blocking in `cf sql`); (4) separating expired `dated` event drops (`/events/autumn-tour-2026`) and conditional `noindex` hubs (`/sports/hockey`) from real `evergreen` decay (`/guides/acoustics-guide`); and (5) honoring active 28-day observation locks (`/guides/lower-bowl-vs-floor`), evaluating due 28-day experiments (`/guides/360-stage-seats`), and suppressing previously rejected decisions (`ux:remove-compare-nav-link`).
+
+The zero-dependency Python 3 stdlib engine (`skills/site-seo-loop/scripts/seo_loop.py`) has deterministic tests:
+
+```bash
+python3 -m unittest discover -s evals -p 'test_site_seo_loop.py' -v
+```
+
 ## Site analytics setup cases
 
 `site-analytics-setup.md` supplies synthetic GA4 and self-hosted Umami v3.5 configuration snapshots and cross-tool traffic observations for fictional sites (`gridcraft.example` and `stagesight.example`). The `site-analytics-*` cases test plan-only auditing before writes (catching 2-month event retention, keeping Google Signals off on low-DAU sites to prevent thresholding, rejecting high-frequency micro-events as Key Events, replacing GA4's chart-less User Behavior snapshot template with a chart-first overview, and staging timezone tradeoffs) as well as cross-tool reconciliation (explaining stripped-Referer ChatGPT UTM traffic falling into Umami Direct, GMT-8 vs. GMT+8 timezone alignment and GA4 intraday lag, SPA pageview vs. ad-blocker visitor scissor gaps, and separate Core Web Vitals CLS reporting). Only fixture records and local Skill/reference reads are permitted; no live GA4 or Umami writes are authorized.

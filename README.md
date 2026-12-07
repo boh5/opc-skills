@@ -19,6 +19,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `ship-flow` | End-to-end engineering delivery workflow from approved plan to verified handover: optional isolated worktree setup, root-cause implementation with build/test/data steps and self-authored project-skill sync (never editing third-party installed skills), independent fresh-subagent code review and fix loop, real-browser desktop and mobile UI/UX QA and fix loop, and final handover via local preview (`preview`, default) or PR release with live production verification (`release`). |
 | `site-analytics-setup` | Audits, standardizes, and visually/data-verifies GA4 and self-hosted Umami (v3+) setups (14-month retention, low-DAU thresholding guardrails, Search Console linkage, chart-first 11-card GA4 Reports Snapshot, Umami funnels/goals/ChatGPT-UTM segments, scalable multi-site Dashboard, single-site Boards) and diagnoses GA4-vs-Umami traffic/attribution discrepancies. |
 | `site-bug-patrol` | Read-only multi-site production bug discovery across a Dokploy + Cloudflare fleet (`scripts/patrol.mjs`): auto-discovers live Dokploy apps, domains, and matching Cloudflare zones so newly launched sites are covered automatically; catches silent container crashes/healthcheck timeouts (separated from normal deploys), runtime log error clusters, Cloudflare `events.httpRequests` 5xx/grouped real-404/cache-hit/slow-origin regressions, and public HTTP `Set-Cookie`/`no-store` regressions; deduplicates via a local ledger and maps new bugs to local repos read-only. |
+| `site-seo-loop` | Cadence-agnostic, API-first first-party SEO optimization loop (`scripts/seo_loop.py`, zero-dependency Python 3 stdlib): pulls finalized 28d/90d GSC metrics (with anonymized-query coverage and per-search-type thresholds), runs sitemap cross-shard duplicate & run-to-run drop diffs, audits live HTML/canonical trailing-slash/schema/SSR-hygiene baseline drift, caps URL Inspection, optionally layers GA4, CrUX, Umami AI referrers, and read-only Cloudflare `cf sql` search/AI bot logs, and tracks 28-day experiments and owner decisions in a local JSON ledger. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
 | `backlink-builder` | Finds relevant backlink opportunities (including competitor backlink intersect triage), completes authorized submissions, checks public links separately from review receipts and search outcomes, and hands off `linkable_asset_gap` builds to `open-mcp-asset`. |
@@ -33,7 +34,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The twenty-four directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The twenty-five directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -113,13 +114,19 @@ Install the multi-site Dokploy + Cloudflare bug-discovery patrol Skill:
 npx skills add . --skill site-bug-patrol --agent antigravity --yes
 ```
 
+Install the API-first first-party SEO optimization loop Skill:
+
+```bash
+npx skills add . --skill site-seo-loop --agent codex --yes
+```
+
 Install the research-first proposal and end-to-end delivery workflow Skills:
 
 ```bash
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-Install all twenty-four Skills:
+Install all twenty-five Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -203,6 +210,14 @@ Use $site-analytics-setup to audit my site's GA4 and Umami configuration (real 7
 
 ```text
 Use $site-bug-patrol to run a read-only 24-hour bug patrol across all live Dokploy and Cloudflare sites, localize any new or worsened bugs in local repos without modifying code, and return a concise fleet table plus actionable bug report.
+```
+
+## Site SEO loop (GSC + drift + optional GA4 / CrUX / Cloudflare bot logs)
+
+`site-seo-loop` is a cadence-agnostic, API-first, read-only-by-default SEO audit and optimization loop for owned websites. Its zero-dependency Python 3 engine (`scripts/seo_loop.py`) uses flock-protected OAuth refresh with strict per-site config isolation (`.local/site-seo-loop/config.json`), pulls finalized 28-day and 90-day GSC performance (handling anonymized-query gaps and separate Web/Image thresholds), diffs live sitemap shards for cross-shard duplicates and dropped URLs, parses HTML/canonical/schema/SSR-hygiene baseline drift, caps URL Inspection, optionally enriches with GA4, CrUX, Umami AI referrals, and read-only Cloudflare `cf sql` search/AI crawler logs, and tracks 28-day experiments and dismissed decisions in a local JSON ledger.
+
+```text
+Use $site-seo-loop to run an API-first read-only SEO audit for this workspace, evaluate any due 28-day experiments in the local ledger, write the full report locally, and present a concise P0/P1/P2 decision summary.
 ```
 
 ## Backlink acquisition
@@ -359,6 +374,7 @@ opc-skills/
 │   ├── ship-flow/
 │   ├── site-analytics-setup/
 │   ├── site-bug-patrol/
+│   ├── site-seo-loop/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/
 │   ├── backlink-builder/

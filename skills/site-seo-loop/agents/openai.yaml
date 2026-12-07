@@ -1,0 +1,4 @@
+interface:
+  display_name: "Site SEO Loop"
+  short_description: "API-first GSC SEO audit, drift check, crawler logs, and 28-day experiment ledger"
+  default_prompt: "Use $site-seo-loop to run a read-only API-first SEO audit for this workspace using scripts/seo_loop.py (GSC 28d/90d performance, sitemap diff and shard integrity, live HTML/schema/drift checks, capped URL Inspection, and optional GA4/CrUX/Umami/cf-sql crawler logs), evaluate any due 28-day experiments in the local ledger, write the full report locally, and present a concise prioritized action summary."

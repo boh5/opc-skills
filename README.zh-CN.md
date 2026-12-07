@@ -2,7 +2,7 @@
 
 OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、深度研究先出方案（`deep-proposal`）与端到端工程交付闭环（`ship-flow`）、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest 五个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 二十四个平级 Skill
+## 二十五个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -17,6 +17,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `ship-flow` | 端到端工程交付闭环：按需独立 worktree 隔离、从架构层面根治实现（不留废 fallback/兼容壳/墓碑测试）并同步必要数据与项目自有 Skill（禁改第三方已安装 Skill）、独立新子 Agent Review + Fix 闭环、真实浏览器 Desktop + Mobile UI/UX QA + Fix 闭环，按需以本地预览（`preview`，默认）或 PR 发版 + 线上验收（`release`）收尾。 |
 | `site-analytics-setup` | 审计、标准化配置并可视化/数据双验收独立站的 GA4 与自托管 Umami（v3+）后台（14 个月事件保留、低日活关闭 Google Signals 防数据阈值隐藏、Search Console 关联、带顶部折线图的 11 卡 GA4 报告概况、Umami 漏斗/目标/ChatGPT 细分、可扩展双站 Dashboard 与单站转化 Board），并排查双端流量与归因口径差异。 |
 | `site-bug-patrol` | 基于 `Dokploy + Cloudflare` 架构的跨站只读线上找 Bug 巡检（内置零依赖脚本 `scripts/patrol.mjs`）：动态枚举 Dokploy 线上应用/域名并自动匹配 Cloudflare Zone（以后新上线站点零配置自动覆盖），区分正常发版与静默崩溃/健康检查超时（自动关联崩溃前 5 分钟 CF 流量）、聚类容器报错日志并脱敏、用 `cf sql` 查 5xx/剔除扫描噪声后的真实 404 分组/缓存命中率退化/慢回源路径、双请求探测公网缓存头回归，维护本地去重台账，并只读映射本机源码定位新增 Bug 根因。 |
+| `site-seo-loop` | 无周期假设、API 优先、默认严格只读的独立站第一方 SEO 巡检与优化闭环（内置 Python 3 零依赖脚本 `scripts/seo_loop.py`）：带文件锁 OAuth 刷新与显式跨站隔离、拉取 GSC 最新定稿 28 天/90 天表现（含匿名查询占比与 Web/Image 分阈值）、Sitemap 跨片查重与跨轮掉链 diff、`HTMLParser` 规范/尾斜杠/Schema/SSR 抓取卫生基线漂移检查、限额 URL Inspection、可选叠加 GA4/CrUX/Umami AI 来路与只读 `cf sql` 搜索及 AI 爬虫日志，并以本地 JSON 台账管理 28 天实验观察锁与历史决策去重。 |
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查与交集分流），完成已授权的提交，分别核验回执、公开链接与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
@@ -111,13 +112,19 @@ npx skills add . --skill site-analytics-setup --agent codex --global --yes
 npx skills add . --skill site-bug-patrol --agent antigravity --yes
 ```
 
+安装 API 优先的第一方站点 SEO 巡检与优化闭环 Skill：
+
+```bash
+npx skills add . --skill site-seo-loop --agent codex --yes
+```
+
 安装先出方案与端到端工程交付工作流 Skill：
 
 ```bash
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-安装全部二十四个 Skill：
+安装全部二十五个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -179,6 +186,14 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 
 ```text
 用 $site-bug-patrol 对我所有 Dokploy + Cloudflare 线上站点跑一次 24 小时只读找 Bug 巡检，只读定位新增或恶化 Bug 的源码根因，输出精简全站状态表和问题清单。
+```
+
+## 第一方站点 SEO 巡检与优化闭环（GSC + 漂移 + 可选爬虫日志）
+
+`site-seo-loop` 是无周期假设（节奏完全交给外部 Schedule 或按需手动触发）、API 优先且默认只读的站内 SEO 优化闭环。内置零依赖 Python 3 标准库脚本 `scripts/seo_loop.py`，通过 `.local/site-seo-loop/config.json` 隔离各站配置，一站式完成 GSC 显式 28 天/90 天采集（支持 Web + Image 分阈值与匿名查询占比核算）、Sitemap 跨片查重与跨轮掉链对比、HTML/canonical 尾斜杠/JSON-LD/SSR 违禁链接与 preload 基线漂移检测、限额 URL Inspection、可选 GA4/CrUX/Umami AI 来路及只读 `cf sql` 爬虫日志，并以本地 `ledger.json` 管好 28 天实验观察锁与已拒绝提案去重。
+
+```text
+用 $site-seo-loop 对当前项目跑一次 API 优先的只读 SEO 体检，复盘到期的 28 天实验，详版报告落盘本地并输出 15–25 行 P0/P1/P2 决策速览。
 ```
 
 ## 外链获取
