@@ -1,0 +1,4 @@
+interface:
+  display_name: "Site Bug Patrol"
+  short_description: "Auto-discover Dokploy + Cloudflare sites to catch hidden production bugs"
+  default_prompt: "Use $site-bug-patrol to run a read-only bug-discovery patrol across all live Dokploy and Cloudflare sites (silent crashes/OOM, clustered log errors, Cloudflare 5xx/404/cache regressions, and HTTP cache-header probes), deduplicate against the local ledger, localize any new or worsened bugs read-only in local repos, and report concisely."
