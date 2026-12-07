@@ -1290,6 +1290,36 @@ class PlatformLintersTest(unittest.TestCase):
             xe = run_py(CHECK_XHS, "--file", str(xhsf), expect_ok=False)
             self.assertIn("zero Chinese characters", "\n".join(xe["errors"]))
 
+            # Anti-ban brand-density & self-comment brand-drop hard gates on IG and XHS
+            ig_spam = dict(ig_car_good)
+            ig_spam["brand_name"] = "CraftDemo"
+            ig_spam["account_tier"] = "cold"
+            ig_spam["caption"] = (
+                "Try CraftDemo for charts. CraftDemo converts photos. CraftDemo exports free PDF.\n\n"
+                "#CrossStitch #DIYCrafts #Handmade"
+            )
+            ig_spam["first_comment"] = "Just search CraftDemo to grab it!"
+            igf.write_text(json.dumps(ig_spam, ensure_ascii=False), encoding="utf-8")
+            ig_sp = run_py(CHECK_IG, "--file", str(igf), expect_ok=False)
+            ig_sp_err = "\n".join(ig_sp["errors"])
+            self.assertIn("repeats brand_name 'CraftDemo' 3 times", ig_sp_err)
+            self.assertIn("first_comment repeats brand_name 'CraftDemo'", ig_sp_err)
+            self.assertTrue(any("account_tier is 'cold'" in w for w in ig_sp["warnings"]))
+
+            xhs_promo = dict(xhs_good)
+            xhs_promo["brand_name"] = "CraftDemo"
+            xhs_promo["account_tier"] = "cold"
+            xhs_promo["title"] = "用CraftDemo转十字绣实测"
+            xhs_promo["body"] = xhs_good["body"] + "\n\n强烈安利再试一次 CraftDemo！"
+            xhs_promo["first_comment"] = "工具名字叫 CraftDemo 哦"
+            xhsf.write_text(json.dumps(xhs_promo, ensure_ascii=False), encoding="utf-8")
+            xp = run_py(CHECK_XHS, "--file", str(xhsf), expect_ok=False)
+            xp_err = "\n".join(xp["errors"])
+            self.assertIn("title mentions brand_name 'CraftDemo'", xp_err)
+            self.assertIn("first_comment mentions brand_name 'CraftDemo'", xp_err)
+            self.assertIn("body repeats brand_name 'CraftDemo' 2 times", xp_err)
+            self.assertTrue(any("未报备商业营销" in w for w in xp["warnings"]))
+
     def test_organic_video_helpers_and_audio_extraction(self):
         import shutil
 

@@ -218,7 +218,16 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
         if brand_domain.startswith("www."):
             verified_hosts.add(brand_domain[4:])
 
+    brand_name = str(data.get("brand_name", "")).strip()
+    account_tier = str(data.get("account_tier", "")).strip().lower()
+    if account_tier and account_tier not in ("cold", "warming", "established"):
+        errors.append(f"account_tier must be one of ('cold', 'warming', 'established'), got '{account_tier}'")
+
     bio_link_active = bool(data.get("bio_link_active", False))
+    if account_tier == "cold" and bio_link_active:
+        warnings.append(
+            "account_tier is 'cold' with bio_link_active=true: keep the first 2-3 posts bio-link-free on newly active/repurposed accounts before pushing external bio clicks"
+        )
     bio_url = str(data.get("bio_url", "")).strip()
     if bio_url:
         _validate_clickable_url(bio_url, "bio_url", verified, allow_untagged_urls, errors)
@@ -319,6 +328,13 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
             warnings.append(f"caption has {len(tags)} hashtags (Instagram recommends 3-5 targeted tags)")
         elif len(tags) < 2:
             warnings.append("caption has fewer than 2 hashtags (recommended 3-5 targeted tags)")
+        if brand_name:
+            bm_count = len(re.findall(re.escape(brand_name), caption, re.I))
+            metrics["brand_mentions"] = bm_count
+            if bm_count > 2:
+                errors.append(
+                    f"caption repeats brand_name '{brand_name}' {bm_count} times (> 2); over-promotional repetition triggers Instagram spam suppression — mention naturally once"
+                )
 
     hook_0_3s = str(data.get("hook_0_3s", "")).strip()
     if hook_0_3s:
@@ -366,6 +382,14 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
     if first_comment:
         _check_text_hygiene(first_comment, "first_comment", errors, warnings, allow_synthetic)
         _check_non_clickable_text(first_comment, "first_comment", verified_hosts, bio_link_active, errors)
+        if brand_name and re.search(re.escape(brand_name), first_comment, re.I):
+            errors.append(
+                f"first_comment repeats brand_name '{brand_name}': never self-comment brand promotions right after publishing on Instagram (automated self-commenting triggers Meta spam/automated-behavior flags)"
+            )
+        if account_tier == "cold":
+            warnings.append(
+                "account_tier is 'cold' with first_comment set: avoid automated immediate self-comments on cold IG accounts (only post manually if genuinely engaging)"
+            )
 
     content_lang = str(data.get("content_language", "en")).strip().lower()
     review_lang = str(data.get("review_language", "")).strip().lower()

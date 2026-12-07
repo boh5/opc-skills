@@ -58,6 +58,7 @@ AD_LAW_SUPERLATIVE_PATTERNS = (
 
 SOFT_CLICHE_PATTERNS = (
     (re.compile(r"(?:颠覆性|革命性|重磅来袭|天花板级|神器推荐)"), "Hard-ad / AI marketing cliché; rewrite in natural firsthand sharing tone"),
+    (re.compile(r"(?:免费领|速冲|限时免费|立即体验|点击试用|强烈安利|赶紧收藏去用|冲就完了)"), "Hard-sell marketing phrasing risks Xiaohongshu 未报备商业营销 / 营销号 throttling; tone down to calm firsthand notes"),
 )
 
 
@@ -152,6 +153,11 @@ def lint_xiaohongshu(data: dict, *, for_publish: bool = False) -> dict:
     if fmt not in XHS_FORMATS:
         errors.append(f"format must be one of {XHS_FORMATS}, got '{fmt}'")
     metrics["format"] = fmt
+
+    brand_name = str(data.get("brand_name", "")).strip()
+    account_tier = str(data.get("account_tier", "")).strip().lower()
+    if account_tier and account_tier not in ("cold", "warming", "established"):
+        errors.append(f"account_tier must be one of ('cold', 'warming', 'established'), got '{account_tier}'")
 
     content_lang = str(data.get("content_language", "zh-CN")).strip().lower()
     if not content_lang.startswith("zh"):
@@ -324,6 +330,30 @@ def lint_xiaohongshu(data: dict, *, for_publish: bool = False) -> dict:
     first_comment = str(data.get("first_comment") or data.get("author_comment") or "").strip()
     if first_comment:
         _check_xhs_text(first_comment, "first_comment", verified_hosts, errors, warnings, allow_synthetic)
+
+    # Anti-ban brand-density & 未报备商业营销 protection
+    if brand_name:
+        brand_re = re.compile(re.escape(brand_name), re.I)
+        title_hits = len(brand_re.findall(title))
+        body_hits = len(brand_re.findall(body))
+        comment_hits = len(brand_re.findall(first_comment))
+        metrics["brand_mentions"] = title_hits + body_hits + comment_hits
+        if title_hits > 0:
+            errors.append(
+                f"title mentions brand_name '{brand_name}': never put your own brand name in a Xiaohongshu title (triggers 营销号 / 未报备商业营销 filtering)"
+            )
+        if comment_hits > 0:
+            errors.append(
+                f"first_comment mentions brand_name '{brand_name}': never self-comment your own brand name right after posting on Xiaohongshu; reply with brand name only when a real reader asks"
+            )
+        if body_hits > 1:
+            errors.append(
+                f"body repeats brand_name '{brand_name}' {body_hits} times (> 1); keep Xiaohongshu notes <= 1 casual mention (or 0 on cold warmup) to avoid 未报备商业营销 / 营销号 throttling"
+            )
+        elif account_tier == "cold" and body_hits == 1:
+            warnings.append(
+                f"account_tier is 'cold' with brand_name '{brand_name}' in body: consider 0 brand mentions on the first 2-3 warmup notes (reply only if readers ask) to build clean >200 小眼睛 standing first"
+            )
 
     return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}
 
