@@ -15,7 +15,7 @@ Keep all mutable state and generated packs inside the caller's workspace (never 
   - `pack.json` — canonical `opc-promo-pack/v1` master brief & asset manifest
   - `assets/` — rendered videos, 2:3 pins, comparison stills, thumbnails
   - `qa-frames/` — extracted video storyboard frames inspected during visual QA
-  - `dispatches/` — platform-specific linted JSON drafts & publish receipts (`youtube.json`, `x.json`, `reddit.json`, `tiktok.json`, `pinterest.json`)
+  - `dispatches/` — platform-specific linted JSON drafts & publish receipts (`youtube.json`, `x.json`, `reddit.json`, `tiktok.json`, `pinterest.json`, `instagram.json`, `xiaohongshu.json`)
   - `SUMMARY.md` — concise human-readable run summary rendered by `promo_hub.py render-summary`
 
 ---
@@ -44,7 +44,7 @@ Run `python3 scripts/promo_hub.py schema` anytime to print the exact JSON templa
     - AI disclosure distinction: set `ai_modified: true` whenever AI imagery or AI voiceover is used (relevant for Pinterest and honest provenance), and set `ai_realistic_media: true` **only** when realistic AI-generated/altered scenes, people, or cloned voices appear (the exact threshold for YouTube's `"Altered or synthetic content"` and TikTok's realistic AIGC toggles). Pure 3D/UI/craft captures with standard non-impersonating narration use `ai_modified: true, ai_realistic_media: false` so platforms do not over-flag authentic product footage.
   - `shotlist`: required non-empty array of beats when any asset uses `tier: "plan_only"`
 - `listening_hints`: optional object guiding platform Skills that also run high-intent listening/replies in the same daily window (e.g., `{x_queries: [...], reddit_queries: [...], target_communities: [...]}`)
-- `target_channels`: array of requested platform slugs (`youtube`, `x`, `reddit`, `tiktok`, `pinterest`); each platform Skill only executes if the channel is both in `target_channels` and effectively `enabled`.
+- `target_channels`: array of requested platform slugs (`youtube`, `x`, `reddit`, `tiktok`, `pinterest`, `instagram`, `xiaohongshu`); each platform Skill only executes if the channel is both in `target_channels` and effectively `enabled`. Keep `xiaohongshu` opt-in for Chinese-speaking campaigns rather than auto-enabling it on English-only runs.
 
 ---
 
@@ -58,9 +58,11 @@ Mobile in-app browsers (`ios-webview` / Android WebViews in X, YouTube, Pinteres
   - `pinterest-promoter` → `utm_source=pinterest` (`destination_url` on a **claimed domain**, zero URL shorteners; Fresh-Pin 14d pacing still deduplicates on the canonical UTM-free URL)
   - `x-promoter` → `utm_source=x` on Bio, Pinned Tweet, explicitly requested listening replies (`link_requested: true`), and selective `self_reply` link drops (**conservative linkless-first cadence**: most days post linkless value and cap `self_reply` link drops to `≤ 2–3×/week` to prevent Reply Deboosting)
   - `tiktok-promoter` → **ZERO raw URLs, ZERO bare domains (`.com`/TLD), and ZERO `"link in bio"` (unless `bio_link_active: true`) across the ENTIRE TikTok chain** (captions, video overlays/captions/VO, Photo Mode slides, and author comments); use plain searchable brand name only, default to `video` when a QA-passed `video_9x16` exists, and put `?utm_source=tiktok` ONLY on the clickable profile `bio_url` once the account unlocks clickable bio links (`bio_link_active: true`: ≥1,000 followers or verified Business Account)
+  - `instagram-promoter` → **ZERO raw clickable `https://` URLs in captions, overlays, slides, or comments** (Instagram captions/comments are non-clickable); default to `reels` when a QA-passed watermark-free `video_9x16` exists or `carousel` (`4:5` `1080×1350`) for high-save decks; put `?utm_source=instagram` on the clickable profile `bio_url` (available to all Instagram accounts once set, `bio_link_active: true`) and optional Story link sticker `story_link_url`
+  - `xiaohongshu-promoter` → **STRICT ZERO off-platform traffic (`站外引流`) across EVERY surface** (title `≤ 20` chars, body `≤ 1,000` chars, cover/slides, video frames/VO, and author comments): **ZERO `https://` URLs, ZERO bare domains (`.com`/TLD), ZERO QR codes on exported charts/cards, ZERO WeChat/contact/DM-bait/homophone redirect cues, and ZERO ad-law superlatives (`极限词`)**; default to crisp `3:4` `image-note` (`图文笔记`) or Chinese-localized `video-note` (`视频笔记`), mentioning only the plain brand name naturally as a tool credit
   - `reddit-promoter` → **drop `?utm_source=reddit` by default**! Reddit moderators and AutoMod treat UTM query strings as marketing-bot footprints. Use clean, unadorned canonical URLs ONLY when a community explicitly allows links or a user explicitly asks; keep strict zero-link rules elsewhere (`promo_hub.py tag-url --channel reddit` remains available only if an operator explicitly requests tagged links).
 - **Keep parameters minimal when used:** default to `utm_source=<channel>` alone (preserving any pre-existing verified non-UTM query parameters such as `?a=A1&b=105&utm_source=x`). Avoid `utm_medium` values starting with `p` or containing `organic`, which Umami misclassifies as paid or organicSearch traffic.
-- **Platform linters verify both canonical membership and channel hygiene:** `check_x.py`, `check_youtube.py`, `check_pinterest.py`, and `check_tiktok.py` enforce canonical URL verification, channel UTM rules, and anti-shadowban guardrails deterministically.
+- **Platform linters verify both canonical membership and channel hygiene:** `check_x.py`, `check_youtube.py`, `check_pinterest.py`, `check_tiktok.py`, `check_instagram.py`, and `check_xiaohongshu.py` enforce canonical URL verification, channel UTM rules, and anti-shadowban guardrails deterministically.
 - **Post-publish first-party analytics bot-crawler filter (mandatory when reviewing UTM attribution):** never report top-level Umami or GA4 UTM counts as real human referrals without drilling down into **individual session timestamps, URLs, and device/OS/locale fingerprints**. Platforms routinely fire automated safety-scanner / link-preview fetches the exact second a post or video publishes (e.g., multiple UTM links hit within `< 1s` at publish time from identical `OS/browser/screen/locale` fingerprints or anomalous referrers). Exclude those automated probes explicitly and report confirmed human sessions separately from bot fetches.
 
 ---
@@ -71,7 +73,7 @@ Mobile in-app browsers (`ios-webview` / Android WebViews in X, YouTube, Pinteres
 
 Before scaling daily cross-posting, classify each social account conservatively:
 
-- **1 Niche = 1 Account on recommendation-graph platforms:** keep **TikTok, YouTube, and Pinterest** dedicated to a single coherent niche per account. Mixing unrelated products (e.g., craft tutorials and live sports/concert guides on one TikTok or YouTube channel) confuses the audience classifier and suppresses organic distribution. Only a personal indie-maker **X** account cleanly hosts multiple projects.
+- **1 Niche = 1 Account on recommendation-graph platforms:** keep **TikTok, YouTube, Pinterest, Instagram, and Xiaohongshu** dedicated to a single coherent niche per account. Mixing unrelated products (e.g., craft tutorials and live sports/concert guides on one TikTok, Instagram, Xiaohongshu, or YouTube channel) confuses the audience classifier and suppresses organic distribution. Only a personal indie-maker **X** account cleanly hosts multiple projects.
 - **`cold` (new / `< 100` followers / `< 21` days old / recovering from any filter hit):**
   - Lower frequency (`2–3×/week` Shorts/TikTok, `1` Pin every `2–3` days on a claimed domain, linkless-first X posts).
   - Zero raw links or bare domains in TikTok captions and unsolicited replies; zero UTM links on Reddit.
@@ -143,7 +145,7 @@ When running direct-publish daily schedules across multiple projects on shared a
 3. **Pass the shared `--channel-locks` file** in both schedule prompts so any single-channel circuit breaker propagates immediately.
 4. **Enforce Fail-Closed degradation inside every run:**
    - Check `promo_hub.py channels` first and skip any `paused`/`disabled` channel.
-   - If a video fails rendering or visual QA, skip video-only channels (`youtube`, `tiktok`) for that run while still allowing QA-passed still-image channels (`x`, `pinterest`, `reddit`) to proceed if eligible.
+   - If a video fails rendering or visual QA, skip video-only dispatches (`youtube/shorts`, `tiktok/video`, `instagram/reels`, `xiaohongshu/video-note`) for that run while still allowing QA-passed still-image formats (`x/visual-card`, `pinterest/standard-pin`, `instagram/carousel`, `xiaohongshu/image-note`, `reddit/gallery`) to proceed if eligible.
    - If a browser session is signed out, missing a channel, or gated by CAPTCHA/2FA, pause ONLY that channel locally/shared and continue healthy channels.
 
 ---
@@ -155,7 +157,7 @@ Global flags (`--workspace`, `--profile`, `--channel-locks`) may appear before o
 | Subcommand | Required / Key Flags | Purpose |
 | --- | --- | --- |
 | `init` | `--workspace <dir> --project <slug> --origin <https://...> [--profile <slug>]` | Create per-project SQLite ledger once |
-| `channels` | `[--workspace <dir>] [--channel-locks <json>]` | Show resolved `enabled` / `paused` / `disabled` state and `accounts.json` binding status for all 5 channels |
+| `channels` | `[--workspace <dir>] [--channel-locks <json>]` | Show resolved `enabled` / `paused` / `disabled` state and `accounts.json` binding status for all 7 channels |
 | `channel-set <ch>` | `--state enabled\|paused\|disabled --scope local\|shared\|both [--reason <txt>] [--until YYYY-MM-DD]` | Toggle one channel locally, across shared accounts, or both |
 | `accounts` | `--workspace <dir> [--channel <ch>]` | Inspect user-confirmed login accounts, target channels/handles, and switch/create boundaries in `accounts.json` |
 | `account-set <ch>` | `--workspace <dir> --login-account <id> [--target-handle <h>] [--target-name <n>] [--target-id <id>] [--channel-mode subchannel\|dedicated-account\|shared-account] [--allow-switch-login-account true\|false] [--allow-switch-subchannel true\|false] [--allow-create-channel true\|false]` | Persist a user-confirmed per-channel account binding in plain-text `accounts.json` (all switch/create flags default `false`) |
@@ -170,4 +172,4 @@ Global flags (`--workspace`, `--profile`, `--channel-locks`) may appear before o
 | `render-summary` | `--file <pack.json> [--workspace <dir>] [--channel-locks <json>] [--out <SUMMARY.md>]` | Render concise campaign summary from `pack.json` + SQLite ledger |
 | `schema` | *(none)* | Print canonical `opc-promo-pack/v1` template JSON |
 
-Platform linters (`check_youtube.py`, `check_x.py`, `check_tiktok.py`, `check_pinterest.py`) accept `--file <dispatch.json>` and optional `--for-publish` (which enforces rendered `media_path(s)` and `media_qa_passed: true`; use `"synthetic": true` only in fixture tests with placeholder URLs).
+Platform linters (`check_youtube.py`, `check_x.py`, `check_tiktok.py`, `check_pinterest.py`, `check_instagram.py`, `check_xiaohongshu.py`) accept `--file <dispatch.json>` and optional `--for-publish` (which enforces rendered `media_path(s)` and `media_qa_passed: true`; use `"synthetic": true` only in fixture tests with placeholder URLs).

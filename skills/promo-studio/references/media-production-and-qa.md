@@ -12,10 +12,10 @@ Produce only the formats that genuinely strengthen the chosen topic and serve th
 
 | Asset Tier | Target Specs | Best Served Channels | Typical Use Case |
 | --- | --- | --- | --- |
-| **`video_9x16`** | `1080×1920 @ 30fps`, `25–42s`, H.264 `yuv420p` (BT.709 `+faststart`) + AAC | YouTube Shorts, TikTok *(default whenever `video_9x16` passes QA)*, X native video, Reddit native video, Pinterest Video Pin | Organic creator hot-takes & comparisons: live upcoming event walkthroughs, seasonal DIY builds, real before/after transformations (use plain `Search "BrandName"` overlays/VO with 0 `.com`/URLs/`link in bio` so one master is TikTok OCR/ASR-safe) |
+| **`video_9x16`** | `1080×1920 @ 30fps`, `25–42s`, H.264 `yuv420p` (BT.709 `+faststart`) + AAC | YouTube Shorts, TikTok *(default whenever `video_9x16` passes QA)*, Instagram Reels *(default when watermark-free MP4 passes QA)*, X native video, Reddit native video, Pinterest Video Pin, Chinese-localized Xiaohongshu `video-note` | Organic creator hot-takes & comparisons: live upcoming event walkthroughs, seasonal DIY builds, real before/after transformations (use plain `Search "BrandName"` overlays/VO with 0 `.com`/URLs/`link in bio` and zero third-party watermarks so one master works across Shorts, TikTok, and Instagram Reels) |
 | **`video_16x9`** | `1920×1080 @ 30fps`, `30s–8m`, H.264 `yuv420p` + AAC | YouTube standard searchable video (also clickable Related Video target for Shorts), X video, Reddit builder showcase | Full tutorials, multi-section walkthroughs, honest tool comparisons |
 | **`pin_2x3`** | `1000×1500` crisp PNG | Pinterest Standard Pin, vertical social cover | Searchable visual guides, pattern showcases, before/after craft cards, venue comparison cards |
-| **`stills`** | `1–4` uniform PNGs (`1600×1600`, `1080×1350`, or `1920×1080`) | X multi-image cards/threads, Reddit gallery carousels, YouTube Community Posts, TikTok Photo Mode | Crisp comparison tables, step-by-step grids, multi-angle screenshots |
+| **`stills`** | `1–10` uniform PNGs (`1080×1350` `4:5`, `1080×1440` `3:4`, `1600×1600`, or `1920×1080`) | Instagram Carousels (`4:5` preferred), Xiaohongshu Image Notes (`3:4` preferred, strictly QR-free & domain-free), X multi-image cards/threads, Reddit gallery carousels, YouTube Community Posts, TikTok Photo Mode | Crisp comparison tables, step-by-step grids, multi-angle screenshots, saveable visual guides |
 | **`plan_only` / `blocked`** | Concrete beat-by-beat `shotlist` (`path` omitted/null, `qa_passed: false`) | Dry-run planning or environments without capture/render tooling | Never treated as publish-ready media |
 
 ---
@@ -36,11 +36,12 @@ When capturing footage or rendering motion assets for a live web product:
 
 ## 3. Social Safe Zones (`1080×1920` Vertical)
 
-For `9:16` videos shared across YouTube Shorts, TikTok, and Pinterest Video Pins:
+For `9:16` videos shared across YouTube Shorts, TikTok, Instagram Reels, Pinterest Video Pins, and Xiaohongshu `video-note`:
 
-- Keep top hooks/labels below `y = 120px` (ideal band `y = 132–360px`).
-- Keep bottom captions and domain CTAs above `y = 1550px` (clear of mobile description overlays and audio bars).
-- Keep centered mobile captions within `left: 110px, right: 110px`, and keep left-aligned tags clear of the `140px` right action rail while maintaining `≥ 48px` left padding.
+- Keep top hooks/labels below `y = 120px` (`y = 220px` for strict Instagram Reels clearance; ideal band `y = 220–380px`).
+- Keep bottom captions and brand pills above `y = 1500px` (clear of Instagram Reels / TikTok / Shorts description overlays and audio bars).
+- Keep centered mobile captions within `left: 110px, right: 110px`, keep left-aligned tags clear of the `140px` right action rail while maintaining `≥ 48px` left padding, and keep core subjects centered inside the `4:5` (`1080×1350`) middle crop so Instagram profile grids frame cleanly.
+- Never bake QR codes, `.com` footers, or third-party app watermarks (TikTok/CapCut/Douyin) into exported images or videos reused on Instagram or Xiaohongshu.
 
 ---
 
@@ -64,4 +65,4 @@ Before marking any asset `qa_passed: true` in `pack.json`:
    - Confirm: natural non-announcer pacing, accurate pronunciation of brand/domain/acronyms/numbers, smooth BGM ducking under speech, and zero buzzing pads, clipping, or cartoon SFX artifacts.
 4. **Fail-Closed Degradation Rule:**
    - If a video fails capture, visual QA, or audio QA, keep its rendered tier with `qa_passed: false` (or switch to `tier: "blocked"` and omit `path`) and **do not publish it anywhere**. `promo_hub.py validate-pack --strict-media`, `record-dispatch --status send-pending --pack-dir <dir>`, and platform linters (`--for-publish`) all enforce this gate deterministically.
-   - If separate QA-passed stills (`stills` / `pin_2x3`) exist in the same pack, still-capable enabled channels (`x`, `pinterest`, `reddit`) may proceed while video-dependent channels (`youtube`, `tiktok`) skip cleanly with the concrete QA reason logged.
+   - If separate QA-passed stills (`stills` / `pin_2x3`) exist in the same pack, still-capable enabled channels (`x`, `pinterest`, `reddit`, `instagram/carousel`, `xiaohongshu/image-note`) may proceed while video-dependent dispatches (`youtube/shorts`, `tiktok/video`, `instagram/reels`, `xiaohongshu/video-note`) skip cleanly with the concrete QA reason logged.

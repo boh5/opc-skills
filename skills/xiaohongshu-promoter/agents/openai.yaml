@@ -1,0 +1,4 @@
+interface:
+  display_name: "Xiaohongshu Promoter"
+  short_description: "Xiaohongshu 3:4 Image Notes, Video Notes & Creator Platform"
+  default_prompt: "Use $xiaohongshu-promoter to natively adapt a promo pack or product topic into a compliant Simplified Chinese Xiaohongshu 3:4 Image Note or Video Note with <=20-char title, strict zero-URL/zero-QR/zero-redirect linting, and authorized Creator Platform upload verification."

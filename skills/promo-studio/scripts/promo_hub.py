@@ -23,13 +23,15 @@ import urllib.parse
 import urllib.request
 
 
-CHANNELS = ("youtube", "x", "reddit", "tiktok", "pinterest")
+CHANNELS = ("youtube", "x", "reddit", "tiktok", "pinterest", "instagram", "xiaohongshu")
 CHANNEL_UTM_SOURCE = {
     "youtube": "youtube",
     "x": "x",
     "reddit": "reddit",
     "tiktok": "tiktok",
     "pinterest": "pinterest",
+    "instagram": "instagram",
+    "xiaohongshu": "xiaohongshu",
 }
 UTM_PARAMS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")
 UTM_PARAM_SET = set(UTM_PARAMS)
@@ -67,12 +69,16 @@ VIDEO_REQUIRED_DISPATCHES = {
     ("pinterest", "video-pin"),
     ("x", "native-video"),
     ("reddit", "native-video"),
+    ("instagram", "reels"),
+    ("xiaohongshu", "video-note"),
 }
 STILL_REQUIRED_DISPATCHES = {
     ("pinterest", "standard-pin"),
     ("tiktok", "photo-mode"),
     ("x", "visual-card"),
     ("reddit", "gallery"),
+    ("instagram", "carousel"),
+    ("xiaohongshu", "image-note"),
 }
 
 SCHEMA = """
@@ -137,7 +143,7 @@ PACK_SCHEMA_EXAMPLE = {
         "independence": "Independent tool, not affiliated with third-party brands.",
         "limitations": "Honest caveat about accuracy or scope.",
     },
-    "target_channels": ["youtube", "x", "reddit", "tiktok", "pinterest"],
+    "target_channels": ["youtube", "x", "reddit", "tiktok", "pinterest", "instagram"],
     "media": {
         "assets": [
             {
@@ -1329,9 +1335,21 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
             return {"ok": False, "file": str(media_path), "error": "Invalid PNG header"}, 1
         w, h = dims
         ratio = round(w / h, 3) if h else 0
-        aspect = "2:3" if abs(ratio - (2 / 3)) < 0.03 else (
-            "9:16" if abs(ratio - (9 / 16)) < 0.03 else (
-                "16:9" if abs(ratio - (16 / 9)) < 0.03 else ("1:1" if abs(ratio - 1.0) < 0.03 else f"{w}x{h}")
+        aspect = (
+            "2:3"
+            if abs(ratio - (2 / 3)) < 0.03
+            else (
+                "3:4"
+                if abs(ratio - (3 / 4)) < 0.03
+                else (
+                    "4:5"
+                    if abs(ratio - (4 / 5)) < 0.03
+                    else (
+                        "9:16"
+                        if abs(ratio - (9 / 16)) < 0.03
+                        else ("16:9" if abs(ratio - (16 / 9)) < 0.03 else ("1:1" if abs(ratio - 1.0) < 0.03 else f"{w}x{h}"))
+                    )
+                )
             )
         )
         return {
@@ -1381,8 +1399,22 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
     duration = float(data.get("format", {}).get("duration") or 0.0)
     is_image = suffix in (".jpg", ".jpeg", ".webp")
     ratio = width / height if height else 0
-    aspect = "9:16" if abs(ratio - (9 / 16)) < 0.03 else (
-        "16:9" if abs(ratio - (16 / 9)) < 0.03 else ("2:3" if abs(ratio - (2 / 3)) < 0.03 else f"{width}x{height}")
+    aspect = (
+        "9:16"
+        if abs(ratio - (9 / 16)) < 0.03
+        else (
+            "16:9"
+            if abs(ratio - (16 / 9)) < 0.03
+            else (
+                "2:3"
+                if abs(ratio - (2 / 3)) < 0.03
+                else (
+                    "3:4"
+                    if abs(ratio - (3 / 4)) < 0.03
+                    else ("4:5" if abs(ratio - (4 / 5)) < 0.03 else ("1:1" if abs(ratio - 1.0) < 0.03 else f"{width}x{height}"))
+                )
+            )
+        )
     )
 
     warnings = []

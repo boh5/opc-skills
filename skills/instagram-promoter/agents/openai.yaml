@@ -1,0 +1,4 @@
+interface:
+  display_name: "Instagram Promoter"
+  short_description: "Instagram Reels, 4:5 Carousels & Web publishing"
+  default_prompt: "Use $instagram-promoter to adapt a promo pack or product topic into a watermark-free Instagram 9:16 Reel or 4:5 Carousel with safe-zone QA, searchable captions, 3-5 hashtags, alt text, deterministic linting, and authorized Instagram Web upload verification."

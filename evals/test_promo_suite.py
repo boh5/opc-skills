@@ -1,4 +1,4 @@
-"""Deterministic tests for promo-studio, youtube-promoter, x-promoter, tiktok-promoter, and pinterest-promoter helpers."""
+"""Deterministic tests for promo-studio, youtube-promoter, x-promoter, tiktok-promoter, pinterest-promoter, instagram-promoter, and xiaohongshu-promoter helpers."""
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -21,6 +21,8 @@ CHECK_YT = REPO_ROOT / "skills" / "youtube-promoter" / "scripts" / "check_youtub
 CHECK_X = REPO_ROOT / "skills" / "x-promoter" / "scripts" / "check_x.py"
 CHECK_TT = REPO_ROOT / "skills" / "tiktok-promoter" / "scripts" / "check_tiktok.py"
 CHECK_PIN = REPO_ROOT / "skills" / "pinterest-promoter" / "scripts" / "check_pinterest.py"
+CHECK_IG = REPO_ROOT / "skills" / "instagram-promoter" / "scripts" / "check_instagram.py"
+CHECK_XHS = REPO_ROOT / "skills" / "xiaohongshu-promoter" / "scripts" / "check_xiaohongshu.py"
 
 
 def run_py(script: Path, *args, expect_ok: bool = True):
@@ -550,6 +552,125 @@ class PromoStudioHubTest(unittest.TestCase):
             )
             self.assertIn("Fail-closed account binding gate", blocked_after_clear["error"])
 
+    def test_instagram_and_xiaohongshu_hub_support_and_aspect_probing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "project-ig-xhs"
+            run_py(PROMO_HUB, "init", "--workspace", str(ws), "--project", "craft", "--origin", "https://craft-demo.test")
+
+            # Probe 4:5 (IG Carousel) and 3:4 (XHS Image Note) PNGs
+            ig_png = root / "ig-4x5.png"
+            xhs_png = root / "xhs-3x4.png"
+            make_tiny_png(ig_png, 1080, 1350)
+            make_tiny_png(xhs_png, 1080, 1440)
+            self.assertEqual(run_py(PROMO_HUB, "probe-media", "--file", str(ig_png))["aspect"], "4:5")
+            self.assertEqual(run_py(PROMO_HUB, "probe-media", "--file", str(xhs_png))["aspect"], "3:4")
+
+            # Channels include instagram and xiaohongshu; tag-url supports instagram
+            chs = run_py(PROMO_HUB, "channels", "--workspace", str(ws))
+            self.assertIn("instagram", chs["channels"])
+            self.assertIn("xiaohongshu", chs["channels"])
+            self.assertEqual(
+                run_py(PROMO_HUB, "tag-url", "--url", "https://craft-demo.test/patterns", "--channel", "instagram")["tagged_url"],
+                "https://craft-demo.test/patterns?utm_source=instagram",
+            )
+
+            # Bind instagram & xiaohongshu accounts and verify fail-closed video vs still gates
+            run_py(
+                PROMO_HUB,
+                "account-set", "instagram",
+                "--workspace", str(ws),
+                "--login-account", "@craft_ig",
+                "--target-handle", "@craft_ig",
+                "--channel-mode", "dedicated-account",
+            )
+            run_py(
+                PROMO_HUB,
+                "account-set", "xiaohongshu",
+                "--workspace", str(ws),
+                "--login-account", "craft_xhs_id",
+                "--target-handle", "craft_xhs_id",
+                "--target-name", "手工图纸笔记",
+                "--channel-mode", "dedicated-account",
+            )
+
+            pack_dir = root / "pack"
+            pack_dir.mkdir()
+            pack = run_py(PROMO_HUB, "schema")
+            pack["primary_url"] = "https://craft-demo.test/patterns"
+            pack["verified_urls"] = {"https://craft-demo.test/patterns": 200}
+            pack["target_channels"] = ["instagram", "xiaohongshu"]
+            pack["media"] = {
+                "assets": [
+                    {"id": "broken-vid", "role": "primary_video", "tier": "video_9x16", "path": str(ig_png), "qa_passed": False},
+                    {"id": "still-ok", "role": "gallery_slide", "tier": "stills", "path": str(xhs_png), "qa_passed": True},
+                ],
+                "shotlist": [],
+            }
+            pf = pack_dir / "pack.json"
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            self.assertTrue(run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media")["ok"])
+
+            # Video formats (instagram/reels, xiaohongshu/video-note) blocked when video qa_passed=false
+            ig_reels_blocked = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-07-ig-reels",
+                "--topic-key", "craft-t1",
+                "--channel", "instagram",
+                "--format", "reels",
+                "--canonical-url", "https://craft-demo.test/patterns",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed media gate", ig_reels_blocked["error"])
+
+            xhs_vid_blocked = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-07-xhs-vid",
+                "--topic-key", "craft-t1",
+                "--channel", "xiaohongshu",
+                "--format", "video-note",
+                "--canonical-url", "https://craft-demo.test/patterns",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed media gate", xhs_vid_blocked["error"])
+
+            # Still formats (instagram/carousel, xiaohongshu/image-note) cleanly pass fail-closed degradation!
+            ig_car_ok = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-07-ig-carousel",
+                "--topic-key", "craft-t1",
+                "--channel", "instagram",
+                "--format", "carousel",
+                "--canonical-url", "https://craft-demo.test/patterns",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+            )
+            self.assertEqual(ig_car_ok["dispatch"]["status"], "send-pending")
+
+            xhs_img_ok = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-07-xhs-img",
+                "--topic-key", "craft-t1",
+                "--channel", "xiaohongshu",
+                "--format", "image-note",
+                "--canonical-url", "https://craft-demo.test/patterns",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+            )
+            self.assertEqual(xhs_img_ok["dispatch"]["status"], "send-pending")
+
 
 class PlatformLintersTest(unittest.TestCase):
     def test_youtube_linter(self):
@@ -971,6 +1092,203 @@ class PlatformLintersTest(unittest.TestCase):
             pf.write_text(json.dumps(pin_untagged, ensure_ascii=False), encoding="utf-8")
             pu = run_py(CHECK_PIN, "--file", str(pf), expect_ok=False)
             self.assertIn("missing utm_source=pinterest", "\n".join(pu["errors"]))
+
+    def test_instagram_and_xiaohongshu_linters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # --- Instagram Reels & Carousel linter ---
+            igf = Path(tmp) / "ig.json"
+            ig_reels_good = {
+                "synthetic": True,
+                "format": "reels",
+                "content_language": "en",
+                "review_language": "zh-CN",
+                "brand_domain": "craftdemo.test",
+                "verified_urls": {"https://craftdemo.test/cross-stitch": 200},
+                "bio_link_active": True,
+                "bio_url": "https://craftdemo.test/cross-stitch?utm_source=instagram",
+                "has_audio": True,
+                "has_third_party_watermark": False,
+                "duration_sec": 34,
+                "media_paths": ["assets/confetti-fix-9x16.mp4"],
+                "media_qa_passed": True,
+                "ai_modified": True,
+                "ai_realistic_media": False,
+                "hook_0_3s": "36-color confetti trap vs clean 12-color DMC chart",
+                "on_screen_text": [
+                    "36 colors + dither vs 12 clean DMC shades",
+                    "Search CraftDemo for free printable symbol PDF",
+                ],
+                "caption": (
+                    "One default setting ruins photo-to-cross-stitch patterns.\n\n"
+                    "Dropping from 36 dithered colors to 12 clean DMC shades cuts single-stitch confetti by 73% "
+                    "and removes 11 wasted skeins. Free in your browser — link in bio or search CraftDemo.\n\n"
+                    "#CrossStitchPattern #DMCEmbroidery #DIYCrafts #PixelArt"
+                ),
+                "first_comment": "Do you stitch on 14ct or 18ct Aida most often?",
+                "review_translation": {
+                    "caption": "一个默认设置会毁掉照片转十字绣图纸，降到 12 色无抖动可减少 73% 单格杂色。",
+                    "first_comment": "你平时更常用 14ct 还是 18ct 绣布？",
+                },
+            }
+            igf.write_text(json.dumps(ig_reels_good, ensure_ascii=False), encoding="utf-8")
+            ig_ok = run_py(CHECK_IG, "--file", str(igf), "--for-publish")
+            self.assertTrue(ig_ok["ok"])
+            self.assertTrue(any("ai_realistic_media is false" in w for w in ig_ok["warnings"]))
+
+            # Instagram 4:5 Carousel happy path
+            ig_car_good = {
+                "synthetic": True,
+                "format": "carousel",
+                "content_language": "en",
+                "brand_domain": "craftdemo.test",
+                "verified_urls": {"https://craftdemo.test/cross-stitch": 200},
+                "bio_link_active": True,
+                "bio_url": "https://craftdemo.test/cross-stitch?utm_source=instagram",
+                "story_link_url": "https://craftdemo.test/cross-stitch?utm_source=instagram",
+                "has_third_party_watermark": False,
+                "media_paths": ["s1.png", "s2.png", "s3.png"],
+                "media_qa_passed": True,
+                "ai_modified": False,
+                "ai_realistic_media": False,
+                "slide_texts": [
+                    "Photo to clean DMC cross stitch in 3 steps",
+                    "Turn off dithering and cap at 12 shades",
+                    "Export free 1:1 symbol PDF on CraftDemo",
+                ],
+                "alt_texts": [
+                    "Side-by-side comparison of 36-color dithered cross stitch vs 12-color clean DMC symbol grid.",
+                    "Zoomed legend showing 12 DMC thread codes with stitch counts above 50.",
+                    "Two wooden embroidery hoops showing 14ct 6-inch frame vs 18ct 4-inch ornament.",
+                ],
+                "caption": (
+                    "Save this before converting your next photo into a cross-stitch pattern.\n\n"
+                    "Three quick settings eliminate single-stitch confetti and wasted floss skeins. Link in bio.\n\n"
+                    "#CrossStitch #DIYCrafts #EmbroideryTips #Handmade"
+                ),
+            }
+            igf.write_text(json.dumps(ig_car_good, ensure_ascii=False), encoding="utf-8")
+            ig_car_res = run_py(CHECK_IG, "--file", str(igf), "--for-publish")
+            self.assertTrue(ig_car_res["ok"])
+            self.assertEqual(ig_car_res["warnings"], [])
+
+            # Instagram violations: TikTok watermark, silent Reel, raw URL, bare domain, bio link inactive, DM bait, ##tag, >8 hashtags, bad UTM, wrong media ext
+            ig_bad = dict(ig_reels_good)
+            ig_bad["has_third_party_watermark"] = True
+            ig_bad["has_audio"] = False
+            ig_bad["bio_link_active"] = False
+            ig_bad["bio_url"] = "https://craftdemo.test/cross-stitch?utm_source=tiktok"
+            ig_bad["media_paths"] = ["assets/static-card.png"]
+            ig_bad["media_qa_passed"] = False
+            ig_bad["caption"] = (
+                "DM me for link and click the link below https://craftdemo.test/cross-stitch or craftdemo.test (link in bio) "
+                "##Crafts #a #b #c #d #e #f #g #h #i"
+            )
+            igf.write_text(json.dumps(ig_bad, ensure_ascii=False), encoding="utf-8")
+            ig_b = run_py(CHECK_IG, "--file", str(igf), "--for-publish", expect_ok=False)
+            ig_joined = "\n".join(ig_b["errors"])
+            self.assertIn("has_third_party_watermark is true", ig_joined)
+            self.assertIn("has_audio=false", ig_joined)
+            self.assertIn("wrong utm_source='tiktok'", ig_joined)
+            self.assertIn("requires video media", ig_joined)
+            self.assertIn("media_qa_passed is false", ig_joined)
+            self.assertIn("raw http(s):// URL", ig_joined)
+            self.assertIn("bare domain(s)", ig_joined)
+            self.assertIn("bio_link_active is not true", ig_joined)
+            self.assertIn("DM me", ig_joined)
+            self.assertIn("double-hash tag", ig_joined)
+            self.assertIn("too many hashtags", ig_joined)
+
+            # --- Xiaohongshu Image Note & Video Note linter ---
+            xhsf = Path(tmp) / "xhs.json"
+            xhs_good = {
+                "synthetic": True,
+                "format": "image-note",
+                "content_language": "zh-CN",
+                "brand_domain": "craftdemo.test",
+                "verified_urls": {"https://craftdemo.test/cross-stitch": 200},
+                "has_qr_code": False,
+                "has_third_party_watermark": False,
+                "media_paths": ["xhs-01.png", "xhs-02.png", "xhs-03.png", "xhs-04.png"],
+                "media_qa_passed": True,
+                "ai_modified": False,
+                "ai_realistic_media": False,
+                "title": "照片转十字绣防杂色：36色vs12色实测",
+                "cover_text": "照片转十字绣别开默认抖动｜杂色直降73%",
+                "slide_texts": [
+                    "36色+抖动：1464个单格杂色、11卷线不到25针",
+                    "关掉抖动降到12色：杂色少73%，省下三分之二绣线",
+                    "同张64x64图纸：14ct配6寸框，18ct缩成4寸挂件",
+                ],
+                "body": (
+                    "把冬日小鸟照片直接转成十字绣图纸时，如果默认开着 36 色加抖动，整张图会冒出 1464 个单格杂色，"
+                    "还有 11 卷 DMC 绣线整张图只用不到 25 针。\n\n"
+                    "后来把色数调到 12 色并关掉抖动，单格杂色直接降了 73%，色块干净很多。"
+                    "同张 64×64 图纸在 14ct 绣布上是 11.6×11.6cm，放 18ct 绣布能缩成 9×9cm 小挂件。\n\n"
+                    "这组图纸和色号表是用浏览器免费工具 CraftDemo 直接导出的，不需要注册登录就能看色号和针数。"
+                ),
+                "tags": ["十字绣图纸", "拼豆图纸", "手工DIY", "DMC绣线", "像素画"],
+                "first_comment": "大家平时做照片转图纸习惯用 14ct 还是 18ct 绣布？",
+            }
+            xhsf.write_text(json.dumps(xhs_good, ensure_ascii=False), encoding="utf-8")
+            xhs_ok = run_py(CHECK_XHS, "--file", str(xhsf), "--for-publish")
+            self.assertTrue(xhs_ok["ok"])
+            self.assertEqual(xhs_ok["warnings"], [])
+            self.assertLessEqual(xhs_ok["metrics"]["title_chars"], 20)
+
+            # Xiaohongshu Video Note happy path
+            xhs_vid_good = dict(xhs_good)
+            xhs_vid_good["format"] = "video-note"
+            xhs_vid_good["media_paths"] = ["assets/xhs-demo-9x16.mp4"]
+            xhs_vid_good["cover_path"] = "assets/xhs-cover-3x4.png"
+            xhs_vid_good["has_audio"] = True
+            xhs_vid_good["duration_sec"] = 35
+            xhsf.write_text(json.dumps(xhs_vid_good, ensure_ascii=False), encoding="utf-8")
+            self.assertTrue(run_py(CHECK_XHS, "--file", str(xhsf), "--for-publish")["ok"])
+
+            # Xiaohongshu violations: >20 char title, non-zh lang, QR code, watermark, raw URL, bare domain, WeChat/DM-bait/homophone, ad-law superlative, >10 tags
+            xhs_bad = {
+                "synthetic": True,
+                "format": "image-note",
+                "content_language": "en",
+                "brand_domain": "craftdemo.test",
+                "has_qr_code": True,
+                "has_third_party_watermark": True,
+                "media_paths": ["assets/demo.mp4"],
+                "media_qa_passed": False,
+                "title": "全网最好用的免费照片转拼豆图纸工具超长标题测试二十一字",
+                "cover_text": "加微 vx12345 领图纸",
+                "body": (
+                    "全网第一100%还原！点这里 https://craftdemo.test/ 或访问 craftdemo.test，"
+                    "私信领免费图纸，评论扣1发百度网盘，也可以搜公众号或去淘宝看，联系 13800138000，链接在主页。##拼豆"
+                ),
+                "tags": ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
+                "first_comment": "加v发你 craftdemo.test",
+            }
+            xhsf.write_text(json.dumps(xhs_bad, ensure_ascii=False), encoding="utf-8")
+            xb = run_py(CHECK_XHS, "--file", str(xhsf), "--for-publish", expect_ok=False)
+            xb_joined = "\n".join(xb["errors"])
+            self.assertIn("requires Chinese-localized content", xb_joined)
+            self.assertIn("has_qr_code is true", xb_joined)
+            self.assertIn("has_third_party_watermark is true", xb_joined)
+            self.assertIn("ai_modified boolean is required", xb_joined)
+            self.assertIn("requires image media", xb_joined)
+            self.assertIn("20-char hard limit", xb_joined)
+            self.assertIn("Ad-law absolute superlative", xb_joined)
+            self.assertIn("raw http(s):// URL", xb_joined)
+            self.assertIn("bare domain(s)", xb_joined)
+            self.assertIn("WeChat", xb_joined)
+            self.assertIn("DM/comment-bait", xb_joined)
+            self.assertIn("External marketplace/platform", xb_joined)
+            self.assertIn("phone number", xb_joined)
+            self.assertIn("too many #话题 tags", xb_joined)
+            self.assertIn("double-hash tag", xb_joined)
+            self.assertIn("first_comment:", xb_joined)
+
+            # Raw English-only text fails CJK gate even if content_language claims zh-CN
+            xhs_en_only = dict(xhs_good, title="Perler Bead Guide", body="Turn any photo into a crisp bead grid pattern in three browser steps with zero login required.")
+            xhsf.write_text(json.dumps(xhs_en_only, ensure_ascii=False), encoding="utf-8")
+            xe = run_py(CHECK_XHS, "--file", str(xhsf), expect_ok=False)
+            self.assertIn("zero Chinese characters", "\n".join(xe["errors"]))
 
     def test_organic_video_helpers_and_audio_extraction(self):
         import shutil
