@@ -1,92 +1,84 @@
-# Organic Short-Form Video Production (Remotion + Local TTS + Dual-Sensory QA)
+# Short-Form Video (TTS + Real Capture) & Native Visual Craft
 
-Load this reference whenever a campaign includes a **`video_9x16`** (`1080×1920 @ 30fps`, `25–42s`) master video for YouTube Shorts, TikTok, X native video, Reddit native video, or Pinterest Video Pins.
-
-The goal is **creator-native organic discovery**, never a corporate SaaS ad. Every pattern below is project-agnostic and applies equally to interactive 3D/map apps, creative/DIY tools, seasonal catalogs, SaaS utilities, and consumer web products.
+Load this reference whenever producing `video_9x16` short videos or native social visuals (`4:5` / `3:4` / `16:9` stills) for an `opc-promo-pack/v1` campaign. Everything below is product-agnostic and applies equally to web tools, interactive 3D/map apps, creative/DIY catalogs, SaaS utilities, and consumer guides.
 
 ---
 
-## 1. Demand-First Topic Sourcing (Never Default to Generic "About My Site" Tours)
+## 1. Anchor to Real Niche Feeds First (`reference-hits.md`)
 
-Viewers on TikTok, Shorts, and Pinterest do not search for your brand name first — they search for an **urgent upcoming event, seasonal project, comparison decision, or frustrating task happening right now**.
-
-Before writing a script:
-
-1. **Query the product's live public catalog / API / sitemap / seasonal hubs first** (in addition to `.agents/product-marketing.md`):
-   - **Event / booking / venue / travel / sports products:** pull live upcoming items occurring in the next **3–21 days** (the peak ticket-buying, planning, and seat/route-checking search window). Prefer high-search-volume global events or multi-date runs with real visual contrast (e.g., unusual layouts, extreme angles, price-vs-experience traps).
-   - **Creative / DIY / recipe / template / asset products:** pull live **seasonal / holiday collections** peaking this month (e.g., holiday crafts in December, Halloween in October, back-to-school in August) or viral trending subjects with concrete output specs (exact counts, dimensions, brand mappings, before/after transformations).
-   - **SaaS / developer / utility tools:** target one concrete frustrating workflow users complain about right now, with an immediate raw-input → crisp-output visual reveal.
-2. **Score candidates on three axes:**
-   - **Active Search / Social Timing Window** (is someone searching this exact phrase *this week*?)
-   - **Visual Contrast on a 5-Inch Phone Screen** (can a muted viewer understand the comparison or transformation in 2 seconds?)
-   - **Overseas Audience Fit** (matches the target language/market and verified live HTTP `200` landing page).
-3. **Ground every number in live product data:** capture exact live stats (distances, elevations, item counts, palette codes, dimensions, timing) directly from the live page or API before writing a single word of narration.
+Do not invent "marketing aesthetics" in a vacuum. Before locking a project's visual style:
+- Inspect 3–5 genuinely high-performing native posts in the project's actual niche on target platforms and save short notes (cover style, typical copy length, framing) in `<workspace>/.promo-studio/<profile>/reference-hits.md`.
+- Match the visual register real users trust in that niche — **never impose one hardcoded decorative CSS template across unrelated products**.
 
 ---
 
-## 2. Organic Creator Script & Anti-Ad Rules (`25–42s`)
+## 2. Upgraded TTS Short-Form Video (`18–28s`, Real Capture + Local TTS)
 
-Reject corporate ad tropes completely:
-- **Never** use announcer/commercial voiceovers, hype adjectives ("revolutionary", "game-changer"), fake mouse-cursor SaaS walkthroughs, neon dashboard frames, `"100% Free · No Login"` billboard end-cards, or static-card slideshows over buzzing pads.
-- **Write like a real creator talking to a friend** (`80–115` spoken English words for `28–40s`).
+Real platform data confirms that **clean product motion + natural local TTS narration** consistently clears cold-start distribution when kept tight, human, and free of `.com` spam. What kills retention is bloating videos to `40s+` of stat recitation wrapped in SaaS UI chrome.
 
-### Proven 4-Beat Organic Structure
+### Core Script & Pacing Rules
+- **Target length: `18–28s` (`45–70` spoken words max).** One video = **one sharp tension or contrast** (e.g. Option A vs. Option B, raw broken output vs. clean fix, frustrating old step vs. instant result). Never pack 3 tiers + a second unrelated feature into one Short.
+- **Fact Ceiling (≤ 2 everyday numbers):** translate technical specs into lived human experience (*"24 flat rows of heads"* instead of *"0° flat turf at 1.2 m eye height"*; *"11 threads you barely use"* instead of *"11 orphan skeins < 25 sts"*).
+- **Ban infomercial openers & forced polls:** never start with *"Going to X?"* / *"Turning a photo into Y?"* and never end every clip with *"A, B, or C? Comment below!"*. Open directly inside the frustration, surprise, or contrast.
+- **Visual cleanliness (Zero Ad-Slop HUD):**
+  - **NO** permanent top-left brand/category pill (`• 3D Seat View · ...`) stamped over the whole video.
+  - **NO** bordered monospace telemetry boxes (`~103 m · 0° FLAT · 1.2 m HIGH`).
+  - **NO** white modal popup dialog fading out the video at the end.
+  - Use **full-bleed real product capture / screen recording / 3D motion** from **Frame 0**, **1 clean native-style text hook** in the upper safe zone (`y: 220–400px`, `≤ 9` words), and clean centered outlined captions (`2–4` words/chunk, `bottom: 370–430px`).
+- **Clear searchable `BrandName` close (last `2–3s`, no `.com` on TikTok/IG masters):**
+  - Because mobile Shorts and TikTok links are non-clickable, viewers must immediately know what to search. Show a crisp, uncluttered **`BrandName`** credit in the final `2–3s` (legible at mobile scale over the live visual — no giant popup modal) and mention **`BrandName`** once casually in the closing spoken sentence (`"...checked this free on StageView"` / `"...made it free on CraftGrid"`).
+  - Omit `.com`, `https://`, and `"link in bio"` in frames, captions, and speech on any master shared with TikTok or Instagram so OCR/ASR never flags off-platform redirects.
 
-| Beat | Timing | Visual Job | Copy / Overlay Pattern |
-| --- | --- | --- | --- |
-| **1. Immediate Frame-0 Motion Hook** | `0–4.5s` | Full-bleed motion hero starting at **Frame 0** (live 3D sweep, blurry→crisp split wipe, or instant transformation — **never freeze `frames 0..5` on a static cover card**, which causes >70% immediate swipe-away in Shorts feeds; keep static covers strictly as separate Studio thumbnails!) | Two-piece native sticky-note sticker: compact colored context pill (e.g. `[EVENT · DATES]` or `[SEASONAL DIY]`) + bold white opinionated line (*"[Popular option] might actually be a trap."* / *"Stop squinting at blurry screenshots."*). |
-| **2. Proof & Contrast Beats (2–3 scenes)** | `5–8s` each | Real captured motion, step-by-step animated build, zoom-in detail, or real before/after wipe | One clean top-left `NativeTag` (title + compact monospace live stat) + one candid reaction pill (*"fighting heads & phones"*, *"clean view right over..."*, *"exact codes counted"*). |
-| **3. Multi-Way Stacked Showdown** | `3–5s` | 2-row or 3-row vertical split-stack comparing the exact options shown earlier | Highlight each row (`border` + brightness + scale) in exact sync as the narrator recaps Option A, B, and C. |
-| **4. Comment-Bait + TikTok-Safe Brand-Search Close** | `4–6s` (incl. `1.2–1.6s` post-VO hold) | **Fade middle row's label/card to `opacity: 0`** before popping the centered white card | Question driving comments (*"A, B, or C? Comment yours next"*) + unmistakable **high-contrast dark brand-search pill** (`Search "BrandName"` / `• BrandName` + crisp right-side action chip like `Free 3D Views` / `Free Charts`). Mention **`BrandName`** (or `Search "BrandName"`) casually once in the closing 3s voiceover and keep a quiet top-left brand credit (`<Type> · BrandName`) throughout — **omit `.com`/TLD, `https://`, and `"link in bio"` in frames, captions, and speech** so ONE `9:16` MP4 master stays 100% safe for TikTok OCR/ASR AND converts mobile YouTube Shorts viewers via brand search (while YouTube Description Line 1 still holds the full `?utm_source=youtube` URL). Reserve a `• domain.com` pill strictly for non-TikTok-only cuts. |
+### Rotate Across 3 Video Framing Setups (Avoid Repetitious-Content Filters)
+1. **A-vs-B Visual Contrast (`18–25s`):** Frame-0 motion on the trap/bad default (`0–7s`) → hard cut to the clean winner (`7–17s`) → `3–5s` 50/50 split motion + clean `BrandName` credit.
+2. **Real Browser / Mobile Cursor Demo (`15–22s`):** Live captured screen recording (`390×844` mobile or zoomed desktop viewport) showing the actual click, toggle, upload, or instant output in real time + casual first-person voiceover.
+3. **POV Friction-to-Payoff (`18–26s`):** Opens straight on the relatable pain/absurdity, quick visual highlight of the flaw, immediate cut to the clean fix on `BrandName`.
 
 ---
 
-## 3. Natural Voiceover (Local TTS) & Clean Royalty-Free Audio
+## 3. Native Visual Principles for Stills, Carousels & Covers (`4:5`, `3:4`, `16:9`)
 
-### Step A — Check Host Capabilities & Generate Multi-Take Voiceover
+Instead of dark-mode Tailwind SaaS bento grids (which trigger instant ad blindness on Instagram, Xiaohongshu, and X), choose from three broad, product-agnostic native visual families — calibrated to the project's `reference-hits.md`:
 
-Run the portable environment probe first:
+1. **Real Product / Screen Capture:** Unobstructed real UI, before/after output, or mobile screenshot with 1 clear focal point (`≤ 15` words of annotation). Ideal for web tools, dev products, and X visual cards (2-panel max; ban unreadable 3-column spec matrices).
+2. **Full-Bleed Visual Proof / Multi-View Collage:** Real photos, 3D views, or finished results filling `≥ 85%` of the frame with clean, high-contrast native headline typography (great for guides, comparisons, collections). Never block Slide 1 with an opaque dark box covering the middle of the image.
+3. **Minimal Native Text / Note Card:** Clean light/pastel canvas (notebook, memo, whiteboard, or editorial card style matching the niche) carrying 1 punchy plain-speech line + a single accent highlight and optional small product visual. Ideal for indie-maker launch posts and tool discoveries.
 
+**Hard Visual Bans Across All Stills & Carousels:**
+- Zero `#0b0d16` dark-mode SaaS bento dashboards with neon borders and fake pill buttons (`[100 Sections]`).
+- Zero fake `1/5` slide counters baked into corners (platforms render their own counters).
+- Zero legal/non-affiliation footers (`不售票` / `Independent tool, not affiliated with...`) stamped onto social slides.
+- Zero QR codes, `.com` export footers, or third-party watermarks (TikTok/CapCut/Douyin) on Instagram or Xiaohongshu images.
+- Keep a subtle, clean plain **`BrandName`** credit on the final slide corner (no `.com`, no QR) so saved/reposted carousels remain searchable.
+
+---
+
+## 4. Local TTS, Pause-Aligned Captions, BGM & Clean Render Pipeline
+
+### Step A — Generate Single-Pass Natural Voiceover
 ```bash
 python3 scripts/generate_local_tts.py --check-env
 ```
-
 When local Apple Silicon MLX Qwen3-TTS (`mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16`) is available:
-- **Match voice persona to the product vertical** via `--instruct` (never a commercial announcer):
-  - *Events / sports / tech / travel:* relaxed 25-year-old conversational creator with dry humor and podcast intimacy.
-  - *Crafts / DIY / hobbies / lifestyle:* warm, cheerful 24-year-old creator sharing a genuine tip with a friend.
-- **Single-pass generation only:** generate the entire script in one pass per take (across 2 seeds such as `--seeds 42,88`) so voice timbre stays 100% consistent without jarring stitch seams.
-- **Phonetic hygiene for TTS vs. clean display captions:** spell acronyms, model numbers, and brand names phonetically in the TTS input (`"G-A one"`, `"one-thirteen"`, `"Melt-Dots"`), while keeping crisp native notation (`"GA1"`, `"113"`, `"MeltDots"`) in the caption spec — and omit `"dot com"` on shared Shorts + TikTok masters so TikTok ASR hears the plain brand name rather than a domain redirect.
-- **Audition every take by ear** (`read_file` on each generated WAV) and choose the most natural human delivery. Mark `ai_modified: true` and `ai_realistic_media: false` in `pack.json` when using non-impersonating AI TTS over authentic product captures (reserve `ai_realistic_media: true` only for realistic synthetic scenes, people, or cloned voices).
+- Match `--instruct` to the vertical (relaxed conversational friend/creator — never a commercial announcer).
+- Generate the entire `45–70` word script in **one pass** per seed (`--seeds 42,88`) so timbre stays uniform.
+- Use phonetic spelling in TTS input (`"Craft-Grid"`, `"two-oh-five"`) while keeping crisp native spelling (`"CraftGrid"`, `"205"`) in captions. Never speak `"dot com"` on shared TikTok/IG masters.
+- Audition every take via `read_file` and pick the most natural delivery. Set `ai_modified: true, ai_realistic_media: false` (non-impersonating narration over authentic product captures).
 
-If local TTS is unavailable on the host, either use a user-supplied human voice recording, another authorized TTS provider, or produce a tight visual-caption-led clip with a clean royalty-free music bed (still audited by ear).
-
-### Step B — Build Exact Pause-Aligned Timeline & Mobile Captions
-
-Never rely on fragile remote Whisper downloads. Use `scripts/build_video_timeline.py`, which aligns directly against `ffmpeg silencedetect`:
-
+### Step B — Build Pause-Aligned Timeline & Clean Captions
 ```bash
-# 1. Inspect detected silence gaps & speech islands on your chosen take
 python3 scripts/build_video_timeline.py --vo ./audio/vo-take2.wav --detect-only
-
-# 2. Build paced (-14 LUFS) voiceover + timeline.json + balanced 2-4 word captions
 python3 scripts/build_video_timeline.py \
   --vo ./audio/vo-take2.wav \
   --phrases ./audio/phrases.json \
   --out-vo ./public/audio/vo.wav \
   --out-timeline ./public/audio/timeline.json \
   --tempo 1.10 \
-  --end-hold 1.5
+  --end-hold 1.0
 ```
+Keep captions `2–4` words/chunk inside safe bounds (`left: 110, right: 110, bottom: 370–430px`), `gap: "6px 22px"`, `scale(1.05)` active word, dark stroke `2.5px rgba(0,0,0,0.9)` (`paintOrder: "stroke fill"`), and **offline local system fonts only** (never remote `@remotion/google-fonts` fetches).
 
-`build_video_timeline.py` guarantees:
-- Scene cuts land cleanly inside natural silence gaps between phrases.
-- Captions stay 2–4 words per chunk, **never cross sentence (`.?!`) or pause (`> 0.25s`) boundaries**, and rebalance `4+1` splits into `3+2` so zero 1-word orphan tails appear.
-
-### Step C — Synthesize Clean Royalty-Free BGM & Subtle SFX
-
-Never use harsh white-noise pads or cartoon slide-whistle tones. Use `scripts/generate_audio_bed.mjs` (zero npm deps):
-
+### Step C — Clean Royalty-Free BGM & Standardized H.264 Export
 ```bash
 node scripts/generate_audio_bed.mjs \
   --timeline ./public/audio/timeline.json \
@@ -94,64 +86,21 @@ node scripts/generate_audio_bed.mjs \
   --out-sfx ./public/audio/sfx.wav \
   --mood chill-lofi   # chill-lofi | cozy-craft | upbeat-clean
 ```
-
-In Remotion, duck `music.wav` gently beneath every `[start, end]` window in `timeline.voActiveWindows` (`0.22–0.24` open → `0.10–0.11` under speech, smooth `0.15s` ramps, `1.2s` fade-out at end).
-
----
-
-## 4. Real Product Asset Capture & Offline-Proof Remotion Engineering
-
-Keep temporary Remotion project scaffolds inside the campaign pack workspace (e.g., `<pack-dir>/remotion/` or a gitignored scratch build dir) — **never inside the installed Skill directory**.
-
-### Clean Live Product Capture
-- **Block all analytics beacons** (`google-analytics`, `googletagmanager`, `doubleclick`, `umami`, etc.) in CDP/Playwright before navigating so automated capture never pollutes production analytics.
-- **Hide ALL non-canvas HUD overlays cleanly:** for full-bleed `1080×1920` WebGL/3D canvas captures, walk from `<canvas>` up to `#viewer` and hide every non-ancestor sibling node so zero stray floating dots, pills, or scrollbars leak into frames.
-- **Wait for complete visual readiness:** wait `≥ 1.5s` after navigation before polling readiness flags (avoiding destroyed `about:blank` execution contexts), click Night/preferred visual themes before hiding HUD chrome, and verify canvas dimensions fill the full viewport.
-- **Match clip durations to scene frames:** adjust `<Video playbackRate={...}>` gently (`0.70–1.0`) when needed so no video clip ever freezes on its last frame before a scene cut.
-- **Use real structured product data whenever available:** when the product renders crisp data-driven artifacts (pixel grids, charts, diagrams, layouts), render them from the live product API/JSON at native `1080×1920` crispness rather than upscaling blurry thumbnails.
-
-### Offline-Proof Remotion Composition Standards
-1. **Zero remote font fetches inside renders:** never import `@remotion/google-fonts` in offline/proxied render pipelines (remote font CDN resets can stall or crash headless Chrome). Use clean local system typography stacks (`"SF Pro Display", "Helvetica Neue", -apple-system, BlinkMacSystemFont, sans-serif` and `"SF Mono", ui-monospace, Menlo, monospace`).
-2. **Collision-free centered native captions:**
-   - Container: `left: 110, right: 110`, positioned in safe lower band (`bottom: 370–430px` on `1080×1920`, keeping `≥ 110px` from left/right edges and clear of mobile bottom chrome).
-   - Word spacing: `gap: "6px 22px"`, `letterSpacing: -0.5`, active speaking word `scale(1.05)` (not `>= 1.09` with tight negative tracking, which causes adjacent words to collide), crisp dark stroke (`WebkitTextStroke: "2.5px–2.8px rgba(0,0,0,0.9)"`, `paintOrder: "stroke fill"`).
-   - Ensure a subtle bottom contrast gradient (`rgba(0,0,0,0.48–0.58)`) underneath captions on light/bright scenes.
-3. **Zero bleed-through on stacked finale cards:**
-   - When popping a centered closing card over a 3-row stacked comparison, fade out Row 2's text labels AND preview tiles (`opacity: 1 → 0`) right before the card enters (`8` frames earlier).
-   - Make the closing white card symmetrically centered (`left: 60–68, right: 60–68`, `background: rgba(255,255,255,0.98)`) with the dark high-contrast **brand-search pill** (`#0b0d16`, glowing brand accent dot, bold `38–40px` `Search "BrandName"` or `BrandName`, compact right-side action badge — omitting `.com` on shared Shorts + TikTok masters so OCR never flags an off-platform domain).
-   - Keep Row 3's subject clear of the caption band (offset `bottomOffset` or shift Row 3 content vertically so text never touches artwork).
-4. **Standardized H.264 `yuv420p` BT.709 finalization pass:**
-   - Remotion's default JPEG-frame H.264 encode can output `yuvj420p`, which triggers platform color-shift warnings. Always finalize with:
-     ```bash
-     ffmpeg -y -i raw.mp4 \
-       -vf "format=yuv420p" -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
-       -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
-       -c:a copy -movflags +faststart \
-       assets/<topic-slug>-9x16.mp4
-     ```
+Duck music smoothly under speech (`0.20` → `0.10`). Always block analytics beacons (`google-analytics`, `googletagmanager`, `umami`, etc.) during headless Playwright/CDP captures and hide distracting UI chrome. Finalize every MP4 to strict BT.709 `yuv420p` + AAC `+faststart`:
+```bash
+ffmpeg -y -i raw.mp4 \
+  -vf "format=yuv420p" -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+  -c:a copy -movflags +faststart \
+  assets/<topic-slug>-9x16.mp4
+```
 
 ---
 
-## 5. Mandatory Dual-Sensory QA Gate (Visual + Auditory)
+## 5. Mandatory Dual-Sensory QA Gate
 
-Before setting `qa_passed: true` on any rendered video:
-
-1. **Run `promo_hub.py probe-media` with BOTH frame and audio extraction:**
-   ```bash
-   python3 scripts/promo_hub.py probe-media \
-     --file <pack-dir>/assets/<video>.mp4 \
-     --extract-frames <pack-dir>/qa-frames --count 6 \
-     --extract-audio <pack-dir>/qa-frames/final-mix.wav
-   ```
-   Confirm `ok: true`, `warnings: []`, `width: 1080`, `height: 1920`, `fps: 30.0`, `video_codec: "h264"`, `pix_fmt: "yuv420p"`, `has_audio: true`, `audio_codec: "aac"`.
-2. **Visually inspect EVERY extracted QA frame via `read_file`** (plus targeted scene/closing frames if any transition falls between evenly spaced samples):
-   - Zero touching/colliding words in highlighted captions.
-   - Zero background label/card bleed-through behind the closing brand card.
-   - Zero stray HUD dots, loading spinners, or blank frames.
-   - Safe-zone clearance and exact numeric match with `key_facts`.
-   - Brand-search pill unmistakable at mobile thumbnail scale (with zero `.com`/URL/`link in bio` on shared TikTok masters).
-3. **Audit the extracted final mixed audio (`final-mix.wav`) via `read_file`:**
-   - Natural conversational human cadence (zero stiff commercial tone).
-   - Clean pronunciation of brand name, domain, acronyms, and numbers.
-   - Smooth music ducking under speech; zero clipping, white-noise buzz, or cartoon SFX artifacts.
-4. **Fix any defect before proceeding** — never ship or mark `qa_passed: true` on uninspected or defective media.
+Before setting `qa_passed: true`:
+1. Run `promo_hub.py probe-media --file <mp4> --extract-frames <qa-dir> --count 6 --extract-audio <qa-dir>/final-mix.wav` (require `warnings: []`, `h264`, `yuv420p`, `aac`, `has_audio: true`).
+2. Inspect every still PNG and extracted QA frame with `read_file`: zero spinners/blank frames, zero colliding captions, zero stray HUD pills/watermark clutter, zero `.com`/QR leaks, clear `BrandName` legibility in the close, and every cited number grounded in `key_facts`.
+3. Listen to `final-mix.wav` with `read_file`: natural casual delivery, accurate pronunciation, clean ducking, zero buzz/clipping.
+4. Fail closed (`qa_passed: false`) on any unfixed defect.

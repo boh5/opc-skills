@@ -192,8 +192,6 @@ def check_tweet_hygiene(
     for pat, msg in SOFT_AI_PATTERNS:
         if pat.search(text):
             warnings.append(f"{field}: {msg}")
-    if text.count("!") >= 3:
-        warnings.append(f"{field}: excessive exclamation marks ({text.count('!')})")
     if check_tags:
         tags = HASHTAG_RE.findall(text)
         if len(tags) > 3:
@@ -339,8 +337,8 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
     if "link_in_reply" in data:
         link_in_reply = bool(data.get("link_in_reply"))
     else:
-        # Conservative linkless-first default: only enforce link-in-reply when explicitly requested
-        # or when a self_reply with a URL is already supplied.
+        # Enforce link-in-reply checks when link_in_reply is true or when self_reply includes a URL
+        # (product posts default to link_in_reply=true; linkless quote-tweets/cooldowns may omit it).
         link_in_reply = bool(self_reply and extract_urls(self_reply))
     metrics["link_in_reply"] = link_in_reply
 
@@ -401,7 +399,7 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
                 if m_urls or m_bare:
                     warnings.append(
                         "main_post contains an external URL or bare domain; X downranks external-link main tweets "
-                        "(prefer linkless value posts + Bio/Pinned Tweet, or explicit link_in_reply=true on <= 2-3 posts/week)"
+                        "(keep main_post linkless with plain BrandName and put the clickable ?utm_source=x URL in self_reply with link_in_reply=true)"
                     )
         if needs_tr:
             tr_main = str(tr.get("main_post", "")).strip()

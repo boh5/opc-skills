@@ -609,6 +609,42 @@ class PromoStudioHubTest(unittest.TestCase):
             }
             pf = pack_dir / "pack.json"
             pf.write_text(json.dumps(pack), encoding="utf-8")
+            # Default schema audience_locales=["en"] rejects xiaohongshu unless zh* audience overlap is explicit
+            bad_locale_res = run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media", expect_ok=False)
+            self.assertIn("audience_locales contains no 'zh*' locale", "\n".join(bad_locale_res["errors"]))
+
+            # Omitting audience_locales on content_language="en" STILL rejects xiaohongshu (no bypass)
+            pack_no_locales = dict(pack)
+            pack_no_locales.pop("audience_locales", None)
+            pf.write_text(json.dumps(pack_no_locales), encoding="utf-8")
+            no_loc_res = run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media", expect_ok=False)
+            self.assertIn("audience_locales contains no 'zh*' locale", "\n".join(no_loc_res["errors"]))
+
+            # Non-string / null entries in audience_locales fail cleanly
+            pack_null_loc = dict(pack, audience_locales=[None])
+            pf.write_text(json.dumps(pack_null_loc), encoding="utf-8")
+            null_loc_res = run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media", expect_ok=False)
+            self.assertIn("non-empty list of non-empty locale strings", "\n".join(null_loc_res["errors"]))
+
+            # Fail-closed send-pending gate also blocks xiaohongshu on English-only pack even if validate-pack was skipped
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            xhs_locale_blocked = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-07-xhs-en-blocked",
+                "--topic-key", "craft-t0",
+                "--channel", "xiaohongshu",
+                "--format", "image-note",
+                "--canonical-url", "https://craft-demo.test/patterns",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed market-routing gate", xhs_locale_blocked["error"])
+
+            pack["audience_locales"] = ["en", "zh-CN"]
+            pf.write_text(json.dumps(pack), encoding="utf-8")
             self.assertTrue(run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media")["ok"])
 
             # Video formats (instagram/reels, xiaohongshu/video-note) blocked when video qa_passed=false
@@ -670,6 +706,72 @@ class PromoStudioHubTest(unittest.TestCase):
                 "--pack-dir", str(pack_dir),
             )
             self.assertEqual(xhs_img_ok["dispatch"]["status"], "send-pending")
+
+            # Strengthened fail-closed media gate blocks muted video, OCR domain leakage, QR code, and English-only XHS assets
+            pack["media"]["assets"] = [
+                {
+                    "id": "muted-vid",
+                    "role": "primary_video",
+                    "tier": "video_9x16",
+                    "path": str(ig_png),
+                    "qa_passed": True,
+                    "has_audio": False,
+                },
+                {
+                    "id": "qr-still",
+                    "role": "gallery_slide",
+                    "tier": "stills",
+                    "path": str(xhs_png),
+                    "qa_passed": True,
+                    "qr_free": False,
+                },
+                {
+                    "id": "en-still",
+                    "role": "gallery_slide",
+                    "tier": "stills",
+                    "path": str(xhs_png),
+                    "qa_passed": True,
+                    "locale": "en",
+                },
+                {
+                    "id": "ocr-dirty-still",
+                    "role": "gallery_slide",
+                    "tier": "stills",
+                    "path": str(xhs_png),
+                    "qa_passed": True,
+                    "ocr_domain_free": False,
+                },
+            ]
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            muted_blocked = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-07-ig-reels-muted",
+                "--topic-key", "craft-t2",
+                "--channel", "instagram",
+                "--format", "reels",
+                "--canonical-url", "https://craft-demo.test/patterns",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+                expect_ok=False,
+            )
+            self.assertIn("audio-backed channel-clean", muted_blocked["error"])
+
+            xhs_dirty_blocked = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-07-xhs-dirty",
+                "--topic-key", "craft-t2",
+                "--channel", "xiaohongshu",
+                "--format", "image-note",
+                "--canonical-url", "https://craft-demo.test/patterns",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+                expect_ok=False,
+            )
+            self.assertIn("channel-clean pin_2x3/stills", xhs_dirty_blocked["error"])
 
 
 class PlatformLintersTest(unittest.TestCase):
@@ -1310,7 +1412,7 @@ class PlatformLintersTest(unittest.TestCase):
             xhs_promo["brand_name"] = "CraftDemo"
             xhs_promo["account_tier"] = "cold"
             xhs_promo["title"] = "用CraftDemo转十字绣实测"
-            xhs_promo["body"] = xhs_good["body"] + "\n\n强烈安利再试一次 CraftDemo！"
+            xhs_promo["body"] = xhs_good["body"] + "\n\n限时免费再试一次 CraftDemo！"
             xhs_promo["first_comment"] = "工具名字叫 CraftDemo 哦"
             xhsf.write_text(json.dumps(xhs_promo, ensure_ascii=False), encoding="utf-8")
             xp = run_py(CHECK_XHS, "--file", str(xhsf), expect_ok=False)
@@ -1319,6 +1421,101 @@ class PlatformLintersTest(unittest.TestCase):
             self.assertIn("first_comment mentions brand_name 'CraftDemo'", xp_err)
             self.assertIn("body repeats brand_name 'CraftDemo' 2 times", xp_err)
             self.assertTrue(any("未报备商业营销" in w for w in xp["warnings"]))
+
+            # Short natural copy + 1× natural brand mention on cold XHS / IG / Pinterest / Shorts passes with zero copy-bloat warnings
+            xhs_short = dict(xhs_good)
+            xhs_short["brand_name"] = "CraftDemo"
+            xhs_short["account_tier"] = "cold"
+            xhs_short["body"] = "关掉抖动改12色干净多了，图纸用 CraftDemo 导出的。"
+            xhs_short["tags"] = ["十字绣图纸", "手工DIY"]
+            xhsf.write_text(json.dumps(xhs_short, ensure_ascii=False), encoding="utf-8")
+            xhs_short_res = run_py(CHECK_XHS, "--file", str(xhsf), "--for-publish")
+            self.assertTrue(xhs_short_res["ok"])
+            self.assertEqual(xhs_short_res["warnings"], [])
+
+            ig_short = dict(ig_car_good)
+            ig_short["brand_name"] = "CraftDemo"
+            ig_short["caption"] = "12 clean DMC shades via CraftDemo.\n\n#CrossStitch"
+            igf.write_text(json.dumps(ig_short, ensure_ascii=False), encoding="utf-8")
+            ig_short_res = run_py(CHECK_IG, "--file", str(igf), "--for-publish")
+            self.assertTrue(ig_short_res["ok"])
+            self.assertEqual(ig_short_res["warnings"], [])
+
+            # IG alt_texts blocks bare .com domains too
+            ig_alt_dom = dict(ig_short, alt_texts=["Grid chart exported from craftdemo.test", "Legend detail", "Finished hoop"])
+            igf.write_text(json.dumps(ig_alt_dom, ensure_ascii=False), encoding="utf-8")
+            ig_alt_res = run_py(CHECK_IG, "--file", str(igf), "--for-publish", expect_ok=False)
+            self.assertIn("alt_texts[0]: contains bare domain(s)", "\n".join(ig_alt_res["errors"]))
+
+            pin_short = Path(tmp) / "pin_short.json"
+            pin_short.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "content_language": "en",
+                        "verified_urls": {"https://craftdemo.test/cross-stitch": 200},
+                        "domain_claimed": True,
+                        "board": "Cross Stitch Charts",
+                        "ai_modified": False,
+                        "media_path": "assets/pin-2x3.png",
+                        "media_qa_passed": True,
+                        "tagged_topics": ["Cross Stitch", "Embroidery"],
+                        "title": "12-Color DMC Cross Stitch Chart",
+                        "description": "Clean 12-color printable grid exported free on CraftDemo.",
+                        "alt_text": "12-color printable cross stitch symbol chart on cream paper.",
+                        "destination_url": "https://craftdemo.test/cross-stitch?utm_source=pinterest",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            pin_short_res = run_py(CHECK_PIN, "--file", str(pin_short), "--for-publish")
+            self.assertTrue(pin_short_res["ok"])
+            self.assertEqual(pin_short_res["warnings"], [])
+
+            yt_short_no_chapters = Path(tmp) / "yt_short.json"
+            yt_short_no_chapters.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "shorts",
+                        "content_language": "en",
+                        "verified_urls": {"https://craftdemo.test/cross-stitch": 200},
+                        "media_path": "assets/demo-9x16.mp4",
+                        "media_qa_passed": True,
+                        "duration_sec": 22,
+                        "ai_modified": False,
+                        "title": "36 Colors vs 12 Colors Cross Stitch",
+                        "description": "Free pattern: https://craftdemo.test/cross-stitch?utm_source=youtube\n\nMade with CraftDemo. #CrossStitch",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            yt_short_res = run_py(CHECK_YT, "--file", str(yt_short_no_chapters), "--for-publish")
+            self.assertTrue(yt_short_res["ok"])
+            self.assertEqual(yt_short_res["warnings"], [])
+
+            # Long-form YouTube video with 0 chapters still warns cleanly
+            yt_long_no_ch = Path(tmp) / "yt_long.json"
+            yt_long_no_ch.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "video",
+                        "content_language": "en",
+                        "verified_urls": {"https://craftdemo.test/cross-stitch": 200},
+                        "media_path": "assets/demo-16x9.mp4",
+                        "media_qa_passed": True,
+                        "duration_sec": 180,
+                        "ai_modified": False,
+                        "title": "How to Convert Any Photo to a 12-Color DMC Cross Stitch Chart",
+                        "description": "Free pattern: https://craftdemo.test/cross-stitch?utm_source=youtube\n\nFull walkthrough made with CraftDemo.",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            yt_long_res = run_py(CHECK_YT, "--file", str(yt_long_no_ch), "--for-publish")
+            self.assertTrue(yt_long_res["ok"])
+            self.assertTrue(any("0 chapters" in w for w in yt_long_res["warnings"]))
 
     def test_organic_video_helpers_and_audio_extraction(self):
         import shutil

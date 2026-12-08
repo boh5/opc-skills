@@ -3,7 +3,7 @@ name: reddit-promoter
 description: >-
   Plan, draft with Chinese review translations, prepare for human-click submission (or publish when authorized), and verify value-first Reddit product promotion across galleries, videos, walkthroughs, and Play A high-intent comment replies (subreddit rules, crosspost pacing, 5-min silent-removal checks). Do not use for channel locks (promo-studio), non-promo karma warmup (reddit-warmup), inbox/Chat (reddit-inbox), or backlinks.
 metadata:
-  version: "0.4.2"
+  version: "0.5.0"
 ---
 
 # Reddit Promoter
@@ -50,7 +50,7 @@ Enforce pacing, clean-URL, and anti-burst limits strictly:
 - **Feed spacing:** do not post another top-level promotional submission in the same subreddit while the account's previous post is still near the top of that feed; wait until it rotates down naturally (typically several days).
 - **No rapid crossposting:** crossposts render as nested promotional cards and trigger spam filters. To reuse strong material in another eligible subreddit, wait for an appropriate cooldown, rewrite natively for that community's terminology, reduce link density, and post natively.
 - **Same-domain anti-burst limit (empirical rule):** never post multiple comments containing the same raw domain in a short burst (3 same-domain comments in 3 minutes from a `< 200` Karma account triggers Reddit's site-wide `[ Removed by Reddit ]` burst filter). Space raw-link comments **at least 4–6 hours apart** (max **1–2 raw-link comments/day** while Comment Karma `< 200`); for any additional same-day helpful replies, attach the custom screenshot + plain brand name with **zero raw URL**.
-- **Clean UTM-free canonical URLs by default (Conservative Anti-Bot Rule):** **do NOT append `?utm_source=reddit` by default** on Reddit links! UTM query parameters look like tracked marketing automation to Reddit moderators and AutoMod rules. Whenever a subreddit explicitly allows links or a user explicitly asks for the URL, share the **clean, unadorned canonical URL** (`https://example.com/page`) and track Reddit impact via brand search / direct spikes / Reddit Insights (only attach `?utm_source=reddit` if an operator explicitly overrides this rule on a showcase/builder sub). Never override strict zero-link community rules or the `<200`-Karma raw-link burst cap.
+- **Clean, human tone (no spec-sheet reports or forced disclaimers):** treat `pack.json`'s `key_facts` strictly as a **Fact Ceiling** (cite `0–2` concrete numbers only when they directly answer the subreddit's question), write like a normal community member, and share a **clean unadorned canonical URL (no `?utm_source=reddit`)** wherever the subreddit explicitly allows links or a commenter asks (otherwise share custom visual proof + plain `BrandName` cleanly without links).
 
 ## Operate safely, run 5-minute survival audit, and verify visibility
 

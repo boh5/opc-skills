@@ -3,7 +3,7 @@ name: pinterest-promoter
 description: >-
   Plan, design SEO-ready 2:3 vertical Pins and Video Pins, lint, publish when authorized, and verify evergreen Pinterest promotion from opc-promo-pack/v1 or standalone (Domain Claim, keyword titles, hashtag-free descriptions, alt text, boards/tagged topics, AI disclosure, visibility checks). Do not use for cross-channel orchestration/locks (promo-studio) or other social platforms.
 metadata:
-  version: "0.3.2"
+  version: "0.4.0"
 ---
 
 # Pinterest Promoter
@@ -36,7 +36,7 @@ Load [pinterest-seo-and-publishing.md](references/pinterest-seo-and-publishing.m
 ## Optimize for Pinterest visual search and lint deterministically
 
 - **Title (`≤ 100` chars, front-load primary search keyword in first `40` chars):** clear, literal search intent (`Photo to Craft Pattern: Free 1:1 Printable PDF`, `Arena 360° Concert Seat View Guide`).
-- **Description (`150–450` chars, hard cap `500`):** write 2–4 plain, natural sentences weaving primary and secondary keywords, exact verified facts (grid size, palette counts, stage distances, free vs. account boundaries), and a clear reason to visit the linked page.
+- **Description (`≤ 500` chars):** write **1–3 plain, human searchable sentences** weaving natural keywords, `0–2` everyday details from `key_facts` (Fact Ceiling — never a telemetry spec wall or legal boilerplate), and a clear plain `BrandName` mention + reason to click the linked page.
   - **Avoid hashtag walls:** Pinterest relies on **Board context + Tagged Topics + Alt Text + natural keywords** rather than hashtags. Prefer `0` hashtags (hard cap `≤ 2`).
 - **Destination URL (Required, verified HTTP `200`, direct claimed domain + `utm_source=pinterest`, ZERO URL shorteners):** link directly to the most relevant deep landing page (never use `bit.ly`, `tinyurl.com`, `t.co`, `linktr.ee`, or redirect chains — `check_pinterest.py` blocks them outright). Append `?utm_source=pinterest` (or `&utm_source=pinterest` if verified query params exist) so mobile in-app browser handoffs preserve attribution in first-party analytics (Umami/GA4). Keep `verified_urls` canonical (UTM-free); `check_pinterest.py` matches UTM-tagged URLs against canonical `verified_urls` and requires `utm_source=pinterest` (set `"allow_untagged_urls": true` only if a verified destination rejects query params).
 - **Conservative Fresh-Pin Pacing:** on new/warming accounts, publish conservatively (**1 Pin every `2–3` days**, never mass-pinning batches). Never upload the exact same image twice, and wait at least **`14` days** before pinning the same canonical (UTM-free) URL again with a freshly designed visual + distinct angle — appending `utm_source=pinterest` does not bypass Fresh-Pin cooldowns.

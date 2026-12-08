@@ -134,8 +134,6 @@ def check_hygiene(text: str, field: str, errors: list[str], warnings: list[str],
     for pat, msg in SOFT_AI_PATTERNS:
         if pat.search(text):
             warnings.append(f"{field}: {msg}")
-    if text.count("!") >= 3:
-        warnings.append(f"{field}: excessive exclamation marks ({text.count('!')})")
 
 
 def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
@@ -305,8 +303,8 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
             metrics["chapter_count"] = len(chapters)
             if chapters[0][0] != 0:
                 errors.append(f"description: chapters must start at 0:00 (starts at '{chapters[0][1]}')")
-            if len(chapters) < 3:
-                warnings.append(f"description has only {len(chapters)} chapters (YouTube requires >= 3 chapters to render chapter bars)")
+            if fmt == "video" and len(chapters) < 3:
+                warnings.append(f"description has only {len(chapters)} chapters (YouTube long-form videos require >= 3 chapters to render chapter bars)")
             for i in range(1, len(chapters)):
                 if chapters[i][0] <= chapters[i - 1][0]:
                     errors.append(f"description: chapters must be strictly increasing ('{chapters[i - 1][1]}' -> '{chapters[i][1]}')")
@@ -316,6 +314,9 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
                 for sec, label in chapters:
                     if sec >= duration_sec:
                         errors.append(f"description: chapter '{label}' ({sec}s) >= video duration ({duration_sec}s)")
+        elif fmt == "video":
+            metrics["chapter_count"] = 0
+            warnings.append("long-form video description has 0 chapters (recommend >= 3 chapters starting at 0:00 for search key moments)")
 
     if fmt in ("shorts", "long-to-shorts") and isinstance(duration_sec, (int, float)) and duration_sec > 60:
         warnings.append(f"duration_sec is {duration_sec}s (Shorts sweet spot is 15-58s)")

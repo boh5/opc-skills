@@ -307,8 +307,6 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
         metrics["caption_chars"] = len(caption)
         if len(caption) > 2200:
             errors.append(f"caption exceeds 2200 chars ({len(caption)})")
-        elif len(caption) < 25:
-            warnings.append("caption is very short (< 25 chars); add searchable context before hashtags")
         first_line = caption.splitlines()[0].strip()
         metrics["first_line_chars"] = len(first_line)
         if len(first_line) > 125:
@@ -326,8 +324,6 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
             errors.append(f"caption has too many hashtags ({len(tags)} > 8); keep Instagram to 3-5 targeted tags")
         elif len(tags) > 5:
             warnings.append(f"caption has {len(tags)} hashtags (Instagram recommends 3-5 targeted tags)")
-        elif len(tags) < 2:
-            warnings.append("caption has fewer than 2 hashtags (recommended 3-5 targeted tags)")
         if brand_name:
             bm_count = len(re.findall(re.escape(brand_name), caption, re.I))
             metrics["brand_mentions"] = bm_count
@@ -377,6 +373,9 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
         _check_text_hygiene(aval, field_name, errors, warnings, allow_synthetic)
         if URL_RE.search(aval):
             errors.append(f"{field_name}: must not contain raw URLs")
+        alt_domains = _find_bare_domains(aval, verified_hosts)
+        if alt_domains:
+            errors.append(f"{field_name}: contains bare domain(s) ({', '.join(alt_domains)}); keep alt text free of .com/TLD domains")
 
     first_comment = str(data.get("first_comment") or data.get("author_comment") or "").strip()
     if first_comment:

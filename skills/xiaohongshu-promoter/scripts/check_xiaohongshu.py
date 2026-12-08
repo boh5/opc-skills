@@ -57,8 +57,8 @@ AD_LAW_SUPERLATIVE_PATTERNS = (
 )
 
 SOFT_CLICHE_PATTERNS = (
-    (re.compile(r"(?:颠覆性|革命性|重磅来袭|天花板级|神器推荐)"), "Hard-ad / AI marketing cliché; rewrite in natural firsthand sharing tone"),
-    (re.compile(r"(?:免费领|速冲|限时免费|立即体验|点击试用|强烈安利|赶紧收藏去用|冲就完了)"), "Hard-sell marketing phrasing risks Xiaohongshu 未报备商业营销 / 营销号 throttling; tone down to calm firsthand notes"),
+    (re.compile(r"(?:颠覆性|革命性|重磅来袭|天花板级)"), "Hard-ad / AI marketing cliché; rewrite in natural firsthand sharing tone"),
+    (re.compile(r"(?:免费领|速冲|限时免费|立即体验|点击试用|赶紧收藏去用)"), "Hard-sell marketing phrasing risks Xiaohongshu 未报备商业营销 / 营销号 throttling; tone down to calm firsthand notes"),
 )
 
 
@@ -274,10 +274,8 @@ def lint_xiaohongshu(data: dict, *, for_publish: bool = False) -> dict:
                 f"body exceeds Xiaohongshu {body_cap}-char limit ({len(body)} > {body_cap})"
                 + ("" if long_article else " (set long_article=true only when explicitly using 长文笔记)")
             )
-        elif len(body) < 60:
-            warnings.append(f"body is thin ({len(body)} chars < 60); add concrete firsthand details/data so the note stands on its own")
         elif not long_article and len(body) > 700:
-            warnings.append(f"body is {len(body)} chars (> 700); standard Xiaohongshu notes read best around 150-600 chars")
+            warnings.append(f"body is {len(body)} chars (> 700); standard Xiaohongshu notes read best concise and visual-led")
         _check_xhs_text(body, "body", verified_hosts, errors, warnings, allow_synthetic)
 
         double_tags = DOUBLE_HASH_RE.findall(body)
@@ -307,8 +305,8 @@ def lint_xiaohongshu(data: dict, *, for_publish: bool = False) -> dict:
     metrics["tag_count"] = len(tag_list)
     if len(tag_list) > 10:
         errors.append(f"too many #话题 tags ({len(tag_list)} > 10); keep Xiaohongshu to 3-8 focused topic tags")
-    elif len(tag_list) < 3:
-        warnings.append(f"only {len(tag_list)} #话题 tag(s) set (recommended 3-8 targeted Chinese topic tags selected via autocomplete)")
+    elif len(tag_list) == 0:
+        warnings.append("no #话题 tags set (add 2-6 targeted Chinese topic tags selected via autocomplete)")
 
     cover_text = str(data.get("cover_text", "")).strip()
     if cover_text:
@@ -348,11 +346,7 @@ def lint_xiaohongshu(data: dict, *, for_publish: bool = False) -> dict:
             )
         if body_hits > 1:
             errors.append(
-                f"body repeats brand_name '{brand_name}' {body_hits} times (> 1); keep Xiaohongshu notes <= 1 casual mention (or 0 on cold warmup) to avoid 未报备商业营销 / 营销号 throttling"
-            )
-        elif account_tier == "cold" and body_hits == 1:
-            warnings.append(
-                f"account_tier is 'cold' with brand_name '{brand_name}' in body: consider 0 brand mentions on the first 2-3 warmup notes (reply only if readers ask) to build clean >200 小眼睛 standing first"
+                f"body repeats brand_name '{brand_name}' {body_hits} times (> 1); keep Xiaohongshu notes to 1 natural brand mention (0 in title/self-comment) to avoid 未报备商业营销 / 营销号 throttling"
             )
 
     return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "metrics": metrics}

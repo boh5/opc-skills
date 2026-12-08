@@ -129,7 +129,12 @@ PACK_SCHEMA_EXAMPLE = {
     "topic_key": "feature-or-event-slug",
     "title": "Human-readable campaign title",
     "content_language": "en",
+    "audience_locales": ["en"],
     "review_language": "zh-CN",
+    "creative": {
+        "hook_angle": "One plain-speech human problem, surprise, or contrast (never a feature spec).",
+        "persona": "Real maker / user talking casually to peers.",
+    },
     "rationale": "One sentence explaining why this topic is timely today.",
     "primary_url": "https://product.example/canonical-page",
     "verified_urls": {
@@ -158,6 +163,7 @@ PACK_SCHEMA_EXAMPLE = {
                 "qa_passed": True,
                 "qa_frames": ["qa-frames/frame-01.png"],
                 "has_audio": True,
+                "ocr_domain_free": True,
                 "ai_modified": False,
                 "ai_realistic_media": False,
                 "notes": "Clean headless capture with voiceover + royalty-free BGM, 6 QA frames and final-mix.wav audited.",
@@ -170,6 +176,7 @@ PACK_SCHEMA_EXAMPLE = {
                 "width": 1000,
                 "height": 1500,
                 "qa_passed": True,
+                "ocr_domain_free": True,
                 "ai_modified": False,
                 "ai_realistic_media": False,
             },
@@ -1169,25 +1176,55 @@ def _enforce_pack_media_gate(pack_dir_str: str | None, channel: str, fmt: str) -
     if not isinstance(assets, list):
         assets = []
     pair = (channel, fmt.strip().lower())
+
+    if channel == "xiaohongshu" and isinstance(pack, dict):
+        eff_locales = pack.get("audience_locales")
+        if not isinstance(eff_locales, list) or not eff_locales:
+            cl = str(pack.get("content_language") or "").strip()
+            eff_locales = [cl] if cl else []
+        if eff_locales and not any(isinstance(x, str) and x.strip().lower().startswith("zh") for x in eff_locales):
+            fail(
+                f"Fail-closed market-routing gate blocked send-pending for '{channel}/{fmt}': "
+                f"{pack_file} has no 'zh*' locale in audience_locales/content_language ({eff_locales})"
+            )
+
+    def _asset_clean_for_channel(asset: dict) -> bool:
+        if channel in ("tiktok", "instagram", "xiaohongshu") and asset.get("ocr_domain_free") is False:
+            return False
+        if channel == "xiaohongshu":
+            if asset.get("qr_free") is False or asset.get("has_qr_code") is True:
+                return False
+            loc = str(asset.get("locale") or "").strip().lower()
+            if loc and not loc.startswith("zh"):
+                return False
+        return True
+
     if pair in VIDEO_REQUIRED_DISPATCHES:
         ok_video = any(
-            isinstance(a, dict) and a.get("tier") in ("video_9x16", "video_16x9") and bool(a.get("qa_passed"))
+            isinstance(a, dict)
+            and a.get("tier") in ("video_9x16", "video_16x9")
+            and bool(a.get("qa_passed"))
+            and a.get("has_audio") is not False
+            and _asset_clean_for_channel(a)
             for a in assets
         )
         if not ok_video:
             fail(
                 f"Fail-closed media gate blocked send-pending for '{channel}/{fmt}': "
-                f"{pack_file} has no qa_passed=true video_9x16/video_16x9 asset"
+                f"{pack_file} has no qa_passed=true audio-backed channel-clean video_9x16/video_16x9 asset"
             )
     elif pair in STILL_REQUIRED_DISPATCHES:
         ok_still = any(
-            isinstance(a, dict) and a.get("tier") in ("pin_2x3", "stills") and bool(a.get("qa_passed"))
+            isinstance(a, dict)
+            and a.get("tier") in ("pin_2x3", "stills")
+            and bool(a.get("qa_passed"))
+            and _asset_clean_for_channel(a)
             for a in assets
         )
         if not ok_still:
             fail(
                 f"Fail-closed media gate blocked send-pending for '{channel}/{fmt}': "
-                f"{pack_file} has no qa_passed=true pin_2x3/stills asset"
+                f"{pack_file} has no qa_passed=true channel-clean pin_2x3/stills asset"
             )
 
 
@@ -1531,6 +1568,33 @@ def validate_pack_data(pack: dict, pack_path: Path | None = None, strict_media: 
             invalid_ch = [c for c in target_channels if c not in CHANNELS]
             if invalid_ch:
                 errors.append(f"Unsupported target_channels: {invalid_ch}")
+
+    audience_locales = pack.get("audience_locales")
+    effective_locales: list[str] = []
+    if audience_locales is not None:
+        if (
+            not isinstance(audience_locales, list)
+            or not audience_locales
+            or any(not isinstance(x, str) or not x.strip() for x in audience_locales)
+        ):
+            errors.append("audience_locales must be a non-empty list of non-empty locale strings when provided")
+        else:
+            effective_locales = [x.strip() for x in audience_locales]
+    else:
+        cl = str(pack.get("content_language") or "").strip()
+        if cl:
+            effective_locales = [cl]
+
+    if target_channels and "xiaohongshu" in target_channels and effective_locales:
+        if not any(loc.lower().startswith("zh") for loc in effective_locales):
+            errors.append(
+                "xiaohongshu is in target_channels while audience_locales contains no 'zh*' locale "
+                "(skip Xiaohongshu or run an independent Chinese-audience topic pack instead of force-translating)"
+            )
+
+    creative = pack.get("creative")
+    if creative is not None and not isinstance(creative, dict):
+        errors.append("creative must be a JSON object when provided")
 
     media = pack.get("media") if isinstance(pack.get("media"), dict) else {}
     assets = media.get("assets") if isinstance(media.get("assets"), list) else []

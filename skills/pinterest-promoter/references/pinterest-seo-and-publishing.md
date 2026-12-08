@@ -17,7 +17,7 @@ Load this reference when crafting Pinterest metadata, mapping boards and tagged 
 
 - **Claim the website domain first (`domain_claimed: true`):** verify domain ownership in Pinterest Business Settings (HTML meta tag or DNS TXT record) before scaling Pins. Unclaimed new domains commonly trigger Pinterest's spam link block. If Pinterest rejects a URL as spam, pause `pinterest` locally immediately, claim the domain, and appeal cleanly via Pinterest Help Center — never route through URL shorteners (`bit.ly`, `tinyurl.com`, `t.co`, `linktr.ee`, etc., which `check_pinterest.py` blocks).
 - **Front-load the search query:** the first `40` characters of `title` often display in Pinterest mobile feeds; place the concrete entity/craft/task up front (`Animal Craft Grid Patterns: Cat, Dog & Panda` or `Arena 360° 3D Concert Seat Views`).
-- **No hashtag stuffing:** write natural keyword sentences in `description` (`150–450` chars) and supply `2–5` official Pinterest `tagged_topics` instead of `#hashtag` walls.
+- **No hashtag stuffing or spec-dump bloat:** write **1–3 plain, human searchable sentences** in `description` naming **`BrandName`** naturally (no `#hashtag` walls, no forced stat-sheet padding), and supply `2–5` official Pinterest `tagged_topics`.
 - **Direct deep links with clean UTM attribution:** Pinterest is a visual search engine whose core action is clicking through to the source page — always point `destination_url` to the exact relevant HTTP `200` tool, pattern theme, or event page on the claimed domain and append `?utm_source=pinterest` (or `&utm_source=pinterest` when verified query params exist) so mobile in-app browser handoffs preserve Pinterest attribution in first-party analytics (Umami/GA4). Keep `verified_urls` canonical (UTM-free).
 - **Conservative Fresh-Pin pacing:** start new accounts at **1 Pin every `2–3` days**, never upload the exact same image twice, and space repeat pins to the same canonical (UTM-free) URL by at least **`14` days** using a freshly designed visual + distinct title/angle.
 - **Prefer non-AI authentic visuals (`ai_modified: false`):** Pinterest surfaces an `"AI modified"` label on AI-generated/edited Pins and offers users a `"See fewer Gen AI Pins"` filter. Keep `standard-pin` grounded in authentic product UI / WebGL / deterministic chart captures (`ai_modified: false`) whenever possible, and disclose honestly whenever AI imagery or AI narration is included.
@@ -44,7 +44,7 @@ Load this reference when crafting Pinterest metadata, mapping boards and tagged 
   "ai_modified": false,
   "ai_disclosure_note": "No AI-generated imagery or voiceover; direct browser capture.",
   "title": "Photo to Craft Grid Pattern: Free 1:1 Printable PDF",
-  "description": "Turn any pet or family photo into a 1:1 printable craft pattern directly in your browser. Choose from 20 real color palettes, adjust grid size from 16x16 to 128x128, edit colors, and export auto-tiled US Letter or A4 PDFs with exact counts for free without signing in.",
+  "description": "Turn a pet photo into a 1:1 printable bead pattern with a clean color list in your browser on CraftGrid — free to export as US Letter or A4 PDF without signing in.",
   "alt_text": "Side-by-side graphic showing a pet photo beside its converted 52 by 52 color grid and a tiled printable PDF chart with numbered legend.",
   "review_translation": {
     "title": "Verbatim title translation",

@@ -1,0 +1,24 @@
+# YouTube Studio Upload & Channel-Binding Ops
+
+Load this reference **only** when explicitly authorized to upload via `https://studio.youtube.com`.
+
+---
+
+## 1. Active Google Email + Channel Binding Gate (`accounts.json`)
+
+1. Read `<workspace>/.promo-studio/<profile>/accounts.json` (`promo_hub.py accounts --channel youtube`), then open `https://studio.youtube.com` and verify **BOTH** the active **Google login email** (`login_account`) AND the active **channel name / `@handle` / `channel_id`** (`target_id`).
+2. **Strict boundaries (never improvise):**
+   - **Unbound:** read-only inspect the `Switch account` list (all signed-in Google emails & Brand Accounts), confirm target email/channel/policies with the user, and save via `promo_hub.py account-set youtube ...` first.
+   - **Different Google login email:** if `allow_switch_login_account` is `false` (default), stop immediately and report actual vs. bound email.
+   - **Same Google login email, different Brand/sub-channel:** switch ONLY to the exact bound `target_id` / `target_handle` when `allow_switch_subchannel` is `true`, reload `https://studio.youtube.com/channel/<target_id>`, and re-verify header.
+   - **"No channel" / Create-channel prompt:** stop immediately unless `allow_create_channel: true` for that exact email — never auto-create channels.
+
+---
+
+## 2. Studio Upload, Exact Visibility Selector & Verification
+
+1. Require `check_youtube.py --for-publish` exit `0`, `media_qa_passed: true`, and `has_audio: true` before reserving `send-pending` (with `--channel-locks` when configured).
+2. Upload MP4, fill exact Title & Description (verify Line-1 `?utm_source=youtube` URL), attach `cover_path` in Studio thumbnail picker (optional), set `Related Video` (for `shorts` when a matching `16:9` video exists), set `Not made for kids` (unless kids content), and check **`Altered or synthetic content` ONLY when `ai_realistic_media: true`** (leave UNCHECKED for authentic 3D/UI/craft renders + standard non-impersonating TTS).
+3. **Exact visibility selector (avoid localized substring bug):** never match `:has-text("公开")` (falsely matches `"不公开列出"` / Unlisted in zh-CN!). Always click **`tp-yt-paper-radio-button[name="PUBLIC"]`** (or `[name="UNLISTED"]` / `[name="PRIVATE"]`), verify `aria-checked="true"`, and confirm the submit button reads **`Publish` / `发布`** (not `Save` / `保存`).
+4. Confirm `videoId` in Studio Content before retrying any ambiguous click. Post + pin `pinned_comment` if set and authorized.
+5. Verify **signed-in creator view** AND **independent logged-out view** (oEmbed / watch page, closing temporary tab immediately). Keep YouTube views separate from bot-filtered Umami/GA4 clicks.

@@ -10,7 +10,8 @@ Keep all mutable state and generated packs inside the caller's workspace (never 
 
 - **Project ledger:** `<workspace>/.promo-studio/<profile>/state.sqlite`
 - **Confirmed per-channel account bindings (plain text, local-only):** `<workspace>/.promo-studio/<profile>/accounts.json`
-- **Optional shared account-level channel locks:** `<shared-dir>/.promo-channels.json` (passed via `--channel-locks <abs-path>` when multiple projects share the same browser accounts)
+- **Optional niche benchmark notes (local-only):** `<workspace>/.promo-studio/<profile>/reference-hits.md` (3–5 real high-performing native posts in the project's niche used to anchor cover style and tone)
+- **Optional shared account-level channel locks & pacing:** `<shared-dir>/.promo-channels.json` (passed via `--channel-locks <abs-path>` when multiple projects share the same browser accounts)
 - **Dated campaign packs:** `<workspace>/.local/promo-packs/<YYYY-MM-DD>-<topic-slug>/`
   - `pack.json` — canonical `opc-promo-pack/v1` master brief & asset manifest
   - `assets/` — rendered videos, 2:3 pins, comparison stills, thumbnails
@@ -29,15 +30,17 @@ Run `python3 scripts/promo_hub.py schema` anytime to print the exact JSON templa
 - `brand_name`: public brand display name
 - `topic_key`: lowercase slug used for cooldown deduplication (e.g., `upcoming-event-walkthrough-2026`, `seasonal-diy-printable-guide`)
 - `title`: human-readable campaign title
-- `content_language`: primary audience language (`en`, `ja`, `ko`, `zh-TW`, `es`, etc.)
-- `review_language`: optional operator language (e.g., `zh-CN`; when it differs from `content_language`, platform Skills include verbatim review translations in dry-run/review mode)
-- `rationale`: 1–2 sentences explaining why this topic is timely today
+- `content_language`: primary audience language (`en`, `zh-CN`, `ja`, `ko`, `es`, etc.)
+- `audience_locales`: optional array of language/market locales this topic genuinely serves (e.g., `["en"]`, `["zh-CN"]`, `["en", "zh-CN"]`). `validate-pack` blocks `xiaohongshu` in `target_channels` if `audience_locales` contains no `zh*` locale — run an independent Chinese-audience topic pack or skip Xiaohongshu instead of force-translating purely local foreign topics.
+- `creative`: optional object `{hook_angle, persona}` defining 1 plain-speech human problem/contrast and peer voice for clean-context authoring.
+- `review_language`: optional operator language (e.g., `zh-CN`; when it differs from `content_language`, add verbatim review translations only in review/dry-run mode after drafting clean native copy)
+- `rationale`: 1 sentence explaining why this topic is timely today
 - `verified_urls`: map of verified canonical (UTM-free) outbound URLs to HTTP status (`{"https://...": 200}`) — every entry must be `200`
 - `primary_url`: canonical (UTM-free) landing page URL (must exist in `verified_urls` with status `200`)
-- `key_facts`: array of 2–6 verified, concrete factual bullets (real numbers, dimensions, palettes, distances, free vs. account reality)
-- `disclosures`: object with `independence` (e.g., unaffiliated tool notice) and `limitations` (honest caveats)
+- `key_facts`: array of 2–6 verified facts acting strictly as a **Fact Ceiling** (every number cited in copy/video must come from `key_facts`, using 0–2 everyday numbers naturally — NEVER recite all bullets into captions)
+- `disclosures`: object with `independence` and `limitations` — quarantined to the bottom of YouTube descriptions and the website itself (never pasted into casual X, TikTok, Instagram, or Xiaohongshu captions or slide footers)
 - `media`:
-  - `assets`: array of produced/planned media entries, each with `{id, role, tier, path?, width?, height?, duration_sec?, has_audio?, qa_passed, qa_frames?, ai_modified?, ai_realistic_media?, notes?}`
+  - `assets`: array of produced/planned media entries, each with `{id, role, tier, path?, width?, height?, duration_sec?, has_audio?, ocr_domain_free?, qr_free?, locale?, qa_passed, qa_frames?, ai_modified?, ai_realistic_media?, notes?}`
     - Supported `tier`: `video_9x16`, `video_16x9`, `pin_2x3`, `stills`, `plan_only`, `blocked`
     - Supported `role`: `primary_video`, `long_video`, `pin_vertical`, `comparison_still`, `gallery_slide`, `thumbnail`, `video_cover`, `shotlist_plan`
     - Honesty invariant: `plan_only` and `blocked` MUST have `qa_passed: false` and no `path`; rendered assets MUST have `path` and `qa_passed: true` before any live publish.
@@ -53,14 +56,14 @@ Run `python3 scripts/promo_hub.py schema` anytime to print the exact JSON templa
 Mobile in-app browsers (`ios-webview` / Android WebViews in X, YouTube, Pinterest, and TikTok) routinely drop `document.referrer` when a user opens a link in Safari or Chrome, misclassifying real social traffic as `direct` in first-party analytics (Umami, GA4). However, UTM tags and outbound links carry **very different platform spam risk** — match link strategy to each channel's enforcement reality:
 
 - **Keep `pack.json` and cooldown ledgers canonical (UTM-free):** `primary_url` and `verified_urls` store the clean verified HTTP `200` URLs. `promo_hub.py check-candidate` and `record-dispatch` automatically strip `utm_*` parameters when computing `normalized_url` so cross-channel deduplication stays exact.
-- **Per-channel outbound URL policy:**
-  - `youtube-promoter` → `utm_source=youtube` (1 clean URL on Line 1 of Description, max 2 on new/small channels; keep Shorts `pinned_comment` link-free; never tag `youtube.com`/`youtu.be` internal links)
-  - `pinterest-promoter` → `utm_source=pinterest` (`destination_url` on a **claimed domain**, zero URL shorteners; Fresh-Pin 14d pacing still deduplicates on the canonical UTM-free URL)
-  - `x-promoter` → `utm_source=x` on Bio, Pinned Tweet, explicitly requested listening replies (`link_requested: true`), and selective `self_reply` link drops (**conservative linkless-first cadence**: most days post linkless value and cap `self_reply` link drops to `≤ 2–3×/week` to prevent Reply Deboosting)
-  - `tiktok-promoter` → **ZERO raw URLs, ZERO bare domains (`.com`/TLD), and ZERO `"link in bio"` (unless `bio_link_active: true`) across the ENTIRE TikTok chain** (captions, video overlays/captions/VO, Photo Mode slides, and author comments); use plain searchable brand name only, default to `video` when a QA-passed `video_9x16` exists, and put `?utm_source=tiktok` ONLY on the clickable profile `bio_url` once the account unlocks clickable bio links (`bio_link_active: true`: ≥1,000 followers or verified Business Account)
-  - `instagram-promoter` → **ZERO raw clickable `https://` URLs in captions, overlays, slides, or comments** (Instagram captions/comments are non-clickable); default to `reels` when a QA-passed watermark-free `video_9x16` exists or `carousel` (`4:5` `1080×1350`) for high-save decks; put `?utm_source=instagram` on the clickable profile `bio_url` (available to all Instagram accounts once set, `bio_link_active: true`) and optional Story link sticker `story_link_url`
-  - `xiaohongshu-promoter` → **STRICT ZERO off-platform traffic (`站外引流`) across EVERY surface** (title `≤ 20` chars, body `≤ 1,000` chars, cover/slides, video frames/VO, and author comments): **ZERO `https://` URLs, ZERO bare domains (`.com`/TLD), ZERO QR codes on exported charts/cards, ZERO WeChat/contact/DM-bait/homophone redirect cues, and ZERO ad-law superlatives (`极限词`)**; default to crisp `3:4` `image-note` (`图文笔记`) or Chinese-localized `video-note` (`视频笔记`), mentioning only the plain brand name naturally as a tool credit
-  - `reddit-promoter` → **drop `?utm_source=reddit` by default**! Reddit moderators and AutoMod treat UTM query strings as marketing-bot footprints. Use clean, unadorned canonical URLs ONLY when a community explicitly allows links or a user explicitly asks; keep strict zero-link rules elsewhere (`promo_hub.py tag-url --channel reddit` remains available only if an operator explicitly requests tagged links).
+- **Per-channel outbound URL & searchable brand visibility policy:**
+  - `youtube-promoter` → clickable `?utm_source=youtube` on **Description Line 1** (plus clickable `pinned_comment` on long-form `video`; Shorts uses Line-1 Description + clear `2–3s` on-screen `BrandName` close since mobile Shorts comments are non-clickable)
+  - `x-promoter` → **linkless `main_post` naming `BrandName` naturally + clickable `?utm_source=x` link in `self_reply` comment by default** on product posts (proven highest real click conversion; pause reply links only if Search Ban / Reply Deboost triggers); also tag Bio & Pinned Tweet with `?utm_source=x`
+  - `pinterest-promoter` → direct clickable `?utm_source=pinterest` in `destination_url` on a claimed domain (zero URL shorteners)
+  - `reddit-promoter` → **clean unadorned canonical URLs (no `?utm_source=reddit`)** ONLY where subreddit rules allow links or a user asks
+  - `tiktok-promoter` → **0 raw URLs / 0 `.com` bare domains / 0 unauthorized `"link in bio"`** across caption, frames, VO, and comments — **AND mandatory 1× natural plain `BrandName`** in short caption + clear `2–3s` end-frame `BrandName` (plus `?utm_source=tiktok` in Profile Bio once `bio_link_active: true`)
+  - `instagram-promoter` → **0 raw URLs / 0 `.com`** in caption/overlays/comments — **AND mandatory 1× natural plain `BrandName`** in caption + clean corner/end-frame credit (plus clickable `?utm_source=instagram` in Profile Bio & Story link stickers once active)
+  - `xiaohongshu-promoter` → **0 raw URLs / 0 `.com` / 0 QR codes / 0 WeChat/DM redirect cues / 0 ad-law superlatives** — **AND natural 1× plain `BrandName` in body** + subtle last-slide corner `BrandName` (strictly `0` brand name in `title` and `0` in author `first_comment`; reply plain `BrandName` when readers ask)
 - **Keep parameters minimal when used:** default to `utm_source=<channel>` alone (preserving any pre-existing verified non-UTM query parameters such as `?a=A1&b=105&utm_source=x`). Avoid `utm_medium` values starting with `p` or containing `organic`, which Umami misclassifies as paid or organicSearch traffic.
 - **Platform linters verify both canonical membership and channel hygiene:** `check_x.py`, `check_youtube.py`, `check_pinterest.py`, `check_tiktok.py`, `check_instagram.py`, and `check_xiaohongshu.py` enforce canonical URL verification, channel UTM rules, and anti-shadowban guardrails deterministically.
 - **Post-publish first-party analytics bot-crawler filter (mandatory when reviewing UTM attribution):** never report top-level Umami or GA4 UTM counts as real human referrals without drilling down into **individual session timestamps, URLs, and device/OS/locale fingerprints**. Platforms routinely fire automated safety-scanner / link-preview fetches the exact second a post or video publishes (e.g., multiple UTM links hit within `< 1s` at publish time from identical `OS/browser/screen/locale` fingerprints or anomalous referrers). Exclude those automated probes explicitly and report confirmed human sessions separately from bot fetches.
@@ -75,7 +78,7 @@ Before scaling daily cross-posting, classify each social account conservatively:
 
 - **1 Niche = 1 Account on recommendation-graph platforms:** keep **TikTok, YouTube, Pinterest, Instagram, and Xiaohongshu** dedicated to a single coherent niche per account. Mixing unrelated products (e.g., craft tutorials and live sports/concert guides on one TikTok, Instagram, Xiaohongshu, or YouTube channel) confuses the audience classifier and suppresses organic distribution. Only a personal indie-maker **X** account cleanly hosts multiple projects.
 - **`cold` (new / `< 100` followers / `< 21` days old / recovering from any filter hit):**
-  - Lower frequency (`2–3×/week` Shorts/TikTok, `1` Pin every `2–3` days on a claimed domain, linkless-first X posts).
+  - Lower frequency (`2–3×/week` Shorts/TikTok, `1` Pin every `2–3` days on a claimed domain, linkless X `main_post` with clickable `self_reply` link—pausing reply links only if Search Ban / Reply Deboost triggers).
   - Zero raw links or bare domains in TikTok captions and unsolicited replies; zero UTM links on Reddit.
   - Prefer **human-click / `prepare-only`** submission on automation-sensitive platforms (default on Reddit; also recommended via mobile app on TikTok if desktop web Studio uploads stall `< 50` views).
 - **`warming` (clean search indexing, stable impressions, verified bio/domain):** gradually increase cadence while monitoring 24h search visibility (`from:<handle>` on X, TikTok search index, YouTube Shorts stay-vs-swipe rate, Reddit 5-minute survival).

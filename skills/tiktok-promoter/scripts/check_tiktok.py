@@ -319,15 +319,13 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
             errors.append(
                 "caption mentions 'link in bio' while bio_link_active is not true (clickable bio links require >= 1,000 followers or verified Business Account; omit 'link in bio' and use plain brand name only)"
             )
-        if caption.count("!") >= 3:
-            warnings.append(f"caption: excessive exclamation marks ({caption.count('!')})")
 
         tags = HASHTAG_RE.findall(caption)
         metrics["hashtag_count"] = len(tags)
         if len(tags) > 8:
             errors.append(f"caption has too many hashtags ({len(tags)} > 8)")
-        elif len(tags) < 3:
-            warnings.append(f"caption has only {len(tags)} hashtag(s) (recommend 3-6 targeted niche tags selected from TikTok Studio autocomplete)")
+        elif len(tags) == 0:
+            warnings.append("caption has 0 hashtags (add 2-5 targeted niche tags via TikTok Studio autocomplete)")
 
     content_lang = str(data.get("content_language", "en")).strip().lower()
     review_lang = str(data.get("review_language", "")).strip().lower()

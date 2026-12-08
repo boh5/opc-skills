@@ -1,0 +1,63 @@
+# Instagram Voice, Formats, and Visual Craft (Authoring Reference)
+
+Load this reference during **clean-context creative drafting** (no Instagram Web DOM or account-ops clutter). Anchor visual style to `.promo-studio/<profile>/reference-hits.md` when present.
+
+---
+
+## 1. Hard Bounds Box (Keep in Mind While Writing)
+
+- **Caption:** `≤ 2,200` chars (`≤ 125` chars on Line 1 before `...more`); **1–3 crisp human lines** (`40–180` chars) outperform mini-essays when visuals carry the story.
+- **Brand & Links:** **0** raw `https://` URLs and **0** `.com`/TLD domains in captions, overlays, slides, alt text, or comments; **mention plain `BrandName` naturally 1×** (max `≤ 2`, never in `first_comment`); mention `"link in bio"` ONLY when `bio_link_active: true`.
+- **Hashtags & Alt Text:** `2–5` focused tags (hard cap `8`, zero `##`). Supply concrete descriptive `alt_texts` (`≤ 1,000` chars/slide, describing what's visually shown — never duplicating caption).
+- **Fact Ceiling:** every number cited must come from `pack.json`'s `key_facts` — use `0–2` everyday numbers naturally, zero spec-sheet bullet walls, zero legal disclaimers.
+
+---
+
+## 2. Visual & Copy Craft
+
+- **Carousels (`4:5` `1080×1350`, `2–6` uniform slides):**
+  - Let real visuals/screenshots/collages fill `≥ 85%` of Slide 1 (no dark center modal box, no fake `1/5` corner badge, no dark Tailwind SaaS bento grids, no legal footers).
+  - Make Slide 2 strong too (Instagram resurfaces Slide 2 to scrollers who passed Slide 1).
+  - Put a clean, subtle plain **`BrandName`** credit on the final slide corner (no `.com`, no QR).
+- **Reels (`9:16` `1080×1920`, `18–28s`, `has_audio: true`, `has_third_party_watermark: false`):**
+  - Frame-0 motion, hero centered inside the middle `4:5` grid crop, safe zone `y: 220–1500px`, clear `2–3s` readable `BrandName` close.
+- **Keep `first_comment` omitted on `cold` accounts** (no automated self-comments).
+
+---
+
+## 3. Clean `instagram.json` Example (for `scripts/check_instagram.py`)
+
+```json
+{
+  "format": "carousel",
+  "content_language": "en",
+  "review_language": "zh-CN",
+  "brand_name": "CraftGrid",
+  "brand_domain": "example.test",
+  "account_tier": "cold",
+  "bio_link_active": false,
+  "has_third_party_watermark": false,
+  "media_paths": [
+    "assets/ig-01-cover-4x5.png",
+    "assets/ig-02-compare-4x5.png",
+    "assets/ig-03-print-4x5.png"
+  ],
+  "media_qa_passed": true,
+  "ai_modified": false,
+  "ai_realistic_media": false,
+  "caption": "Why photo-to-bead patterns blur on 1 board — swipe for 29x29 vs 52x52.\n\nMade free in CraftGrid.\n\n#craftpatterns #pixelart #diycrafts",
+  "slide_texts": [
+    "Same cat photo on 1 board vs 4 boards",
+    "29x29 drops the face details; 52x52 keeps the eyes & nose sharp",
+    "1:1 printable PDF slides right under a clear pegboard — CraftGrid"
+  ],
+  "alt_texts": [
+    "Side-by-side comparison of an orange tabby cat bead grid pattern at 29x29 versus 52x52 beads.",
+    "Close-up of the 52x52 bead grid showing clear eyes and pink nose detail.",
+    "Printed 1:1 scale bead pattern sheet aligned underneath a clear pegboard."
+  ],
+  "review_translation": {
+    "caption": "为什么单块拼豆板转照片总发糊——右滑看 29×29 和 52×52 的差别。\n\n用 CraftGrid 免费做的。\n\n#craftpatterns #pixelart #diycrafts"
+  }
+}
+```

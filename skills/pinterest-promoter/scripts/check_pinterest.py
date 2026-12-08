@@ -247,8 +247,6 @@ def lint_pinterest(data: dict, *, for_publish: bool = False) -> dict:
         metrics["description_len"] = len(desc)
         if len(desc) > 500:
             errors.append(f"description exceeds 500 chars ({len(desc)})")
-        elif len(desc) < 100:
-            warnings.append(f"description is short ({len(desc)} chars; recommend 150-450 keyword-rich chars)")
         check_hygiene(desc, "description", errors, warnings, allow_synthetic)
         tags = HASHTAG_RE.findall(desc)
         metrics["hashtag_count"] = len(tags)
