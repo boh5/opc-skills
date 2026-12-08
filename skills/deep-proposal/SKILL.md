@@ -1,21 +1,9 @@
 ---
 name: deep-proposal
 description: >-
-  Research-first architecture, product, and optimization proposal workflow
-  without modifying production code. Inspects the actual codebase and current
-  state, studies real competitors and official best practices, stress-tests
-  complex proposals through 2-3 independent multi-angle subagents (synthesizing
-  critiques internally without raw role-play transcripts), attaches isolated
-  visual demos or comparison charts when UI/design or data trade-offs are
-  involved, and delivers a concise 1-2-3 decision-ready plan. Use when the user
-  asks to research, benchmark, audit, or propose a solution before coding (e.g.
-  "用 deep-proposal", "深度研究并结合竞品出方案", "先给方案再动手"). Do not use
-  for open-ended new-market or SEO idea discovery (use
-  product-opportunity-finder or seo-idea-finder), standalone competitor site
-  reverse-engineering (use site-opportunity-scout), UX-only page audits (use
-  product-ux-design), or implementation and shipping (use ship-flow).
+  Research-first architecture, product, and optimization proposal workflow without mutating production code: inspects the codebase, benchmarks real competitors, stress-tests complex plans via multi-angle subagents, builds isolated visual demos/charts for UI or data trade-offs, and returns a 1-2-3 decision plan (e.g. "用 deep-proposal", "先给方案再动手"). Not for idea discovery, UX-only audits, or implementation (ship-flow).
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Deep Proposal

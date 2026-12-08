@@ -1,8 +1,9 @@
 ---
 name: reddit-promoter
-description: Plan, draft, prepare for human-click submission (conservative default), or publish when explicitly authorized, and verify value-first Reddit product promotion across galleries, native demo videos, practical text walkthroughs, and Play A high-intent custom-image comment replies for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces channel-lock checks, CQS/account maturity gates (>=21d age, verified email, stable IP, >=5:1 non-promo history), clean UTM-free canonical URLs by default, prepare-only human-click default to avoid browser-automation fingerprints, subreddit rule and pacing checks, same-domain anti-burst limits, mandatory 5-minute silent-removal circuit breakers, verbatim review translations, and separate author/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), non-promotional account warmup or Comment Karma building (use reddit-warmup), ongoing Reddit inbox/Chat monitoring (use reddit-inbox), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), TikTok (use tiktok-promoter), Pinterest (use pinterest-promoter), or directory backlink submissions (use backlink-builder).
+description: >-
+  Plan, draft with Chinese review translations, prepare for human-click submission (or publish when authorized), and verify value-first Reddit product promotion across galleries, videos, walkthroughs, and Play A high-intent comment replies (subreddit rules, crosspost pacing, 5-min silent-removal checks). Do not use for channel locks (promo-studio), non-promo karma warmup (reddit-warmup), inbox/Chat (reddit-inbox), or backlinks.
 metadata:
-  version: "0.4.1"
+  version: "0.4.2"
 ---
 
 # Reddit Promoter

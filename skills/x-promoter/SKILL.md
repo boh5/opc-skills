@@ -1,8 +1,9 @@
 ---
 name: x-promoter
-description: Plan, adapt, lint, publish when authorized, and verify overseas product promotion and high-intent reply outreach on X (Twitter) for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Supports five native X formats—defaulting primary posts to native short video (native-video, 15-45s) whenever a QA-passed video exists in pack.json, with visual comparison cards as the no-video/static fallback, plus 3-7 tweet educational threads, quote tweets, and live-search high-intent listening replies prioritized as a required low-follower companion action—pillar rotation, conservative linkless-first cadence with capped link-in-reply, zero unsolicited links in listening replies, 280 weighted character linting, DraftJS clipboard-paste URL, trailing hashtag-dropdown dismissal, and inline-reply upload safeguards, logged-out Search Ban/Reply Deboost checks with 48-72h cooldowns, and separate author/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), personal Chinese AI/tech commentary drafting (use x-post-writer), YouTube promotion (use youtube-promoter), Reddit promotion (use reddit-promoter), TikTok (use tiktok-promoter), or Pinterest (use pinterest-promoter).
+description: >-
+  Plan, adapt, lint, publish when authorized, and verify overseas product promotion and high-intent search-listening replies on X (Twitter) from opc-promo-pack/v1 or standalone across native short video, comparison cards, threads, and quotes (linkless-first cadence, visibility checks). Do not use for cross-channel orchestration/locks (promo-studio), personal Chinese AI/tech X drafting (x-post-writer), or other platforms.
 metadata:
-  version: "0.5.1"
+  version: "0.5.2"
 ---
 
 # X Promoter

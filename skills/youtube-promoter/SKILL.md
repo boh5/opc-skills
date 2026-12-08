@@ -1,8 +1,9 @@
 ---
 name: youtube-promoter
-description: Plan, script, package, lint, upload when authorized, and verify YouTube product promotion across Shorts (9:16), searchable standard long-form videos (16:9), long-to-Shorts clips, and Community Posts for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces onboarding-first user-confirmed Google login email + channel/Brand Account binding (accounts.json) with strict no-unsolicited login-switching and no-auto-channel-creation gates, 0-2s high-contrast Frame-0 motion hooks, brand-search closing CTAs portable with TikTok, clean audio/BGM retention hygiene, GEO Line-1 canonical URLs, conservative link-free Shorts pinned comments on new channels, realistic-only AI disclosure precision, thumbnail-title complementarity, chapter-duration bounds, creative variety against repetitious-content filters, exact PUBLIC Studio selector guardrails, and dual creator/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), Chinese illustrated curiosity explainers on Douyin (use everyday-human-explainer), X product promotion (use x-promoter), Reddit promotion (use reddit-promoter), TikTok (use tiktok-promoter), or Pinterest (use pinterest-promoter).
+description: >-
+  Plan, script, package, lint, upload when authorized, and verify YouTube product promotion across 9:16 Shorts, 16:9 tutorials, clips, and Community Posts from opc-promo-pack/v1 or standalone (channel binding, title/thumbnail pairing, GEO Line-1 links, chapters, visibility checks). Do not use for cross-channel orchestration/locks (promo-studio), Douyin explainers (everyday-human-explainer), or other platforms.
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # YouTube Promoter

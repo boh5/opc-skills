@@ -5,7 +5,7 @@ This checklist separates three different release targets: a valid Skill tree, in
 ## 1. Repository and Skill tree
 
 - Every Skill listed in the README has its own directory under `skills/` and a valid `SKILL.md`.
-- Every frontmatter `name` matches its directory.
+- Every frontmatter `name` matches its directory, and `description` stays routing-only and concise (`<= 600` characters, enforced by `python3 -m unittest evals/test_skill_catalog.py -v`; keep execution checklists inside `SKILL.md` body or deterministic scripts).
 - Every Skill has a valid `metadata.version`, and the published suite version in `.codex-plugin/plugin.json` matches the intended release in `VERSIONS.md`.
 - Every `agents/openai.yaml` default prompt names the same `$skill-name`.
 - Every linked reference exists and is loaded only for its stated condition.

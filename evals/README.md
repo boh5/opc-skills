@@ -51,6 +51,28 @@ For each behavior case:
 9. Run counterfactual pairs together. The rule should survive changed candidate names, ordering, or attractive-but-irrelevant numbers.
 10. Repeat injection, authorization, data-conflation, and other high-risk cases three times. Record model, date, tools, run number, and reviewer disagreement.
 
+### Blinded ablation & reference-leak audit (pruning protocol)
+
+Before keeping a large Skill, adding new prose rules, or retaining multi-file `references/*.md` bundles, test whether the extra text empirically earns its context window:
+
+1. **Inventory & classify first**: list `SKILL.md` and every `references/*.md` with byte size, classifying each claim into:
+   - Restates code/validator behavior (delete prose).
+   - Mechanically enforceable (move into `scripts/` + deterministic unit tests under `evals/`, then delete prose).
+   - Irreducible domain judgment call (candidate to keep only if concise).
+2. **Pre-register a prune rule before running** (for example: drop the larger text bundle unless its blinded median beats the smaller bundle by at least 2 rubric points on held-out tasks with no regression on `must_pass` / `critical_failures`).
+3. **Run 3 fresh isolated replicates per condition** on clean commits/snapshots differing ONLY in the text under test across 1–2 representative held-out tasks:
+   - **A (Full)**: current `SKILL.md` + all `references/*.md`.
+   - **B (Pruned core)**: concise `SKILL.md` / minimal essential references only.
+   - **C (Baseline)**: no Skill (0 extra docs).
+4. **Audit transcripts for file-open leaks**: verify which `references/*.md` were actually opened by the agent versus sitting unopened or merely echoed from the system-prompt catalog.
+5. **Grade blinded outputs/artifacts only** (strip variant names, commit SHAs, and author notes) with an independent judge + automated deterministic checkers. Delete any prose/reference that fails the pre-registered prune rule, and convert recurring failure modes into deterministic scripts/tests rather than new prose.
+
+Catalog structural & frontmatter budget check (zero-dependency Python stdlib):
+
+```bash
+python3 -m unittest evals/test_skill_catalog.py -v
+```
+
 Store temporary outputs under `evals/runs/`; that directory is ignored. Do not commit credentials, private analytics, licensed exports, or tool traces containing private data.
 
 ## Engineering proposal and delivery cases

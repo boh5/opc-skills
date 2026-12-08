@@ -1,8 +1,9 @@
 ---
 name: site-bug-patrol
-description: Run read-only multi-site production bug discovery across a Dokploy + Cloudflare web fleet without setting up heavy monitoring servers or noisy uptime paging. Dynamically discovers live Dokploy applications, domains, and matching Cloudflare zones so newly launched sites are covered automatically; detects silent container crashes/OOM/healthcheck timeouts (distinguished from normal deploys), clusters runtime application log errors, queries Cloudflare HTTP/cache/5xx/404/slow-origin analytics via `cf sql`, probes public HTTP cache headers for regressions, deduplicates findings in a local ledger, and maps new bugs to local source repositories read-only for root-cause diagnosis. Do not use for GA4/Umami analytics setup, competitor site audits, or making code/deployment edits.
+description: >-
+  Run read-only multi-site production bug patrol across Dokploy + Cloudflare fleets: auto-discovers live apps/domains/zones, catches silent crashes/healthcheck timeouts and log error clusters, queries Cloudflare 5xx/real-404/cache/slow-origin regressions via cf sql, probes cache headers, deduplicates in a local ledger, and maps bugs to local repos. Not for analytics setup, competitor audits, or code/deploy edits.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Site Bug Patrol

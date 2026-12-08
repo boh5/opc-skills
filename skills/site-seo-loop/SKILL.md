@@ -1,19 +1,9 @@
 ---
 name: site-seo-loop
 description: >-
-  Run API-first, evidence-grounded first-party SEO audits and recurring
-  optimization loops for owned websites using Google Search Console, live
-  sitemap/HTML/schema/drift inspection, and optional GA4, CrUX, Umami, and
-  read-only Cloudflare `cf sql` crawler logs. Cadence-agnostic (works on-demand
-  or under any external schedule) and strictly read-only by default, with a
-  local JSON ledger for 28-day experiment tracking, baseline drift detection,
-  and rejected-proposal deduplication. Do not use for Dokploy/container/5xx
-  uptime patrol (use site-bug-patrol), GA4/Umami dashboard setup (use
-  site-analytics-setup), off-site backlink outreach (use backlink-builder),
-  new-market SEO idea discovery (use seo-idea-finder), or standalone SERP
-  competitor audits (use serp-competition-auditor).
+  Run API-first, read-only first-party SEO audits and recurring loops for owned sites using Google Search Console (28d/90d), sitemap/HTML/canonical/schema drift checks, optional GA4/CrUX/Umami and Cloudflare cf sql bot logs, plus a local 28-day experiment ledger. Do not use for Dokploy/5xx uptime patrol (site-bug-patrol), analytics setup (site-analytics-setup), backlinks, or keyword/SERP discovery.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Site SEO Loop

@@ -1,8 +1,9 @@
 ---
 name: product-ux-design
-description: Design and audit web product UX, user flows, above-the-fold layouts, UI copy, and site documentation or content layout. Keeps interactive flows zero-doc and low-friction (working entry above the fold, first value in 3 steps or fewer, concise happy-path UI copy, progressive disclosure, and explicit auth/payment/privacy/error exceptions) while structuring guides, FAQs, docs, structured data, and llms.txt cleanly for SEO, AI retrieval (GEO/agents), and search-landing humans. Use when designing new pages or features, reviewing UX friction, simplifying flows, or separating product chrome from documentation and SEO content. Do not use for market/idea discovery, keyword or SERP research, analytics setup, or social promotion.
+description: >-
+  Design and audit web product UX, user flows, above-the-fold layouts, UI copy, and SEO/AI content structure: keeps interactive flows zero-doc (<=3 steps, progressive disclosure, explicit auth/payment/privacy/error exceptions) while placing guides, FAQs, schema, and llms.txt cleanly below the fold for SEO, GEO, and search visitors. Not for idea/SERP research, analytics setup, or social promotion.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Product UX Design

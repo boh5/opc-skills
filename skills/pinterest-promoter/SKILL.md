@@ -1,8 +1,9 @@
 ---
 name: pinterest-promoter
-description: Plan, design SEO-ready vertical Pins, lint, publish when authorized, and verify evergreen visual search promotion on Pinterest (Standard 2:3 Pins and Video Pins) for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces mandatory Domain Claim pre-flight verification, zero URL shorteners, keyword-rich titles, hashtag-free descriptions, verified HTTP 200 destination URLs, descriptive alt text, board and tagged-topic mapping, non-AI authentic visual preference and honest AI disclosure, conservative Fresh-Pin pacing (1 Pin every 2-3 days on new accounts, 14d URL cooldown), and separate creator/logged-out visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), Reddit promotion (use reddit-promoter), or TikTok promotion (use tiktok-promoter).
+description: >-
+  Plan, design SEO-ready 2:3 vertical Pins and Video Pins, lint, publish when authorized, and verify evergreen Pinterest promotion from opc-promo-pack/v1 or standalone (Domain Claim, keyword titles, hashtag-free descriptions, alt text, boards/tagged topics, AI disclosure, visibility checks). Do not use for cross-channel orchestration/locks (promo-studio) or other social platforms.
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
 ---
 
 # Pinterest Promoter

@@ -1,8 +1,9 @@
 ---
 name: promo-studio
-description: Produce non-duplicate, verified multi-format product promotion master packs (opc-promo-pack/v1) and manage cross-platform channel switches (enabled, paused, disabled), user-confirmed per-project account bindings (accounts.json with fail-closed send-pending gates), URL verification, media QA, and dispatch ledgers for an existing website or product. Use as the upstream content hub before platform-specific promotion Skills (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter, instagram-promoter, xiaohongshu-promoter), or to pause/enable a single channel (such as pausing Reddit during a shadowban) across one or multiple projects sharing the same accounts. Do not use for writing standalone platform copy or posting directly without the corresponding platform Skill, personal Chinese AI/tech X drafting (use x-post-writer), Chinese animated curiosity explainers (use everyday-human-explainer), or directory backlink submissions (use backlink-builder).
+description: >-
+  Orchestrate cross-platform product promotion: toggle channel switches (enabled/paused/disabled), manage per-project account bindings and shared-account pacing, verify live URLs, and build/QA non-duplicate master packs (opc-promo-pack/v1) for the 7 platform promoter Skills. Do not use for standalone platform copy/posting, personal X drafting (x-post-writer), Douyin explainers, or backlink submissions.
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
 ---
 
 # Promo Studio

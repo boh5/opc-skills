@@ -1,21 +1,9 @@
 ---
 name: ship-flow
 description: >-
-  End-to-end engineering delivery workflow from approved plan to verified
-  handover: optional isolated worktree/branch setup for parallel-safe work,
-  root-cause implementation with required build/test/data steps and
-  self-authored project-skill synchronization (never editing third-party
-  installed skills), independent fresh-subagent code review and fix loop,
-  real-browser desktop and mobile UI/UX QA and fix loop for visual changes, and
-  final handover via either local preview (default) or PR-based release with
-  live production verification. Use when the user approves a plan or asks to
-  implement, review, QA, preview, or ship a change end-to-end (e.g. "用
-  ship-flow 做", "改吧，独立 review + 真实 QA + 发版", "在独立 worktree
-  做完给我看"). Do not use for read-only research or proposals before approval
-  (use deep-proposal), UX-only design audits (use product-ux-design), or
-  marketing, backlink, or social promotion.
+  End-to-end engineering delivery from approved plan to verified handover: optional worktree isolation, root-cause implementation with required data/tests and self-authored skill sync, independent subagent review/fix loop, real-browser desktop+mobile UI/UX QA, and local preview or PR release with live verification (e.g. "用 ship-flow 做", "独立 review + 真实 QA + 发版"). Not for pre-approval proposals (deep-proposal) or marketing.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Ship Flow

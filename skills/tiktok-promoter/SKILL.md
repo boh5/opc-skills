@@ -1,8 +1,9 @@
 ---
 name: tiktok-promoter
-description: Plan, adapt, lint, publish when authorized, and verify overseas TikTok product promotion across 9:16 native short videos (default when a QA-passed MP4 exists) and audio-backed multi-slide Photo Mode carousels for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces 1-2s Frame-0 hooks, TikTok safe zones, full-chain zero-URL/zero-bare-domain/zero-bio-link hygiene across captions, on-screen text/slides/voiceover (OCR/ASR), and author comments, autocomplete hashtag chip selection, mandatory music/audio on both videos and Photo Mode slides, accurate realistic-only AIGC disclosure, signed-in TikTok Studio guardrails with mobile fallback, and separate creator/logged-out/24h search visibility verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), Reddit promotion (use reddit-promoter), Pinterest Pins (use pinterest-promoter), or Chinese Douyin animated explainers (use everyday-human-explainer).
+description: >-
+  Plan, adapt, lint, publish when authorized, and verify overseas TikTok product promotion across 9:16 short videos and audio-backed Photo Mode carousels from opc-promo-pack/v1 or standalone (safe zones, search-keyword hooks, zero-URL/DM-bait hygiene, visibility checks). Do not use for cross-channel orchestration/locks (promo-studio), Douyin explainers (everyday-human-explainer), or other social platforms.
 metadata:
-  version: "0.4.1"
+  version: "0.4.2"
 ---
 
 # TikTok Promoter

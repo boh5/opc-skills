@@ -1,8 +1,9 @@
 ---
 name: reddit-warmup
-description: Build authentic Reddit account credibility and Comment Karma through non-promotional, community-native commenting in a signed-in browser. Use for account health and karma/CQS diagnostics, interest-profile and subreddit discovery, live rising-thread and top-comment reply drafting, deterministic anti-AI draft checks, authorized comment posting with post-publish survival verification and negative-score cleanup, and recurring warmup ledger tracking. Do not use for standalone promotional product posts (use reddit-promoter), incoming inbox or Chat monitoring (use reddit-inbox), directory backlink submissions (use backlink-builder), or open-ended product research (use product-opportunity-finder).
+description: >-
+  Build Reddit account credibility and Comment Karma through non-promotional, human-tone commenting in a signed-in browser: account health/CQS/shadowban diagnostics, subreddit and rising-thread discovery, anti-AI reply drafting, 5-minute survival checks, and local warmup ledger tracking. Do not use for product promo posts (reddit-promoter), inbox/Chat triage (reddit-inbox), or backlink submissions.
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
 ---
 
 # Reddit Warmup

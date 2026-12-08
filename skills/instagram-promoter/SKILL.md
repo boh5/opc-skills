@@ -1,8 +1,9 @@
 ---
 name: instagram-promoter
-description: Plan, adapt, lint, prepare for safe human-click/mobile submission (conservative cold-account default) or publish when authorized, and verify overseas Instagram product promotion across 4:5 portrait Carousels (default for visual guides, pattern charts, and side-by-side comparisons) and watermark-free 9:16 Reels (for motion/3D sweeps and top-of-funnel reach) for an existing website or product. Consumes opc-promo-pack/v1 from promo-studio or runs standalone. Enforces user-confirmed accounts.json @handle bindings, strict anti-ban maturity pacing (<=2 posts/week and >=72h gap per account — enforced across ALL projects combined via promo_hub.py account-pacing-set when a personal handle is shared, with staggered weekday slots and unified personal-maker voice, zero automated likes/follows/comments, prepare-only default on cold accounts, immediate 7-day cross-project circuit breaker on automated-behavior checkpoints), zero third-party watermarks (TikTok/CapCut), Original/4:5/9:16 aspect-ratio selection on Instagram Web (preventing forced 1:1 auto-crop), Reels safe zones and 4:5 grid framing, non-clickable caption zero-URL hygiene with utm_source=instagram profile bio and Story link attribution, brand-mention spam caps, 3-5 targeted hashtags, descriptive per-slide alt text, accurate realistic-only AI label disclosure, and separate creator/logged-out/24h Insights verification. Do not use for multi-channel campaign orchestration or shared channel-lock toggling (use promo-studio), TikTok promotion (use tiktok-promoter), YouTube promotion (use youtube-promoter), X promotion (use x-promoter), Pinterest Pins (use pinterest-promoter), Reddit promotion (use reddit-promoter), or Chinese Xiaohongshu notes (use xiaohongshu-promoter).
+description: >-
+  Plan, adapt, lint, prepare for mobile/human-click posting (or publish when authorized), and verify overseas Instagram promotion across 4:5 Carousels and watermark-free 9:16 Reels from opc-promo-pack/v1 or standalone (aspect-ratio crop guards, bio UTM attribution, alt text, anti-ban pacing). Do not use for cross-channel orchestration/locks (promo-studio), Xiaohongshu (xiaohongshu-promoter), or other social platforms.
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
 ---
 
 # Instagram Promoter

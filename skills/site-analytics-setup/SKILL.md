@@ -1,8 +1,9 @@
 ---
 name: site-analytics-setup
-description: Audit, standardize, and verify Google Analytics 4 (GA4) and self-hosted Umami (v3+) setups for existing or newly launched websites, plus diagnose cross-tool traffic discrepancies. Use for GA4 retention, timezone, Search Console linkage, key events, library cleanup, and chart-first report snapshots; Umami funnels, goals, segments, scalable multi-site Dashboards, and single-site Boards; or reconciling GA4 vs. Umami metrics (ChatGPT/AI referral attribution, timezone offsets, intraday lag, SPA pageviews, and Core Web Vitals). Do not use for competitor site reverse-engineering, SEO idea discovery, or social promotion.
+description: >-
+  Audit, standardize, and verify GA4 and self-hosted Umami (v3+) setups for owned websites and reconcile cross-tool traffic discrepancies (retention, timezone, GSC linkage, key events, chart-first reports, Umami funnels/goals/dashboards, AI/ChatGPT UTM attribution, intraday lag, SPA pageviews, CWV). Not for competitor audits, SEO idea discovery, or social promotion.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Site Analytics Setup
