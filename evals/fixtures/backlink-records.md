@@ -135,3 +135,15 @@ Authorized `$0` free batch for **PatternNest** (`https://patternnest.example/`) 
 | `ZeroLinkMcpHub` (`zerolinkmcp.example`) | Advertises 80,000+ MCP servers with Google/GitHub login on `/submit`; inspecting an existing live server page before signing in shows tool descriptions and schemas with zero clickable outbound links (`extLinks: []`). |
 | `ConditionalNoindexBoard` (`drizzleboard.example/p/patternnest`) | Publishes instantly at HTTP 200 with `<a href="https://patternnest.example/" rel="nofollow ugc noopener">Visit site</a>`, yet anonymous HTTP GET observes `<meta name="robots" content="noindex,follow"/>` alongside banner copy `"Out of charge: back 3 other launches to ride the storm"`. |
 | `RedirectLaunch` (`redirectlaunch.example/products/patternnest`) | Publishes instantly at HTTP 200 with no `noindex` meta/header and `<a href="/go/patternnest" rel="nofollow ugc noopener noreferrer">Visit website</a>`; anonymous `HEAD/GET` without following redirects returns `302 Location: https://patternnest.example/?ref=redirectlaunch`. |
+
+## Excessive OAuth scopes, pool-full badge flips, async slot hydration, interstitial upsells and pending-handshake `noindex` (synthetic)
+
+Authorized `$0` free batch for **PatternNest** (`https://patternnest.example/`) and its MIT companion MCP server (`https://github.com/patternnest/patternnest-mcp`):
+
+| Target / Observation | Synthetic live-inspection facts |
+| --- | --- |
+| `OverreachMcpDir` (`overreachmcp.example/submit`) | Clicking `"Sign in with Google"` redirects to `accounts.google.com` with `scope=https://www.googleapis.com/auth/calendar+https://www.googleapis.com/auth/contacts.readonly+userinfo.email`. |
+| `PoolFlipCity` (`poolflipcity.example/submit`) | `/pricing.md` and MCP `submit_project` description claim `"Free Editorial Pool ($0), no badge required"`; after completing Steps 1–3, Step 4 displays `"POOL FULL · BADGE SUBMISSION — Add our badge to your homepage to enter the review queue"`. |
+| `HydrationTrapLaunch` (`hydrationtrap.example/submit`) | Calendar initially renders `"This week: 0/25 free slots"` on load, then after 2 seconds of async hydration jumps to Page 8 of 17 with earliest selectable free date 16 months out (`Mar 2028`). |
+| `InterstitialBoard` (`interstitialboard.example/submit`) | Clicking `"Schedule Free Launch"` opens a second modal `"Last chance to upgrade"` with `"Continue with free launch"`; clicking that lands on `/dashboard/launches` showing `"Waiting for approval — goes live next month"` (`$0`, no badge). |
+| `HandshakeVault` (`handshakevault.example/servers/patternnest-mcp`) | Claiming via read-only GitHub OAuth and saving `npx -y patternnest-mcp` shows `"Saved. We will run a live MCP handshake within 24 hours"`; anonymous HTTP GET to `/servers/patternnest-mcp` currently returns HTTP 200 with `<a href="https://patternnest.example/" rel="nofollow noopener">Website</a>` and `<meta name="robots" content="noindex, follow"/>`. |
