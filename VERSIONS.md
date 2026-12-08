@@ -4,9 +4,9 @@ OPC Skills uses semantic versions for the published suite and for each independe
 
 | Component | Version | Notes |
 | --- | --- | --- |
-| Plugin suite | `0.32.1` | Compresses 15 oversized `SKILL.md` routing descriptions (`<= 600` chars) to reduce system-prompt catalog overhead, adds blinded A/B/C ablation & reference-leak audit protocol to `evals/README.md`, and adds deterministic `evals/test_skill_catalog.py` frontmatter/link/version checks; version metadata does not indicate a published release |
+| Plugin suite | `0.32.2` | Patches `site-bug-patrol` (`0.1.2`) so normal Dokploy SIGTERM rollouts (`ExitCode: 143`, `FailingStreak: 0`, pre-stop probes `0`) are not misclassified when Docker marks stopped containers `unhealthy`, and expands default scanner-noise filters (`/application.env`, `/env.backup`, `/wp-config`, `/aws_credentials.ini`, `/buildspec.yml`, `/_netrc`); version metadata does not indicate a published release |
 | `site-seo-loop` | `0.1.1` | Tightens routing-only `description` frontmatter; preserves API-first first-party SEO loop (`seo_loop.py`), GSC/sitemap/HTML/schema drift checks, optional GA4/CrUX/Umami/Cloudflare `cf sql` bot logs, and local 28-day ledger |
-| `site-bug-patrol` | `0.1.1` | Tightens routing-only `description` frontmatter; preserves read-only Dokploy + Cloudflare multi-site bug patrol, crash/OOM/healthcheck detection, `cf sql` 5xx/real-404/cache/slow-origin checks, and ledger deduplication |
+| `site-bug-patrol` | `0.1.2` | Fixes SIGTERM deploy rollout false positives when Docker marks stopped containers `unhealthy` with `FailingStreak: 0` and expands default credential/config scanner-noise filters (`/application.env`, `/env.backup`, `/wp-config`, `/aws_credentials.ini`, `/buildspec.yml`, `/_netrc`) |
 | `deep-proposal` | `0.1.1` | Tightens routing-only `description` frontmatter; preserves research-first architecture and product proposal workflow without mutating production code |
 | `ship-flow` | `0.1.1` | Tightens routing-only `description` frontmatter; preserves end-to-end engineering delivery workflow (worktree, root-cause fix, self-authored skill sync, independent review, real-browser QA, preview/PR release) |
 | `product-ux-design` | `0.1.1` | Tightens routing-only `description` frontmatter; preserves zero-doc web product UX and dual-audience SEO/AI documentation design workflow |

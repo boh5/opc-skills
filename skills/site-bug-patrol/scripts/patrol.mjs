@@ -47,13 +47,15 @@ const DEFAULT_CONFIG = {
 };
 
 const DEFAULT_SCANNER_PATTERNS = [
-  /^\/wp-(login|admin|content|includes|cron|json)/i,
+  /^\/wp-(login|admin|content|includes|cron|json|config)/i,
   /^\/xmlrpc\.php/i,
   // Any hidden dotfile / dotdir segment (except standard /.well-known/)
   /(?:^|\/)\.(?!well-known(?:\/|$))[a-z0-9_~-]+/i,
-  /^\/(phpinfo|phpmyadmin|pma|adminer|cgi-bin|boaform|actuator|vendor\/phpunit|solr|jenkins|hudson|manager\/html|HNAP1|sdk|evox|autodiscover|owa|ecp|remote\/login|dns-query|geoserver|console|aws-credentials|gcp-credentials)/i,
-  /(?:^|\/)(?:configs?|secrets?|sftp-config|aws\.config|gcp-credentials|credentials)(?:\.[a-z0-9_-]+)?\.(?:json|js|ya?ml|toml|ini|xml)$/i,
-  /\.(php|asp|aspx|jsp|cgi|sql|sql\.gz|bak|old|orig|swp|tar\.gz|tgz|zip|rar|7z|bz2|xz|dump|log|tfvars)$/i,
+  /(?:^|\/)(?:[a-z0-9_-]+\.)?env(?:\.[a-z0-9._-]+)?$/i,
+  /(?:^|\/)(?:_?netrc|id_rsa(?:\.pub)?|buildspec\.ya?ml|docker-compose(?:\.[a-z0-9_-]+)?\.ya?ml|aws[_-]?credentials(?:\.[a-z0-9_-]+)?|gcp[_-]?credentials(?:\.[a-z0-9_-]+)?)$/i,
+  /^\/(phpinfo|phpmyadmin|pma|adminer|cgi-bin|boaform|actuator|vendor\/phpunit|solr|jenkins|hudson|manager\/html|HNAP1|sdk|evox|autodiscover|owa|ecp|remote\/login|dns-query|geoserver|console)/i,
+  /(?:^|\/)(?:configs?|secrets?|sftp-config|aws\.config|credentials)(?:\.[a-z0-9_-]+)?\.(?:json|js|ya?ml|toml|ini|xml)$/i,
+  /\.(php|asp|aspx|jsp|cgi|sql|sql\.gz|bak|backup|old|orig|swp|tar\.gz|tgz|zip|rar|7z|bz2|xz|dump|log|tfvars|ini|pem|key)$/i,
 ];
 
 const LOCALE_SEGMENT_RE = /^\/(en|zh|zh-CN|zh-TW|zh-HK|ja|ko|de|fr|es|ru|it|pt|pt-BR|th|vi|id|ar|nl|pl|tr|uk|sv|da|fi|no|cs|hi)(?=\/|$)/;
@@ -354,7 +356,14 @@ export function classifyContainerExit(container, containerConfig, deployments, {
     return depTimes.some((t) => Math.abs(finishedMs - t) <= graceMs);
   });
 
-  if (matchedDeploy && !oomKilled && healthStatus !== "unhealthy" && (exitCode === 0 || exitCode === 143 || exitCode === 137)) {
+  // Docker marks stopped containers' Health.Status as "unhealthy" on SIGTERM even when
+  // FailingStreak is 0 and all pre-stop probes succeeded (exitCode 0). Only treat health
+  // as genuinely failed when FailingStreak > 0 or a recent health probe returned non-zero.
+  const failingStreak = Number(state.Health?.FailingStreak ?? 0);
+  const hadRealHealthFailure =
+    healthStatus === "unhealthy" && (failingStreak > 0 || healthLogs.some((l) => l.exitCode !== 0));
+
+  if (matchedDeploy && !oomKilled && !hadRealHealthFailure && (exitCode === 0 || exitCode === 143 || exitCode === 137)) {
     return {
       isAnomaly: false,
       classification: "normal_deploy_rollout",

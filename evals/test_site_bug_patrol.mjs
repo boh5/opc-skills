@@ -59,6 +59,12 @@ test("isScannerPath separates common probe junk from real app 404 bugs", () => {
   assert.equal(isScannerPath("/gcp-credentials.json"), true);
   assert.equal(isScannerPath("/terraform.tfvars"), true);
   assert.equal(isScannerPath("/development.log"), true);
+  assert.equal(isScannerPath("/application.env"), true);
+  assert.equal(isScannerPath("/env.backup"), true);
+  assert.equal(isScannerPath("/wp-config"), true);
+  assert.equal(isScannerPath("/aws_credentials.ini"), true);
+  assert.equal(isScannerPath("/buildspec.yml"), true);
+  assert.equal(isScannerPath("/_netrc"), true);
   assert.equal(isScannerPath("/database.sql.gz"), true);
   assert.equal(isScannerPath("/backup.7z"), true);
   assert.equal(isScannerPath("/vendor/phpunit/eval-stdin.php"), true);
@@ -124,6 +130,30 @@ test("classifyContainerExit distinguishes normal deploy from silent healthcheck 
   );
   assert.equal(deployExit.isAnomaly, false);
   assert.equal(deployExit.classification, "normal_deploy_rollout");
+
+  // Case 1b: Normal deploy rollout where Docker flipped Health.Status to "unhealthy" on SIGTERM
+  // despite FailingStreak === 0 and all pre-stop probes returning exitCode 0
+  const deployExitWithStoppedUnhealthy = classifyContainerExit(
+    { state: "exited" },
+    {
+      State: {
+        Status: "exited",
+        ExitCode: 143,
+        OOMKilled: false,
+        StartedAt: "2026-12-07T14:37:00Z",
+        FinishedAt: "2026-12-08T01:53:38Z",
+        Health: {
+          Status: "unhealthy",
+          FailingStreak: 0,
+          Log: [{ Start: "2026-12-08T01:53:00Z", End: "2026-12-08T01:53:00Z", ExitCode: 0, Output: "" }],
+        },
+      },
+    },
+    [{ deploymentId: "dep2", createdAt: "2026-12-08T01:53:10Z", finishedAt: "2026-12-08T01:53:28Z" }],
+    { sinceMs: Date.parse("2026-12-07T02:00:00Z"), deployGraceMinutes: 10 },
+  );
+  assert.equal(deployExitWithStoppedUnhealthy.isAnomaly, false);
+  assert.equal(deployExitWithStoppedUnhealthy.classification, "normal_deploy_rollout");
 
   // Case 2: Silent healthcheck timeout kill (ExitCode 137, OOMKilled false, FailingStreak 3, NO recent deploy)
   const silentKill = classifyContainerExit(
