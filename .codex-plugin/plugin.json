@@ -1,6 +1,6 @@
 {
   "name": "opc-skills",
-  "version": "0.34.0",
+  "version": "0.34.1",
   "description": "Product and SEO research, zero-friction product UX and dual-audience SEO/AI content design, research-first architecture proposals (deep-proposal), end-to-end engineering delivery with worktree/subagent-review/browser-QA (ship-flow), site analytics standardization (GA4 + Umami), multi-site read-only production bug patrol across Dokploy + Cloudflare (site-bug-patrol), API-first recurring GSC SEO audit/drift/crawler-log loop (site-seo-loop), backlink acquisition, open-data + MCP asset publishing, AI/tech topics, X drafting, illustrated explainers, modular multi-platform product promotion (Promo Studio + YouTube, X, Reddit, TikTok, Pinterest, Instagram, Xiaohongshu), Reddit account warmup, and Reddit inbox triage.",
   "repository": "https://github.com/boh5/opc-skills",
   "homepage": "https://github.com/boh5/opc-skills#readme",

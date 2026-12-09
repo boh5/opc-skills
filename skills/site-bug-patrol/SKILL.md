@@ -3,7 +3,7 @@ name: site-bug-patrol
 description: >-
   Run read-only multi-site production bug patrol across Dokploy + Cloudflare fleets: auto-discovers live apps/domains/zones, catches silent crashes/healthcheck timeouts and log error clusters, queries Cloudflare 5xx/real-404/cache/slow-origin regressions via cf sql, probes cache headers, deduplicates in a local ledger, and maps bugs to local repos. Not for analytics setup, competitor audits, or code/deploy edits.
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # Site Bug Patrol
@@ -71,17 +71,13 @@ For every **`new`** or **`worsened`** bug where a local repository was mapped:
 2. Verify whether the suspected code path genuinely explains the observed signal (for example: synchronous heavy work blocking the Node event loop, `cookies()`/`headers()` forcing dynamic SSR on a public page, wrong relative asset URL producing `/null`, or an uncaught `fetch` timeout).
 3. Cite exact local file paths and line numbers when confirmed; mark uncertain hypotheses explicitly as `suspected`.
 
-## Reporting Contract (Concise & High-Signal)
+## Reporting Contract (Plain-Language & 10-Second Scan)
 
-Lead with the verdict, followed by a compact fleet table, then only **new or worsened** bugs:
+Write for a busy site owner in **plain, everyday language**—never dump raw ops jargon, long essays, hex fingerprints, `originStatus=0` / weighted-sampling math, or multi-paragraph logs into the default report (keep full technical evidence in `snapshot.json` and expand only when asked):
 
-1. **Verdict line:** Window covered, sites scanned (including any newly auto-discovered site), count of `new` / `worsened` / `resolved` bugs, and any degraded data source (e.g., if `cf` auth expired or a container log was truncated by restart).
-2. **Fleet summary table (1 row per site):** `Site | Version | Container/Restarts | 5xx | Cache Hit (Δ) | Real 404 | Log Errors | Status`.
-3. **New / Worsened Bugs (omit section if 0):** Numbered `1 / 2 / 3`, each in 3–4 short lines:
-   - **Symptom & volume** (observed numbers, timestamps, paths)
-   - **Correlated evidence** (healthcheck log, crash-window CF route, or log sample)
-   - **Suspected root cause & code location** (if localized read-only)
-   - **Suggested fix direction** (1 sentence; do not edit code)
-4. **Ongoing / Resolved footer (optional, 1 line each):** Only when non-empty.
-
-Never pad clean runs into long essays—when all sites are healthy with 0 new bugs, the verdict + table is the entire report.
+1. **Overall status first (1–3 short bullets):** Sites scanned (call out any newly auto-discovered site), whether everything is healthy or how many **real actionable bugs** need attention, plus 1 line on resolved/improved items from yesterday (and any degraded data source if one failed).
+2. **Actionable bugs to fix (omit section if 0):** Numbered `1 / 2 / 3`, **1–2 plain sentences per item**:
+   - State the site, what broke in plain user/business terms + approximate count, and a 1-sentence fix direction.
+   - Skip raw 16-char fingerprint hashes, stack traces, and low-level query mechanics unless the user asks for technical details.
+3. **No action needed / watch list (optional, 1–3 short bullets max):** Briefly group benign crawler 404s, legacy cached asset URLs, or single-UA noise so the owner knows nothing was ignored—never dedicate full paragraphs to non-bugs.
+4. **Clean-run rule:** When all sites are healthy with 0 actionable bugs, stop after 2–3 short lines (verdict + per-site 1-line status). Never pad clean runs into tables or essays.

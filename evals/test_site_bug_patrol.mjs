@@ -68,7 +68,18 @@ test("isScannerPath separates common probe junk from real app 404 bugs", () => {
   assert.equal(isScannerPath("/database.sql.gz"), true);
   assert.equal(isScannerPath("/backup.7z"), true);
   assert.equal(isScannerPath("/vendor/phpunit/eval-stdin.php"), true);
+  assert.equal(isScannerPath("/_darcs/prefs/binaries"), true);
+  assert.equal(isScannerPath("/serviceAccountCredentials.json"), true);
+  assert.equal(isScannerPath("/config/databases.yml"), true);
+  assert.equal(isScannerPath("/secrets.py"), true);
+  assert.equal(isScannerPath("/credentials.ts"), true);
+  assert.equal(isScannerPath("/CVS/Root"), true);
+  assert.equal(isScannerPath("/authorized_keys"), true);
+  assert.equal(isScannerPath("/cpanel.config"), true);
+  assert.equal(isScannerPath("/runtime-config.js"), true);
   assert.equal(isScannerPath("/.well-known/apple-app-site-association"), false);
+  assert.equal(isScannerPath("/apple-touch-icon-precomposed.png"), false);
+  assert.equal(isScannerPath("/opengraph-image"), false);
   assert.equal(isScannerPath("/null"), false);
   assert.equal(isScannerPath("/patterns/missing-slug"), false);
   assert.equal(isScannerPath("/images/venue-abc123.webp"), false);

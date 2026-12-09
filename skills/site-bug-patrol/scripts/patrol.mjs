@@ -49,12 +49,13 @@ const DEFAULT_CONFIG = {
 const DEFAULT_SCANNER_PATTERNS = [
   /^\/wp-(login|admin|content|includes|cron|json|config)/i,
   /^\/xmlrpc\.php/i,
+  /^\/(_darcs|CVS|SVN)(?:\/|$)/i,
   // Any hidden dotfile / dotdir segment (except standard /.well-known/)
   /(?:^|\/)\.(?!well-known(?:\/|$))[a-z0-9_~-]+/i,
   /(?:^|\/)(?:[a-z0-9_-]+\.)?env(?:\.[a-z0-9._-]+)?$/i,
-  /(?:^|\/)(?:_?netrc|id_rsa(?:\.pub)?|buildspec\.ya?ml|docker-compose(?:\.[a-z0-9_-]+)?\.ya?ml|aws[_-]?credentials(?:\.[a-z0-9_-]+)?|gcp[_-]?credentials(?:\.[a-z0-9_-]+)?)$/i,
+  /(?:^|\/)(?:_?netrc|id_rsa(?:\.pub)?|authorized_keys|buildspec\.ya?ml|docker-compose(?:\.[a-z0-9_-]+)?\.ya?ml|(?:aws|gcp|service[_-]?account)[_-]?credentials(?:\.[a-z0-9_-]+)?(?:\.(?:json|ini|ya?ml))?|cpanel\.config|runtime-config\.js|databases\.ya?ml)$/i,
   /^\/(phpinfo|phpmyadmin|pma|adminer|cgi-bin|boaform|actuator|vendor\/phpunit|solr|jenkins|hudson|manager\/html|HNAP1|sdk|evox|autodiscover|owa|ecp|remote\/login|dns-query|geoserver|console)/i,
-  /(?:^|\/)(?:configs?|secrets?|sftp-config|aws\.config|credentials)(?:\.[a-z0-9_-]+)?\.(?:json|js|ya?ml|toml|ini|xml)$/i,
+  /(?:^|\/)(?:configs?|secrets?|sftp-config|aws\.config|credentials)(?:\.[a-z0-9_-]+)?\.(?:json|js|ts|py|ya?ml|toml|ini|xml)$/i,
   /\.(php|asp|aspx|jsp|cgi|sql|sql\.gz|bak|backup|old|orig|swp|tar\.gz|tgz|zip|rar|7z|bz2|xz|dump|log|tfvars|ini|pem|key)$/i,
 ];
 
