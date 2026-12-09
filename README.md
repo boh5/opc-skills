@@ -19,6 +19,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `ship-flow` | End-to-end engineering delivery workflow from approved plan to verified handover: optional isolated worktree setup, root-cause implementation with build/test/data steps and self-authored project-skill sync (never editing third-party installed skills), independent fresh-subagent code review and fix loop, real-browser desktop and mobile UI/UX QA and fix loop, and final handover via local preview (`preview`, default) or PR release with live production verification (`release`). |
 | `site-analytics-setup` | Audits, standardizes, and visually/data-verifies GA4 and self-hosted Umami (v3+) setups (14-month retention, low-DAU thresholding guardrails, Search Console linkage, chart-first 11-card GA4 Reports Snapshot, Umami funnels/goals/ChatGPT-UTM segments, scalable multi-site Dashboard, single-site Boards) and diagnoses GA4-vs-Umami traffic/attribution discrepancies. |
 | `site-bug-patrol` | Read-only multi-site production bug discovery across a Dokploy + Cloudflare fleet (`scripts/patrol.mjs`): auto-discovers live Dokploy apps, domains, and matching Cloudflare zones so newly launched sites are covered automatically; catches silent container crashes/healthcheck timeouts (separated from normal deploys), runtime log error clusters, Cloudflare `events.httpRequests` 5xx/grouped real-404/cache-hit/slow-origin regressions, and public HTTP `Set-Cookie`/`no-store` regressions; deduplicates via a local ledger and maps new bugs to local repos read-only. |
+| `server-perf-patrol` | Generic read-only Linux server performance and capacity patrol over SSH (`scripts/patrol.mjs`, zero server-side scripts): auto-detects 24h `sysstat`/`sar` CPU/load/steal/iowait (with live `/proc/stat` fallback), cgroup container or top-process CPU/RAM, OOM vs. healthcheck-timeout container exits, disk/inode and watched log-file growth, auto-discovered PostgreSQL/Redis size and hot-table insert/bloat spikes, and Traefik/Caddy/Nginx JSON slow/flood route hotspots; compares against a 30-day local trend ledger to catch slow creep and deduplicate alerts. |
 | `site-seo-loop` | Cadence-agnostic, API-first first-party SEO optimization loop (`scripts/seo_loop.py`, zero-dependency Python 3 stdlib): pulls finalized 28d/90d GSC metrics (with anonymized-query coverage and per-search-type thresholds), runs sitemap cross-shard duplicate & run-to-run drop diffs, audits live HTML/canonical trailing-slash/schema/SSR-hygiene baseline drift, caps URL Inspection, optionally layers GA4, CrUX, Umami AI referrers, and read-only Cloudflare `cf sql` search/AI bot logs, and tracks 28-day experiments and owner decisions in a local JSON ledger. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
@@ -36,7 +37,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The twenty-seven directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The twenty-eight directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -116,6 +117,12 @@ Install the multi-site Dokploy + Cloudflare bug-discovery patrol Skill:
 npx skills add . --skill site-bug-patrol --agent antigravity --yes
 ```
 
+Install the generic read-only Linux SSH server performance patrol Skill:
+
+```bash
+npx skills add . --skill server-perf-patrol --agent antigravity --yes
+```
+
 Install the API-first first-party SEO optimization loop Skill:
 
 ```bash
@@ -128,7 +135,7 @@ Install the research-first proposal and end-to-end delivery workflow Skills:
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-Install all twenty-seven Skills:
+Install all twenty-eight Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -212,6 +219,14 @@ Use $site-analytics-setup to audit my site's GA4 and Umami configuration (real 7
 
 ```text
 Use $site-bug-patrol to run a read-only 24-hour bug patrol across all live Dokploy and Cloudflare sites, localize any new or worsened bugs in local repos without modifying code, and return a concise fleet table plus actionable bug report.
+```
+
+## Server perf patrol (Linux SSH + 30-day trend ledger)
+
+`server-perf-patrol` runs generic read-only Linux server performance and capacity patrols over SSH without installing any scripts or agents on the target host. Its zero-dependency Node collector (`scripts/patrol.mjs`) streams a read-only probe over SSH stdin, auto-detects `sysstat`/`sar` 24h CPU & load history (falling back to live `/proc/stat`), measures multi-second cgroup container CPU and RSS (or host top processes on bare Linux), separates normal deploy stops from OOM or healthcheck-timeout kills, checks real mounts/inodes and watched log files, auto-discovers PostgreSQL/Redis instances for size, dead-tuple bloat, and 24h table insert spikes, summarizes Traefik/Caddy/Nginx JSON slow/flood hotspots in memory, and tracks 30-day history plus 7-day rolling-median drift and memory-creep trends in a local workspace ledger.
+
+```text
+Use $server-perf-patrol to run a read-only SSH performance patrol across configured Linux hosts, compare against the 30-day local trend ledger, and return a 10-second scan summary (3–4 lines if all green, or numbered culprits and next actions if any alert fired).
 ```
 
 ## Site SEO loop (GSC + drift + optional GA4 / CrUX / Cloudflare bot logs)
@@ -378,6 +393,7 @@ opc-skills/
 │   ├── ship-flow/
 │   ├── site-analytics-setup/
 │   ├── site-bug-patrol/
+│   ├── server-perf-patrol/
 │   ├── site-seo-loop/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/

@@ -93,6 +93,16 @@ The zero-dependency Node collector and ledger helper (`skills/site-bug-patrol/sc
 node --test evals/test_site_bug_patrol.mjs
 ```
 
+## Server perf patrol cases
+
+`server-perf-patrol.md` supplies a synthetic two-host Linux SSH telemetry snapshot (`edge-arm-01` and `worker-eu-02`). The `server-perf-patrol-*` case tests: (1) staying strictly read-only without installing server scripts or mutating hosts; (2) separating `healthcheck_timeout_kill` (`ExitCode: 137`, `OOMKilled: false`, `FailingStreak: 3`) from OOM kills and ignoring normal `ExitCode: 143` deploy rollouts; (3) correlating CPU spikes, slow reverse-proxy routes, high-rate flood routes, PostgreSQL table insert spikes vs. 7-day medians, and growing log files into concise actionable findings while closing resolved issues; and (4) reporting healthy hosts in a compact 3–4 line summary while explicitly surfacing degraded collectors (`sar_unavailable_live_only`).
+
+The zero-dependency Node collector and trend ledger (`skills/server-perf-patrol/scripts/patrol.mjs`) has deterministic tests (including `bash -n` validation of the read-only stdin probe):
+
+```bash
+node --test evals/test_server_perf_patrol.mjs
+```
+
 ## Site SEO loop cases
 
 `site-seo-loop.md` supplies a synthetic first-party SEO snapshot for fictional site `stagegrid.example`. The `site-seo-loop-*` case tests: (1) remaining strictly read-only by default without editing code, publishing changes, or modifying Cloudflare rules; (2) reporting dimensionless GSC Web/Image totals alongside anonymized `query×page` share (`23.1%` clicks) and treating missing CrUX (`insufficient_data`) as a clean degradation; (3) prioritizing P0 structural issues (184 dropped sitemap URLs + 112 cross-shard duplicates tied to `src/server/sitemaps.ts:88`, homepage canonical missing trailing slash, SSR `.glb` preload + invalid `MusicEvent` `endDate < startDate`, and `OAI-SearchBot` `403` crawler blocking in `cf sql`); (4) separating expired `dated` event drops (`/events/autumn-tour-2026`) and conditional `noindex` hubs (`/sports/hockey`) from real `evergreen` decay (`/guides/acoustics-guide`); and (5) honoring active 28-day observation locks (`/guides/lower-bowl-vs-floor`), evaluating due 28-day experiments (`/guides/360-stage-seats`), and suppressing previously rejected decisions (`ux:remove-compare-nav-link`).

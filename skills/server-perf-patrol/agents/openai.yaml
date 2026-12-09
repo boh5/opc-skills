@@ -1,0 +1,4 @@
+interface:
+  display_name: "Server Perf Patrol"
+  short_description: "Read-only Linux SSH performance, capacity, and 30-day trend patrol"
+  default_prompt: "Use $server-perf-patrol to run a read-only SSH performance and capacity patrol across configured Linux hosts (24h CPU/load/steal/iowait, container/process CPU & RAM, disk/log growth, PostgreSQL/Redis size & hot-table spikes, and proxy slow routes), compare against the 30-day local trend ledger, and report concisely."

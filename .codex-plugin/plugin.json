@@ -1,7 +1,7 @@
 {
   "name": "opc-skills",
-  "version": "0.34.1",
-  "description": "Product and SEO research, zero-friction product UX and dual-audience SEO/AI content design, research-first architecture proposals (deep-proposal), end-to-end engineering delivery with worktree/subagent-review/browser-QA (ship-flow), site analytics standardization (GA4 + Umami), multi-site read-only production bug patrol across Dokploy + Cloudflare (site-bug-patrol), API-first recurring GSC SEO audit/drift/crawler-log loop (site-seo-loop), backlink acquisition, open-data + MCP asset publishing, AI/tech topics, X drafting, illustrated explainers, modular multi-platform product promotion (Promo Studio + YouTube, X, Reddit, TikTok, Pinterest, Instagram, Xiaohongshu), Reddit account warmup, and Reddit inbox triage.",
+  "version": "0.35.0",
+  "description": "Product and SEO research, zero-friction product UX and dual-audience SEO/AI content design, research-first architecture proposals (deep-proposal), end-to-end engineering delivery with worktree/subagent-review/browser-QA (ship-flow), site analytics standardization (GA4 + Umami), multi-site read-only production bug patrol across Dokploy + Cloudflare (site-bug-patrol), read-only Linux SSH server performance and 30-day trend patrols (server-perf-patrol), API-first recurring GSC SEO audit/drift/crawler-log loop (site-seo-loop), backlink acquisition, open-data + MCP asset publishing, AI/tech topics, X drafting, illustrated explainers, modular multi-platform product promotion (Promo Studio + YouTube, X, Reddit, TikTok, Pinterest, Instagram, Xiaohongshu), Reddit account warmup, and Reddit inbox triage.",
   "repository": "https://github.com/boh5/opc-skills",
   "homepage": "https://github.com/boh5/opc-skills#readme",
   "author": {
@@ -35,6 +35,7 @@
     "reddit-inbox",
     "site-analytics-setup",
     "site-bug-patrol",
+    "server-perf-patrol",
     "site-seo-loop",
     "google-search-console",
     "seo-drift",
@@ -51,7 +52,7 @@
   "interface": {
     "displayName": "OPC Skills",
     "shortDescription": "Research, build, UX, growth",
-    "longDescription": "Discover product and SEO opportunities, design and audit zero-friction consumer web UX with SEO/AI-first dual-audience content architecture, produce research-first architecture and product proposals with multi-angle subagent review before coding, ship approved changes end-to-end with isolated worktrees, independent code review, real-browser desktop/mobile QA, and preview or PR release verification, standardize and verify GA4 and self-hosted Umami analytics setups, run read-only Dokploy + Cloudflare production bug patrols and API-first first-party GSC SEO loops, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, orchestrate multi-platform product promotion packs with per-channel switches and fail-closed QA across YouTube, X, Reddit, TikTok, Pinterest, Instagram, and Xiaohongshu, build authentic Reddit account credibility safely, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
+    "longDescription": "Discover product and SEO opportunities, design and audit zero-friction consumer web UX with SEO/AI-first dual-audience content architecture, produce research-first architecture and product proposals with multi-angle subagent review before coding, ship approved changes end-to-end with isolated worktrees, independent code review, real-browser desktop/mobile QA, and preview or PR release verification, standardize and verify GA4 and self-hosted Umami analytics setups, run read-only Dokploy + Cloudflare production bug patrols, read-only Linux SSH server performance/capacity patrols with 30-day trend ledgers, and API-first first-party GSC SEO loops, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, orchestrate multi-platform product promotion packs with per-channel switches and fail-closed QA across YouTube, X, Reddit, TikTok, Pinterest, Instagram, and Xiaohongshu, build authentic Reddit account credibility safely, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
     "developerName": "OPC Skills contributors",
     "category": "Education & Research",
     "capabilities": [
@@ -63,6 +64,7 @@
       "End-to-end engineering delivery with worktree isolation, independent subagent review, real-browser desktop/mobile QA, and preview or PR release verification",
       "GA4 and self-hosted Umami dashboard, funnel, segment, and attribution setup & verification",
       "Read-only multi-site production bug discovery across Dokploy + Cloudflare with auto-discovery, crash-window correlation, cache/404/5xx SQL audits, and dedup ledger",
+      "Read-only Linux SSH server performance and capacity patrols (zero server scripts) with 24h sar/live CPU, container/process CPU & RSS, DB/log bloat detection, reverse-proxy slow/flood hotspots, and a 30-day local trend ledger",
       "API-first first-party SEO optimization loop (GSC 28d/90d, sitemap diff & shard integrity, HTML/schema/hygiene drift, optional GA4/CrUX/Umami/cf-sql bot logs, and 28-day experiment ledger)",
       "Backlink discovery, authorized submissions and verification",
       "Open-source dataset and stdio MCP server asset building, licensing, QA and registry release",
