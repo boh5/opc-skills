@@ -3,7 +3,7 @@ name: promo-studio
 description: >-
   Orchestrate cross-platform product promotion: toggle channel switches (enabled/paused/disabled), manage per-project account bindings and shared-account pacing, verify live URLs, and build/QA non-duplicate master packs (opc-promo-pack/v1) for the 7 platform promoter Skills. Do not use for standalone platform copy/posting, personal X drafting (x-post-writer), Douyin explainers, or backlink submissions.
 metadata:
-  version: "0.9.0"
+  version: "0.10.0"
 ---
 
 # Promo Studio
@@ -22,7 +22,7 @@ Read the project's own source of truth (`.agents/product-marketing.md`, `AGENTS.
    - Enforce confirmed `accounts.json` bindings (`promo_hub.py accounts` / `account-set`) before any live publish — never silently switch login accounts or auto-create channels.
    - When multiple projects share one personal account (`channel_mode: "shared-account"`), enforce combined cross-project caps via `promo_hub.py account-pacing-set <ch> --channel-locks <json> --account <handle-or-id> --tier cold --min-gap-hours 72 --max-per-7d 2` (staggered weekdays ≥ 72h apart; `send-pending` fails closed automatically if cooling down).
 2. **Pick 1 fixed primary topic per run + clean per-market language routing (`audience_locales`):**
-   - Pick **1 high-intent, timely topic** for the primary language track (upcoming 3–21d events/releases, seasonal demand, real user frustration) and check cooldown with `promo_hub.py check-candidate --cooldown-days 14`.
+   - Pick **1 high-intent, timely topic** anchored to the project's primary commercial vertical (as documented in `.agents/product-marketing.md` — never burn primary promo slots on secondary side features unless explicitly requested) and check cooldown with `promo_hub.py check-candidate --cooldown-days 14`.
    - **Never force-translate irrelevant local topics across markets:** set `audience_locales` honestly (e.g., `["en"]`, `["zh-CN"]`, or `["en", "zh-CN"]`). If a secondary-language channel (e.g., `xiaohongshu` on an English-first site, or overseas channels on a Chinese-first site) has weak audience fit for today's primary topic, **either pick 1 independent topic pack for that language market OR skip that channel cleanly**.
 3. **Verify URLs live & calibrate against real native hits:**
    - Run `promo_hub.py verify-urls <url1> ...` (live HTTP `200`, no soft-404/`/login`); keep `pack.json` URLs canonical and UTM-free.
@@ -40,8 +40,9 @@ Load [organic-short-video-production.md](references/organic-short-video-producti
 - **Link & Searchable Brand Visibility Matrix (never over-hide the product):**
   - **Clickable-link channels:** **YouTube** (Description Line 1 `?utm_source=youtube` + long-form `video` pinned comment), **X** (linkless `main_post` naming `BrandName` + **clickable `?utm_source=x` link in `self_reply` comment** by default on product posts), **Pinterest** (`destination_url` with `?utm_source=pinterest`), **Reddit** (clean UTM-free canonical URL only where rules allow or requested).
   - **Zero-URL / zero-`.com` channels (TikTok, Instagram, Xiaohongshu):** strictly **0** `https://` URLs, **0** `.com` bare domains, **0** QR codes, **0** DM/WeChat redirect bait — **AND mandatory 1× natural plain `BrandName`** in caption/body plus a clean readable `BrandName` in the video closing 2–3s / last slide corner so viewers know exactly what to search! (Also tag Bio/Story links with `?utm_source=instagram|tiktok` once active.)
-- **Short TTS video & native visual craft (`18–28s`, fail-closed QA):**
-  - Keep local TTS narration + clean real product/3D/browser capture (`video_9x16`, `18–28s`, `≤ 70` spoken words, 1 sharp contrast, Frame-0 motion, clean BGM). Ban permanent top-left HUD pills, monospace engineering boxes, dark SaaS bento cards, and white modal popup end-cards.
+- **Dual-track video craft (fast `9:16` Shorts + weekly `16:9` GEO Explainer, fail-closed QA):**
+  - Keep shared short vertical clips tight (`video_9x16`, `18–28s`, `≤ 70` spoken words, local TTS + real capture, 1 sharp contrast, Frame-0 motion, clean BGM). Ban permanent top-left HUD pills, monospace engineering boxes, dark SaaS bento cards, and white modal popup end-cards.
+  - On multi-run weekly schedules, rotate **at least 1×/week `16:9` YouTube GEO Explainer (`60–180s`, `format: "video"`)** with a question-shaped title, complete spoken Q&A + `.srt` captions, `≥ 3` sub-question chapters, structured description summary, and pinned-comment summary + `?utm_source=youtube` link so AI search engines cite the video's text layer.
   - Probe every rendered asset with `promo_hub.py probe-media --extract-frames ... --extract-audio ...`, inspect frames + audio via `read_file`, and fail closed (`qa_passed: false`) on any defect.
 
 ## Stage 3 — Assembly, deterministic lint, and lazy-loaded publishing

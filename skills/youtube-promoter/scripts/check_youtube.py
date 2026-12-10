@@ -321,10 +321,29 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
     if fmt in ("shorts", "long-to-shorts") and isinstance(duration_sec, (int, float)) and duration_sec > 60:
         warnings.append(f"duration_sec is {duration_sec}s (Shorts sweet spot is 15-58s)")
 
+    if fmt == "video":
+        captions_path = str(data.get("captions_path") or "").strip()
+        transcript_verified = data.get("transcript_verified") is True
+        metrics["has_captions_check"] = bool(captions_path or transcript_verified)
+        if not captions_path and not transcript_verified:
+            warnings.append(
+                "long-form video has no captions_path or transcript_verified=true (AI search engines cite the spoken transcript/captions layer — upload clean .srt captions or verify Studio captions)"
+            )
+        if not pinned:
+            warnings.append(
+                "long-form video has empty pinned_comment (recommend a concise numbered summary + clickable ?utm_source=youtube URL as an extra liftable GEO text block)"
+            )
+
     if pinned:
         pinned_urls = check_urls(pinned, "pinned_comment")
         check_hygiene(pinned, "pinned_comment", errors, warnings, allow_synthetic)
-        if fmt in ("shorts", "long-to-shorts"):
+        if fmt == "video":
+            pinned_ext_urls = [u for u in pinned_urls if urllib.parse.urlparse(u).netloc.lower() not in YOUTUBE_HOSTS]
+            if not pinned_ext_urls:
+                warnings.append(
+                    "long-form video pinned_comment has no clickable external URL (append a verified ?utm_source=youtube URL for mobile conversion and GEO citation)"
+                )
+        elif fmt in ("shorts", "long-to-shorts"):
             if SHORTS_CLICKABLE_LINK_RE.search(pinned):
                 errors.append("pinned_comment: do not tell mobile Shorts viewers to tap/click links in description/comments")
             pinned_ext_urls = [u for u in pinned_urls if urllib.parse.urlparse(u).netloc.lower() not in YOUTUBE_HOSTS]

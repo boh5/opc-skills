@@ -853,6 +853,40 @@ class PlatformLintersTest(unittest.TestCase):
             f.write_text(json.dumps(poll), encoding="utf-8")
             self.assertTrue(run_py(CHECK_YT, "--file", str(f))["ok"])
 
+            # Long-form 16:9 GEO video: warns if missing captions/transcript or clickable pinned_comment URL, clean when complete
+            geo_video_missing = {
+                "synthetic": True,
+                "format": "video",
+                "content_language": "en",
+                "verified_urls": {"https://tool.test/a": 200},
+                "duration_sec": 95,
+                "has_audio": True,
+                "title": "Metro Dome Best Concert Seats: Floor vs Lower Bowl (3D Comparison)",
+                "description": (
+                    "Compare Metro Dome in free 3D: https://tool.test/a?utm_source=youtube\n\n"
+                    "0:00 Floor vs lower bowl\n"
+                    "0:25 Why rear floor gets blocked\n"
+                    "0:55 Lower bowl elevation check\n\n"
+                    "#ConcertSeats #SeatView"
+                ),
+            }
+            f.write_text(json.dumps(geo_video_missing, ensure_ascii=False), encoding="utf-8")
+            gv_warn = run_py(CHECK_YT, "--file", str(f))
+            self.assertTrue(gv_warn["ok"])
+            self.assertTrue(any("captions_path" in w for w in gv_warn["warnings"]))
+            self.assertTrue(any("empty pinned_comment" in w for w in gv_warn["warnings"]))
+
+            geo_video_full = dict(
+                geo_video_missing,
+                captions_path="assets/metro-dome-en.srt",
+                transcript_verified=True,
+                pinned_comment="1. Front floor rows 1-10.\n2. Lower bowl rows 5-15.\n3. Free 3D compare: https://tool.test/a?utm_source=youtube",
+            )
+            f.write_text(json.dumps(geo_video_full, ensure_ascii=False), encoding="utf-8")
+            gv_ok = run_py(CHECK_YT, "--file", str(f))
+            self.assertTrue(gv_ok["ok"])
+            self.assertEqual(gv_ok["warnings"], [])
+
     def test_x_linter_multi_format(self):
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / "x.json"
