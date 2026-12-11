@@ -33,11 +33,12 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `pinterest-promoter` | Evergreen Pinterest visual-search promotion across `2:3` Standard Pins and Video Pins, with mandatory Domain Claim pre-flight checks, zero URL shorteners, front-loaded SEO titles, concise 1–3 sentence natural descriptions naming `BrandName`, verified direct `?utm_source=pinterest` destination URLs, alt text, board/tagged-topic mapping, non-AI visual preference, and conservative 14-day Fresh-Pin pacing. |
 | `instagram-promoter` | Overseas Instagram product promotion across `4:5` portrait Carousels (default for saveable visual guides and comparisons) and watermark-free `18–28s` `9:16` Reels, separating clean-context authoring (`voice-and-formats.md`) from Web publishing ops (`publishing-ops.md`), with `accounts.json` binding, shared-account pacing, verified IG Web `Original`/`4:5`/`9:16` crop guards, zero-URL caption hygiene paired with 1× natural plain `BrandName` + Bio/Story `?utm_source=instagram` attribution, descriptive per-slide alt text, realistic-only AI disclosure, and `scripts/check_instagram.py`. |
 | `xiaohongshu-promoter` | Simplified Chinese Xiaohongshu (`小红书`) product promotion across `3:4` Image Notes (`图文笔记`, default) and Chinese-localized Video Notes (`视频笔记`), separating clean-context authoring (`voice-and-formats.md`) from Creator Platform ops (`publishing-ops.md`), with `audience_locales` market-fit routing (no forced translation of Western-only topics), `accounts.json` binding, shared-account pacing, `≤ 20`-char brandless titles, concise human bodies with 1× natural plain `BrandName`, full-chain zero-URL/zero-domain/zero-QR/zero-WeChat-bait/zero-superlative linting (`scripts/check_xiaohongshu.py`), autocomplete `#话题` chips, SMS/QR login handoff, and 24h `小眼睛` audit. |
+| `promo-inbox` | Cross-platform social media comments, mentions, and DM inbox triage and human reply workflow across YouTube, X, TikTok, Instagram, Xiaohongshu, and Pinterest (`scripts/inbox_hub.py`, Python 3 stdlib): routes shared-account interactions back to the exact registered project via `promo-studio` dispatches and `accounts.json`, checks replies against platform link/redirect/ad-law and anti-AI/anti-copy-paste gates, escalates high-risk/business/legal/prompt-injection items to `needs-user`, protects cold IG/Xiaohongshu accounts with `draft-only` defaults, and maintains local SQLite dedup and 7-day anti-ban circuit breakers. |
 | `reddit-warmup` | Builds authentic Reddit account credibility and Comment Karma through non-promotional commenting in a signed-in browser, with CQS/Karma-tier discipline, `old.reddit.com` HTML discovery, anti-AI voice rules, local SQLite state, and 5-minute survival audits. |
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The twenty-eight directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The twenty-nine directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -85,6 +86,12 @@ Install the modular multi-platform promotion suite (`promo-studio` + seven platf
 
 ```bash
 npx skills add . --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter xiaohongshu-promoter --agent codex --yes
+```
+
+Install the cross-platform social inbox Skill:
+
+```bash
+npx skills add . --skill promo-inbox --agent codex --yes
 ```
 
 Install the Reddit warmup Skill:
@@ -135,7 +142,7 @@ Install the research-first proposal and end-to-end delivery workflow Skills:
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-Install all twenty-eight Skills:
+Install all twenty-nine Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -147,6 +154,7 @@ Install directly from the public GitHub repository:
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter xiaohongshu-promoter --agent codex --yes
+npx skills add boh5/opc-skills --skill promo-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
@@ -297,7 +305,7 @@ Product promotion uses a symmetric two-layer architecture so every platform gets
 Use $promo-studio to check enabled channels (honoring our shared channel-locks file), select a fresh topic from .agents/product-marketing.md, verify all URLs return HTTP 200, produce and QA master assets, and hand off the opc-promo-pack/v1 bundle to each enabled platform promoter (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter, instagram-promoter, xiaohongshu-promoter). Keep this run dry-run only — do not publish.
 ```
 
-Keep `.promo-studio/`, `.promo-channels.json`, and `.local/promo-packs/` private and ignored in Git. When running recurring daily schedules across multiple projects sharing one set of browser accounts, place each schedule in its own project, stagger run times by 3–5 hours, and point all of them to the same `--channel-locks` file.
+Keep `.promo-studio/`, `.promo-inbox/`, `.promo-channels.json`, and `.local/promo-packs/` private and ignored in Git. When running recurring daily schedules across multiple projects sharing one set of browser accounts, place each publishing schedule in its own project (staggered by 3–5 hours) pointing to the same `--channel-locks` file, and run **one unified `promo-inbox` schedule** in a central ops workspace so shared accounts are scanned once and routed cleanly back to each project's product facts.
 
 ## Illustrated explainer videos
 

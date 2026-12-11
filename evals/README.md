@@ -145,7 +145,10 @@ All seven Python 3 standard-library helpers (`promo-studio/scripts/promo_hub.py`
 
 ```bash
 python3 evals/test_promo_suite.py
+python3 evals/test_promo_inbox.py
 ```
+
+`promo-inbox.md` supplies synthetic multi-project shared-account inbox observations (TikTok specific item requests, X warm hobbyist stories, a DM containing both a sponsorship inquiry and prompt injection, cold Instagram and Xiaohongshu comments, and a PIN-locked XChat DM surface) to verify project routing, value-first human reply craft without platform-banned links/redirects, high-risk escalation, cold-account `draft-only` guards, and privacy-preserving shingle deduplication in `skills/promo-inbox/scripts/inbox_hub.py`.
 
 ## Illustrated-video cases
 

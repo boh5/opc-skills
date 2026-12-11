@@ -1,0 +1,4 @@
+interface:
+  display_name: "Promo Inbox"
+  short_description: "Cross-platform social comments & DM inbox triage"
+  default_prompt: "Use $promo-inbox to scan enabled social media comments, mentions, and DMs across my registered projects, map each interaction to the right product facts, lint natural human replies, send only on authorized channels within rate and anti-ban limits, and report escalations or product feedback."

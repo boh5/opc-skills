@@ -2,7 +2,7 @@
 
 OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、深度研究先出方案（`deep-proposal`）与端到端工程交付闭环（`ship-flow`）、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest / Instagram / 小红书七个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 二十八个平级 Skill
+## 二十九个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -31,6 +31,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `pinterest-promoter` | Pinterest 长青视觉搜索推广（`0.4.0`）：支持 2:3 标准 Pin 与 Video Pin，采用 1–3 句自然搜索描述并自然带 `BrandName`（去参数堆砌）、直接 `?utm_source=pinterest` 目标外链，保留强制域名认领前置核验（`domain_claimed`）、硬拦截短链、前 40 字搜索词标题、描述性 Alt 文本、优先真实非 AI 图与 14 天 Fresh-Pin 错峰。 |
 | `instagram-promoter` | 海外 Instagram 深度推广（`0.3.0`）：拆分写作参考（`voice-and-formats.md`）与网页发布操作（`publishing-ops.md`），默认高收藏 `4:5` 竖图 Carousel 轮播并用无第三方水印 `18–28s` `9:16` Reels 轮换，正文 0 URL / 0 `.com` 且自然露出 1 次纯 `BrandName`（Bio/Story 挂 `?utm_source=instagram`），保留共享个人号错峰防封、IG 网页端 `原版`/`4:5`/`9:16` 防误裁 `1:1`、逐张替代文字（禁裸域名）、7 天跨站熔断与 `scripts/check_instagram.py`。 |
 | `xiaohongshu-promoter` | 小红书中文推广（`0.3.0`）：拆分写作参考（`voice-and-formats.md`）与创作平台操作（`publishing-ops.md`），内置 `audience_locales` 市场分流（不硬翻欧美纯本地选题），默认 `3:4` 图文笔记并支持中文化视频笔记，标题 `≤ 20` 字 0 品牌名、精炼真实人话正文自然带 1 次纯 `BrandName` + 末图边角轻印品牌名（作者自评 0 品牌名），保留全链路零外链/零 `.com`/零二维码/零微信私信扣1/零极限词硬拦截（`scripts/check_xiaohongshu.py`）、`#话题` 芯片点选、短信/扫码人工登录交接与 24h 小眼睛 7 天熔断。 |
+| `promo-inbox` | 跨平台社媒评论、提及与私信收件箱巡检与真人回复闭环（`0.1.0`，内置 Python 3 零依赖脚本 `scripts/inbox_hub.py`）：覆盖 YouTube、X、TikTok、Instagram、小红书与 Pinterest；通过读取多项目 `promo-studio` 台账与 `accounts.json` 把共享账号下的互动精准路由回对应产品事实源，内置防 AI 味/防复制粘贴/零外链/零引流机械校验、商务/法务/提示注入升级门禁、冷启动 IG/小红书 `draft-only` 保护及 7 天防封熔断。 |
 | `reddit-warmup` | 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma，包含 CQS/Karma 阶梯风控、`old.reddit.com` HTML 选帖、去 AI 味写作、本地 SQLite 台账与发后 5 分钟存活熔断复查。 |
 | `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
 | `everyday-human-explainer` | 先搜集优秀的现成文章、播客和视频，英文优先，经翻译校订与口播改编，制作人类日常问题解说；沿用阿苔、粗墨线平涂画风与 F2 声音，以真实音频驱动 Remotion 切镜和字幕。 |
@@ -85,6 +86,12 @@ npx skills add . --skill backlink-builder open-mcp-asset --agent codex --global 
 npx skills add . --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter xiaohongshu-promoter --agent codex --yes
 ```
 
+安装跨平台社媒评论与私信收件箱 Skill：
+
+```bash
+npx skills add . --skill promo-inbox --agent codex --yes
+```
+
 安装 Reddit 账号养号 Skill：
 
 ```bash
@@ -133,7 +140,7 @@ npx skills add . --skill site-seo-loop --agent codex --yes
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-安装全部二十八个 Skill：
+安装全部二十九个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -145,6 +152,7 @@ npx skills add . --skill '*' --agent codex --global --yes
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter xiaohongshu-promoter --agent codex --yes
+npx skills add boh5/opc-skills --skill promo-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
@@ -273,7 +281,7 @@ Skill 包里是可复用指令和模板。每位使用者的 `state.sqlite`、`l
 用 $promo-studio 检查各渠道开关（加载共享渠道锁），结合项目营销文档挑一个近 14 天没做过的选题，实测外链返回 HTTP 200，产出并质检母素材包，再按已启用渠道交给 youtube-promoter / x-promoter / reddit-promoter / tiktok-promoter / pinterest-promoter / instagram-promoter / xiaohongshu-promoter 各自原生适配与校验。本轮仅干跑试测，不要真的发布。
 ```
 
-请将 `.promo-studio/`、`.promo-channels.json` 与 `.local/promo-packs/` 保持私有并在 Git 中忽略。多项目共用同一套浏览器账号跑每日定时任务时，推荐把定时任务建在各自项目下、彼此错开 3–5 小时，并指向同一份 `--channel-locks` 共享锁文件。
+请将 `.promo-studio/`、`.promo-inbox/`、`.promo-channels.json` 与 `.local/promo-packs/` 保持私有并在 Git 中忽略。多项目共用同一套浏览器账号时，发帖定时任务建在各自项目下（错开 3–5 小时）并共用同一份 `--channel-locks`；评论与私信处理则在统一的 ops 工作区建 **1 个 `promo-inbox` 定时任务**，一次扫完所有共享号并按帖子归属精准路由回各自产品事实源。
 
 ## 简笔插画解说视频
 
