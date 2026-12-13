@@ -34,10 +34,12 @@ Real platform data confirms that **clean product motion + natural local TTS narr
 2. **Real Browser / Mobile Cursor Demo (`15–22s`):** Live captured screen recording (`390×844` mobile or zoomed desktop viewport) showing the actual click, toggle, upload, or instant output in real time + casual first-person voiceover.
 3. **POV Friction-to-Payoff (`18–26s`):** Opens straight on the relatable pain/absurdity, quick visual highlight of the flaw, immediate cut to the clean fix on `BrandName`.
 
-### Weekly `16:9` YouTube GEO Explainer (`60–180s`, `1920×1080`)
-Shorts (`9:16`, `18–28s`) optimize for feed reach, while AI search engines (Google AI Overviews, Gemini, ChatGPT, Perplexity) cite YouTube's **text layer** (question-shaped title, transcript/captions, chapters, description summary, pinned comment). On recurring weekly schedules, rotate **1×/week `16:9` GEO `video`**:
+### Primary YouTube Format: `16:9` GEO Explainer (`60–180s`, `1920×1080`)
+Shorts (`9:16`, `18–28s`) optimize for feed reach, while Google Search and AI answer engines (Google AI Overviews, Gemini, ChatGPT, Perplexity) cite YouTube's **text layer** (question-shaped title, verified `.srt` transcript/captions, `≥ 3` chapters, structured description summary, and clickable pinned comment) — and mobile Shorts disable clickable description/comment URLs unless bridged via `Related Video`. Therefore, make **`16:9` GEO `video` the primary YouTube format**:
+- **Multi-run schedules (e.g., 3×/week Mon/Wed/Fri):** allocate the **majority (`≥ 2×/week`, e.g., Mon & Wed) to `16:9` GEO `video`** and cap YouTube **`shorts` at `≤ 1×/week` (e.g., Fri)** bridged via `Related Video` to an existing `16:9` video on the channel (while X `native-video`, TikTok, and IG Reels continue using the `9:16` vertical clip).
+- **Single-run weekly schedules (`1×/week`) & zero-`16:9` bootstrap:** default YouTube to `16:9` GEO `video` (at least 2 of every 3 weeks `16:9`, never Shorts-only), and never publish Shorts while the channel has `0` live `16:9` videos.
 - Script `130–320` spoken words answering 1 real high-intent comparison or "how to" query in complete, liftable sentences naming `BrandName` and target entities aloud.
-- Reuse the same single-pass local TTS + real desktop `1920×1080` product capture + pause-aligned timeline pipeline, and **also export a clean `.srt` subtitle file** (`captions_path`) so spoken brand names and numbers are indexed with zero auto-caption typos.
+- Reuse the same single-pass local TTS + real desktop `1920×1080` product capture + pause-aligned timeline pipeline, export BT.709 `yuv420p` + AAC `+faststart` (`assets/<topic-slug>-16x9.mp4`), and **also export a clean `.srt` subtitle file** (`captions_path`) so spoken brand names and numbers are indexed with zero auto-caption typos.
 - Structure `≥ 3` ascending chapters (`0:00` ...) matching sub-questions, restate the key findings as bullets in the description (under Line-1 `?utm_source=youtube` URL), and put a numbered summary + clickable `?utm_source=youtube` URL in `pinned_comment`.
 
 ---

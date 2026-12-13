@@ -3,7 +3,7 @@ name: promo-studio
 description: >-
   Orchestrate cross-platform product promotion: toggle channel switches (enabled/paused/disabled), manage per-project account bindings and shared-account pacing, verify live URLs, and build/QA non-duplicate master packs (opc-promo-pack/v1) for the 7 platform promoter Skills. Do not use for standalone platform copy/posting, personal X drafting (x-post-writer), Douyin explainers, or backlink submissions.
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
 ---
 
 # Promo Studio
@@ -40,9 +40,9 @@ Load [organic-short-video-production.md](references/organic-short-video-producti
 - **Link & Searchable Brand Visibility Matrix (never over-hide the product):**
   - **Clickable-link channels:** **YouTube** (Description Line 1 `?utm_source=youtube` + long-form `video` pinned comment), **X** (linkless `main_post` naming `BrandName` + **clickable `?utm_source=x` link in `self_reply` comment** by default on product posts), **Pinterest** (`destination_url` with `?utm_source=pinterest`), **Reddit** (clean UTM-free canonical URL only where rules allow or requested).
   - **Zero-URL / zero-`.com` channels (TikTok, Instagram, Xiaohongshu):** strictly **0** `https://` URLs, **0** `.com` bare domains, **0** QR codes, **0** DM/WeChat redirect bait — **AND mandatory 1× natural plain `BrandName`** in caption/body plus a clean readable `BrandName` in the video closing 2–3s / last slide corner so viewers know exactly what to search! (Also tag Bio/Story links with `?utm_source=instagram|tiktok` once active.)
-- **Dual-track video craft (fast `9:16` Shorts + weekly `16:9` GEO Explainer, fail-closed QA):**
-  - Keep shared short vertical clips tight (`video_9x16`, `18–28s`, `≤ 70` spoken words, local TTS + real capture, 1 sharp contrast, Frame-0 motion, clean BGM). Ban permanent top-left HUD pills, monospace engineering boxes, dark SaaS bento cards, and white modal popup end-cards.
-  - On multi-run weekly schedules, rotate **at least 1×/week `16:9` YouTube GEO Explainer (`60–180s`, `format: "video"`)** with a question-shaped title, complete spoken Q&A + `.srt` captions, `≥ 3` sub-question chapters, structured description summary, and pinned-comment summary + `?utm_source=youtube` link so AI search engines cite the video's text layer.
+- **GEO-Primary dual-track video craft (`16:9` primary for YouTube + `9:16` for TikTok/X/secondary Shorts, fail-closed QA):**
+  - On YouTube, treat **`16:9` GEO Explainer (`video_16x9`, `60–180s`, `format: "video"`) as the primary format**: on multi-run schedules (e.g., 3×/week Mon/Wed/Fri), allocate the **majority (`≥ 2×/week`, e.g., Mon & Wed) to `16:9` GEO `video`** with a question-shaped title, complete spoken Q&A + `.srt` captions, `≥ 3` sub-question chapters, structured description summary, and clickable pinned-comment summary + `?utm_source=youtube` link; cap YouTube **`shorts` at `≤ 1×/week` (e.g., Fri)** and bridge each Short via `Related Video` to an existing `16:9` video. On `1×/week` schedules, default YouTube to `16:9` GEO `video` (never Shorts-only, and never publish Shorts while a channel has `0` live `16:9` videos).
+  - Keep shared vertical clips tight (`video_9x16`, `18–28s`, `≤ 70` spoken words, local TTS + real capture, 1 sharp contrast, Frame-0 motion, clean BGM) for TikTok, X `native-video`, IG Reels, and the secondary `≤ 1×/week` YouTube Shorts slot. Ban permanent top-left HUD pills, monospace engineering boxes, dark SaaS bento cards, and white modal popup end-cards.
   - Probe every rendered asset with `promo_hub.py probe-media --extract-frames ... --extract-audio ...`, inspect frames + audio via `read_file`, and fail closed (`qa_passed: false`) on any defect.
 
 ## Stage 3 — Assembly, deterministic lint, and lazy-loaded publishing

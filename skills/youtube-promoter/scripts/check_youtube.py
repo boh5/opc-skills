@@ -318,10 +318,23 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
             metrics["chapter_count"] = 0
             warnings.append("long-form video description has 0 chapters (recommend >= 3 chapters starting at 0:00 for search key moments)")
 
-    if fmt in ("shorts", "long-to-shorts") and isinstance(duration_sec, (int, float)) and duration_sec > 60:
-        warnings.append(f"duration_sec is {duration_sec}s (Shorts sweet spot is 15-58s)")
+    if fmt in ("shorts", "long-to-shorts"):
+        if isinstance(duration_sec, (int, float)) and duration_sec > 60:
+            warnings.append(f"duration_sec is {duration_sec}s (Shorts sweet spot is 15-58s)")
+        related_video_url = str(data.get("related_video_url") or "").strip()
+        metrics["has_related_video"] = bool(related_video_url)
+        if related_video_url:
+            rel_parsed = urllib.parse.urlparse(related_video_url)
+            if rel_parsed.scheme not in ("http", "https") or rel_parsed.netloc.lower() not in YOUTUBE_HOSTS:
+                errors.append(
+                    f"related_video_url '{related_video_url}' must be a valid YouTube video URL (youtube.com / youtu.be) linking to a channel 16:9 video"
+                )
 
     if fmt == "video":
+        if isinstance(duration_sec, (int, float)) and duration_sec < 60:
+            warnings.append(
+                f"duration_sec is {duration_sec}s (16:9 GEO explainer sweet spot is 60-180s for full spoken transcript, >=3 chapters, and AI search citation depth)"
+            )
         captions_path = str(data.get("captions_path") or "").strip()
         transcript_verified = data.get("transcript_verified") is True
         metrics["has_captions_check"] = bool(captions_path or transcript_verified)

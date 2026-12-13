@@ -1200,18 +1200,25 @@ def _enforce_pack_media_gate(pack_dir_str: str | None, channel: str, fmt: str) -
         return True
 
     if pair in VIDEO_REQUIRED_DISPATCHES:
+        if pair == ("youtube", "video"):
+            required_video_tiers = ("video_16x9",)
+        elif pair in (("youtube", "shorts"), ("youtube", "long-to-shorts")):
+            required_video_tiers = ("video_9x16",)
+        else:
+            required_video_tiers = ("video_9x16", "video_16x9")
         ok_video = any(
             isinstance(a, dict)
-            and a.get("tier") in ("video_9x16", "video_16x9")
+            and a.get("tier") in required_video_tiers
             and bool(a.get("qa_passed"))
             and a.get("has_audio") is not False
             and _asset_clean_for_channel(a)
             for a in assets
         )
         if not ok_video:
+            tier_label = "/".join(required_video_tiers)
             fail(
                 f"Fail-closed media gate blocked send-pending for '{channel}/{fmt}': "
-                f"{pack_file} has no qa_passed=true audio-backed channel-clean video_9x16/video_16x9 asset"
+                f"{pack_file} has no qa_passed=true audio-backed channel-clean {tier_label} asset"
             )
     elif pair in STILL_REQUIRED_DISPATCHES:
         ok_still = any(

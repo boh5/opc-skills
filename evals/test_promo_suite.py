@@ -414,6 +414,47 @@ class PromoStudioHubTest(unittest.TestCase):
             )
             self.assertEqual(ok_pin["dispatch"]["status"], "send-pending")
 
+            # Strict aspect-tier gate: youtube/video requires video_16x9 (cannot silently pass with only video_9x16)
+            pack["media"] = {
+                "assets": [
+                    {"id": "v9", "role": "primary_video", "tier": "video_9x16", "path": str(pin), "has_audio": True, "qa_passed": True},
+                ],
+                "shotlist": [],
+            }
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            blocked_16x9 = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "yt-16x9-missing",
+                "--topic-key", "t-yt-16x9",
+                "--channel", "youtube",
+                "--format", "video",
+                "--canonical-url", "https://craft-demo.test/tool-16x9",
+                "--status", "send-pending",
+                "--pack-dir", str(d),
+                expect_ok=False,
+            )
+            self.assertIn("video_16x9", blocked_16x9["error"])
+
+            pack["media"]["assets"].append(
+                {"id": "v16", "role": "long_video", "tier": "video_16x9", "path": str(pin), "has_audio": True, "qa_passed": True}
+            )
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            ok_16x9 = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "yt-16x9-ok",
+                "--topic-key", "t-yt-16x9",
+                "--channel", "youtube",
+                "--format", "video",
+                "--canonical-url", "https://craft-demo.test/tool-16x9",
+                "--status", "send-pending",
+                "--pack-dir", str(d),
+            )
+            self.assertEqual(ok_16x9["dispatch"]["status"], "send-pending")
+
             # Pack with 0 qa_passed assets fails --strict-media
             pack["media"]["assets"] = [{"id": "p1", "role": "shotlist_plan", "tier": "plan_only", "qa_passed": False}]
             pack["media"]["shotlist"] = [{"time": "0:00-0:03", "visual": "Demo", "overlay": "Demo"}]
@@ -886,6 +927,35 @@ class PlatformLintersTest(unittest.TestCase):
             gv_ok = run_py(CHECK_YT, "--file", str(f))
             self.assertTrue(gv_ok["ok"])
             self.assertEqual(gv_ok["warnings"], [])
+
+            # Short-duration 16:9 video (<60s) warns for GEO transcript/chapter depth
+            geo_video_too_short = dict(
+                geo_video_full,
+                duration_sec=42,
+                description=(
+                    "Compare Metro Dome in free 3D: https://tool.test/a?utm_source=youtube\n\n"
+                    "0:00 Floor vs lower bowl\n"
+                    "0:14 Why rear floor gets blocked\n"
+                    "0:28 Lower bowl elevation check\n\n"
+                    "#ConcertSeats #SeatView"
+                ),
+            )
+            f.write_text(json.dumps(geo_video_too_short, ensure_ascii=False), encoding="utf-8")
+            gv_short = run_py(CHECK_YT, "--file", str(f))
+            self.assertTrue(gv_short["ok"])
+            self.assertTrue(any("60-180s" in w for w in gv_short["warnings"]))
+
+            # Shorts related_video_url accepts valid YouTube watch URL and rejects non-YouTube URLs
+            shorts_rel_ok = dict(good, related_video_url="https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+            f.write_text(json.dumps(shorts_rel_ok, ensure_ascii=False), encoding="utf-8")
+            srel_ok = run_py(CHECK_YT, "--file", str(f))
+            self.assertTrue(srel_ok["ok"])
+            self.assertTrue(srel_ok["metrics"]["has_related_video"])
+
+            shorts_rel_bad = dict(good, related_video_url="https://tool.test/a")
+            f.write_text(json.dumps(shorts_rel_bad, ensure_ascii=False), encoding="utf-8")
+            srel_bad = run_py(CHECK_YT, "--file", str(f), expect_ok=False)
+            self.assertIn("related_video_url", "\n".join(srel_bad["errors"]))
 
     def test_x_linter_multi_format(self):
         with tempfile.TemporaryDirectory() as tmp:
