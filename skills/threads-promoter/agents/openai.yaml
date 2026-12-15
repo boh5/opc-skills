@@ -1,0 +1,4 @@
+interface:
+  display_name: "Threads Promoter"
+  short_description: "Meta Threads posts, carousels, videos & replies"
+  default_prompt: "Use $threads-promoter to adapt a promo pack or product topic into a native Meta Threads post, short chain, 4:5 carousel, watermark-free video, or helpful reply with <=500-char conversational copy, at most 1 topic tag, self-reply ?utm_source=threads attribution, IG-linked cold-account pacing, and deterministic linting."

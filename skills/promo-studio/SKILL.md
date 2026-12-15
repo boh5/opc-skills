@@ -1,9 +1,9 @@
 ---
 name: promo-studio
 description: >-
-  Orchestrate cross-platform product promotion: toggle channel switches (enabled/paused/disabled), manage per-project account bindings and shared-account pacing, verify live URLs, and build/QA non-duplicate master packs (opc-promo-pack/v1) for the 7 platform promoter Skills. Do not use for standalone platform copy/posting, personal X drafting (x-post-writer), Douyin explainers, or backlink submissions.
+  Orchestrate cross-platform product promotion: toggle channel switches (enabled/paused/disabled), manage per-project account bindings and shared-account pacing, verify live URLs, and build/QA non-duplicate master packs (opc-promo-pack/v1) for the 8 platform promoter Skills. Do not use for standalone platform copy/posting, personal X drafting (x-post-writer), Douyin explainers, or backlink submissions.
 metadata:
-  version: "0.11.0"
+  version: "0.12.0"
 ---
 
 # Promo Studio
@@ -30,7 +30,7 @@ Read the project's own source of truth (`.agents/product-marketing.md`, `AGENTS.
 4. **Emit `pack.json` (`opc-promo-pack/v1`) as a Fact Ceiling, NOT a copy outline:**
    - Include `creative: { hook_angle, persona }` (1 plain-speech human problem/contrast + natural peer voice).
    - **`key_facts` is strictly a Fact Ceiling** — downstream copy/scripts may ONLY cite numbers present in `key_facts`, using **0–2 everyday numbers naturally**, and MUST NEVER recite every bullet like a benchmark report.
-   - **Quarantine `disclosures`:** keep legal/non-affiliation caveats at the bottom of YouTube descriptions and on the website itself — never paste them into X, TikTok, Instagram, or Xiaohongshu captions or slide footers.
+   - **Quarantine `disclosures`:** keep legal/non-affiliation caveats at the bottom of YouTube descriptions and on the website itself — never paste them into X, Threads, TikTok, Instagram, or Xiaohongshu captions or slide footers.
 
 ## Stage 2 — Clean-context creative authoring, media, and brand/link matrix
 
@@ -38,11 +38,11 @@ Load [organic-short-video-production.md](references/organic-short-video-producti
 
 - **Isolate writing from compliance clutter:** when drafting platform copy or video scripts (via a clean-context subagent when supported, or a separate clean pass), pass ONLY the compact brief (`creative`, `brand_name`, `fact_ceiling`, `reference-hits.md` notes) + each platform's concise voice guide & hard bounds — **zero `accounts.json`, zero DOM runbooks, zero CLI checklists, zero legal boilerplate**. Write pure human copy first; add `review_translation` only afterward in review mode.
 - **Link & Searchable Brand Visibility Matrix (never over-hide the product):**
-  - **Clickable-link channels:** **YouTube** (Description Line 1 `?utm_source=youtube` + long-form `video` pinned comment), **X** (linkless `main_post` naming `BrandName` + **clickable `?utm_source=x` link in `self_reply` comment** by default on product posts), **Pinterest** (`destination_url` with `?utm_source=pinterest`), **Reddit** (clean UTM-free canonical URL only where rules allow or requested).
+  - **Clickable-link channels:** **YouTube** (Description Line 1 `?utm_source=youtube` + long-form `video` pinned comment), **X** (linkless `main_post` naming `BrandName` + **clickable `?utm_source=x` link in `self_reply` comment** by default on product posts), **Threads** (linkless `main_post` naming `BrandName` + `≤ 1` topic tag + **clickable `?utm_source=threads` link in `self_reply`** on `warming`/`established` product posts; keep early `cold` IG-linked posts linkless), **Pinterest** (`destination_url` with `?utm_source=pinterest`), **Reddit** (clean UTM-free canonical URL only where rules allow or requested).
   - **Zero-URL / zero-`.com` channels (TikTok, Instagram, Xiaohongshu):** strictly **0** `https://` URLs, **0** `.com` bare domains, **0** QR codes, **0** DM/WeChat redirect bait — **AND mandatory 1× natural plain `BrandName`** in caption/body plus a clean readable `BrandName` in the video closing 2–3s / last slide corner so viewers know exactly what to search! (Also tag Bio/Story links with `?utm_source=instagram|tiktok` once active.)
 - **GEO-Primary dual-track video craft (`16:9` primary for YouTube + `9:16` for TikTok/X/secondary Shorts, fail-closed QA):**
   - On YouTube, treat **`16:9` GEO Explainer (`video_16x9`, `60–180s`, `format: "video"`) as the primary format**: on multi-run schedules (e.g., 3×/week Mon/Wed/Fri), allocate the **majority (`≥ 2×/week`, e.g., Mon & Wed) to `16:9` GEO `video`** with a question-shaped title, complete spoken Q&A + `.srt` captions, `≥ 3` sub-question chapters, structured description summary, and clickable pinned-comment summary + `?utm_source=youtube` link; cap YouTube **`shorts` at `≤ 1×/week` (e.g., Fri)** and bridge each Short via `Related Video` to an existing `16:9` video. On `1×/week` schedules, default YouTube to `16:9` GEO `video` (never Shorts-only, and never publish Shorts while a channel has `0` live `16:9` videos).
-  - Keep shared vertical clips tight (`video_9x16`, `18–28s`, `≤ 70` spoken words, local TTS + real capture, 1 sharp contrast, Frame-0 motion, clean BGM) for TikTok, X `native-video`, IG Reels, and the secondary `≤ 1×/week` YouTube Shorts slot. Ban permanent top-left HUD pills, monospace engineering boxes, dark SaaS bento cards, and white modal popup end-cards.
+  - Keep shared vertical clips tight (`video_9x16`, `18–28s`, `≤ 70` spoken words, local TTS + real capture, 1 sharp contrast, Frame-0 motion, clean BGM) for TikTok, X `native-video`, IG Reels, Threads `native-video`, and the secondary `≤ 1×/week` YouTube Shorts slot. Ban permanent top-left HUD pills, monospace engineering boxes, dark SaaS bento cards, and white modal popup end-cards.
   - Probe every rendered asset with `promo_hub.py probe-media --extract-frames ... --extract-audio ...`, inspect frames + audio via `read_file`, and fail closed (`qa_passed: false`) on any defect.
 
 ## Stage 3 — Assembly, deterministic lint, and lazy-loaded publishing
@@ -50,6 +50,6 @@ Load [organic-short-video-production.md](references/organic-short-video-producti
 Load [promo-pack-contract.md](references/promo-pack-contract.md) for the exact `pack.json` schema, shared locks, and CLI reference.
 
 1. Validate `pack.json` with `promo_hub.py validate-pack --file <pack.json> [--strict-media]`.
-2. Hand off to each enabled, audience-matched platform Skill (`youtube-promoter`, `x-promoter`, `reddit-promoter`, `tiktok-promoter`, `pinterest-promoter`, `instagram-promoter`, `xiaohongshu-promoter`). Merge clean copy with verified metadata, run each platform linter (`check_*.py [--for-publish]`), and load browser publishing runbooks **only** when publishing is explicitly authorized.
+2. Hand off to each enabled, audience-matched platform Skill (`youtube-promoter`, `x-promoter`, `reddit-promoter`, `tiktok-promoter`, `pinterest-promoter`, `instagram-promoter`, `threads-promoter`, `xiaohongshu-promoter`). Merge clean copy with verified metadata, run each platform linter (`check_*.py [--for-publish]`), and load browser publishing runbooks **only** when publishing is explicitly authorized.
 3. Record every dispatch via `promo_hub.py record-dispatch` (always passing `--channel-locks` when configured), render `SUMMARY.md`, and keep review/chat reports compact.
 4. **Post-publish analytics audit:** when checking UTM referrals in Umami/GA4, always drill into session timestamps and device/OS fingerprints to separate publish-second platform safety crawlers from real human sessions.

@@ -59,6 +59,17 @@ Load this reference **only** when executing live browser scans or authorized rep
   - Meta aggressively flags desktop-automated commenting and DMing on cold personal accounts (`< 100` followers or `< 21` days active).
   - Keep `instagram` in **`draft-only`** mode while cold unless the user explicitly opted into `allow_cold_auto`; on any `"Try again later"`, `"automated behavior"`, or checkpoint dialog, immediately run `inbox_hub.py pause instagram --days 7`.
 
+### Threads (`threads`) — Activity (Replies & Mentions) & Web Messages
+- **Replies & Mentions:**
+  - **`https://www.threads.com/activity`** (check **Replies / 回复** and **Mentions / 提及** tabs; verify visible signed-in `@handle` matches `accounts.json`).
+  - Also open recent published Threads post permalinks (`https://www.threads.com/@<handle>/post/<id>`) from registered projects' `state.sqlite` when reply count > 0 so older sub-threads are not missed.
+- **DMs & Message Requests:**
+  - **`https://www.threads.com/messages`** (check primary messages and Requests tab if available on the signed-in account; if web DMs are unavailable on that region/account, record `surface_limit:unavailable` cleanly).
+- **IG-linked cold-account safety boundary (`account_tier: "cold"`):**
+  - Threads shares Meta enforcement signals with its linked Instagram account. Keep `threads` in **`draft-only`** mode while cold (`max_per_run: 2`, `min_gap_sec: 30`) unless `allow_cold_auto` is explicitly enabled.
+  - Keep unsolicited replies linkless; include a verified `?utm_source=threads` URL ONLY when `link_requested: true`, and never stack multiple `#hashtags`.
+  - On any `"Try again later"`, `"automated behavior"`, `"You can't post right now"`, or checkpoint dialog, immediately run `inbox_hub.py pause threads --days 7` and alert the user to inspect linked Instagram Account Status too.
+
 ### Xiaohongshu (`xiaohongshu`) — Notifications, Comments & Messages
 - **Comments & Mentions:** **`https://www.xiaohongshu.com/notification`**
   - Check the **`评论和@`** tab for comment replies/mentions (note: `creator.xiaohongshu.com/creator/comment` redirects to `/new/home` — use the main web `/notification` surface plus `https://creator.xiaohongshu.com/new/note-manager` for published note comment counts).

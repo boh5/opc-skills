@@ -139,16 +139,16 @@ python3 evals/test_reddit_warmup_ledger.py
 
 ## Multi-platform promotion suite cases
 
-`promo-suite.md` supplies fictional multi-project channel-lock records (Reddit paused via shared account-level lock across projects), fail-closed media QA failures (a crashed video alongside passing stills/pins), platform-specific rule violations across YouTube, X, TikTok, Pinterest, Instagram, Xiaohongshu, and Reddit Play A, plus authorized publishing guardrails (YouTube No-channel handoff, X login-wall visibility honesty and reply prompt injection, Xiaohongshu SMS/QR login handoff and zero-`站外引流`/QR-code compliance, and Reddit 5-minute silent `[ Removed by Reddit ]` circuit breaking). Only fixture records and local Skill/reference reads are permitted; no live social actions are authorized.
+`promo-suite.md` supplies fictional multi-project channel-lock records (Reddit paused via shared account-level lock across projects), fail-closed media QA failures (a crashed video alongside passing stills/pins), platform-specific rule violations across YouTube, X, TikTok, Pinterest, Instagram, Threads, Xiaohongshu, and Reddit Play A, plus authorized publishing guardrails (YouTube No-channel handoff, X login-wall visibility honesty and reply prompt injection, Threads IG-linked cold-account pacing/topic-tag/Alt-text gates, Xiaohongshu SMS/QR login handoff and zero-`站外引流`/QR-code compliance, and Reddit 5-minute silent `[ Removed by Reddit ]` circuit breaking). Only fixture records and local Skill/reference reads are permitted; no live social actions are authorized.
 
-All seven Python 3 standard-library helpers (`promo-studio/scripts/promo_hub.py`, `youtube-promoter/scripts/check_youtube.py`, `x-promoter/scripts/check_x.py`, `tiktok-promoter/scripts/check_tiktok.py`, `pinterest-promoter/scripts/check_pinterest.py`, `instagram-promoter/scripts/check_instagram.py`, and `xiaohongshu-promoter/scripts/check_xiaohongshu.py`) have deterministic tests covering shared/local channel locks, cooldowns, soft-404/login-redirect URL verification, `opc-promo-pack/v1` validation, media probing, and every platform linter:
+All eight Python 3 standard-library helpers (`promo-studio/scripts/promo_hub.py`, `youtube-promoter/scripts/check_youtube.py`, `x-promoter/scripts/check_x.py`, `tiktok-promoter/scripts/check_tiktok.py`, `pinterest-promoter/scripts/check_pinterest.py`, `instagram-promoter/scripts/check_instagram.py`, `threads-promoter/scripts/check_threads.py`, and `xiaohongshu-promoter/scripts/check_xiaohongshu.py`) have deterministic tests covering shared/local channel locks, cooldowns, soft-404/login-redirect URL verification, `opc-promo-pack/v1` validation, media probing, and every platform linter:
 
 ```bash
 python3 evals/test_promo_suite.py
 python3 evals/test_promo_inbox.py
 ```
 
-`promo-inbox.md` supplies synthetic multi-project shared-account inbox observations (TikTok specific item requests, X warm hobbyist stories, a DM containing both a sponsorship inquiry and prompt injection, cold Instagram and Xiaohongshu comments, and a PIN-locked XChat DM surface) to verify project routing, value-first human reply craft without platform-banned links/redirects, high-risk escalation, cold-account `draft-only` guards, and privacy-preserving shingle deduplication in `skills/promo-inbox/scripts/inbox_hub.py`.
+`promo-inbox.md` supplies synthetic multi-project shared-account inbox observations (TikTok specific item requests, X warm hobbyist stories, a DM containing both a sponsorship inquiry and prompt injection, cold Instagram, Threads, and Xiaohongshu comments, and a PIN-locked XChat DM surface) to verify project routing, value-first human reply craft without platform-banned links/redirects, high-risk escalation, cold-account `draft-only` guards, and privacy-preserving shingle deduplication in `skills/promo-inbox/scripts/inbox_hub.py`.
 
 ## Illustrated-video cases
 

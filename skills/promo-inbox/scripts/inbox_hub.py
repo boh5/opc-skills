@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-VALID_CHANNELS = ("youtube", "x", "tiktok", "instagram", "xiaohongshu", "pinterest")
+VALID_CHANNELS = ("youtube", "x", "tiktok", "instagram", "threads", "xiaohongshu", "pinterest")
 VALID_SURFACES = ("comments", "mentions", "dm", "requests")
 VALID_MODES = ("auto-reply", "draft-only", "paused", "disabled")
 VALID_TIERS = ("cold", "warming", "established")
@@ -40,7 +40,7 @@ VALID_STATUSES = (
     "failed",
 )
 
-COLD_SENSITIVE_CHANNELS = {"instagram", "xiaohongshu"}
+COLD_SENSITIVE_CHANNELS = {"instagram", "threads", "xiaohongshu"}
 ZERO_LINK_CHANNELS = {"tiktok", "instagram", "xiaohongshu"}
 URL_SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "ow.ly", "goo.gl", "rb.gy", "is.gd", "buff.ly")
 
@@ -76,6 +76,16 @@ DEFAULT_CHANNEL_POLICIES: dict[str, dict[str, Any]] = {
         "scan_dm": 1,
     },
     "instagram": {
+        "mode": "draft-only",
+        "account_tier": "cold",
+        "allow_cold_auto": 0,
+        "max_per_run": 2,
+        "min_gap_sec": 30,
+        "bio_link_active": 0,
+        "scan_comments": 1,
+        "scan_dm": 1,
+    },
+    "threads": {
         "mode": "draft-only",
         "account_tier": "cold",
         "allow_cold_auto": 0,
@@ -228,6 +238,18 @@ TIKTOK_BAIT_RE = re.compile(
     r"\b(?:dm\s+me|send\s+me\s+a\s+dm|comment\s+[\"']?(?:link|info|guide|me)[\"']?|whatsapp|telegram|wechat)\b",
     re.I,
 )
+THREADS_BAIT_RE = re.compile(
+    r"\b(?:(?:dm|pm|message)\s+me\s+(?:for\s+(?:the\s+)?link|[\"']?link[\"']?)|comment\s+[\"']?(?:link|info|send)[\"']?\s+(?:below|and\s+i['’]?ll))\b",
+    re.I,
+)
+THREADS_HASHTAG_RE = re.compile(
+    r"(?<![A-Za-z0-9_/])#(?!#)(?!\d+(?:\b|$))([\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+)",
+    re.U,
+)
+THREADS_DOUBLE_HASH_RE = re.compile(
+    r"(?<![A-Za-z0-9_/])(##+[\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+)",
+    re.U,
+)
 BIO_LINK_RE = re.compile(r"\b(?:link\s+in\s+(?:my\s+)?bio|bio\s+link|check\s+(?:my\s+)?bio\s+link)\b", re.I)
 XHS_REDIRECT_RE = re.compile(
     r"(?:微信|微信号|加\s*[vV]|[\+＋]\s*[vV]|[vV][xX]|私信|私聊|加我|扣\s*1|评论区?扣|主页链接|简介链接|二维码|扫码|QQ群|拉群|加群|搬运自|外链)",
@@ -372,6 +394,8 @@ def normalize_url(raw: str | None) -> str | None:
         host = host[4:]
     if host in ("twitter.com", "mobile.twitter.com", "mobile.x.com"):
         host = "x.com"
+    if host in ("threads.net", "m.threads.net", "m.threads.com"):
+        host = "threads.com"
     if host == "youtu.be":
         vid = parsed.path.strip("/").split("/")[0]
         return f"youtube.com/watch?v={vid}" if vid else "youtube.com"
@@ -406,6 +430,9 @@ def extract_post_id(channel: str, post_url: str | None, explicit_id: str | None 
     if channel == "instagram":
         m = re.search(r"/(?:p|reel|reels)/([A-Za-z0-9_-]{5,25})", u)
         return m.group(1) if m else None
+    if channel == "threads":
+        m = re.search(r"/(?:post|t)/([A-Za-z0-9_-]{5,64})", u)
+        return m.group(1) if m else None
     if channel == "xiaohongshu":
         m = re.search(r"/(?:explore|discovery/item)/([0-9a-f]{16,32})", u, re.I)
         return m.group(1) if m else None
@@ -434,6 +461,11 @@ def x_weighted_length(text: str) -> int:
         else:
             total += 1
     return total
+
+
+def threads_char_length(text: str) -> int:
+    # Threads caps posts at 500 chars; astral emoji codepoints count toward UTF-8 byte budget (4).
+    return sum(4 if ord(ch) > 0xFFFF else 1 for ch in text)
 
 
 def compute_reply_fingerprint(text: str) -> tuple[str, list[str]]:
@@ -497,7 +529,24 @@ def evaluate_channel_state(
 ) -> dict[str, Any]:
     row = conn.execute("SELECT * FROM channel_policies WHERE channel = ?", (channel,)).fetchone()
     if row is None:
-        raise ValueError(f"missing channel policy for {channel}")
+        if channel in DEFAULT_CHANNEL_POLICIES:
+            cfg = DEFAULT_CHANNEL_POLICIES[channel]
+            row = {
+                "channel": channel,
+                "mode": cfg["mode"],
+                "account_tier": cfg["account_tier"],
+                "allow_cold_auto": cfg["allow_cold_auto"],
+                "max_per_run": cfg["max_per_run"],
+                "min_gap_sec": cfg["min_gap_sec"],
+                "bio_link_active": cfg["bio_link_active"],
+                "scan_comments": cfg["scan_comments"],
+                "scan_dm": cfg["scan_dm"],
+                "paused_reason": None,
+                "paused_until": None,
+                "paused_at": None,
+            }
+        else:
+            raise ValueError(f"missing channel policy for {channel}")
     now_dt = datetime.now(timezone.utc)
     today_iso = now_dt.strftime("%Y-%m-%d")
 
@@ -647,7 +696,11 @@ def run_check_reply(
             errors.append(f"url_shortener_banned:{host}")
 
     # Platform-specific link / redirect / length rules
-    weighted_len = x_weighted_length(stripped) if ch == "x" else len(stripped)
+    weighted_len = (
+        x_weighted_length(stripped)
+        if ch == "x"
+        else (threads_char_length(stripped) if ch == "threads" else len(stripped))
+    )
 
     if ch in ZERO_LINK_CHANNELS:
         if urls:
@@ -690,6 +743,33 @@ def run_check_reply(
             for u in urls:
                 if clean_dom and clean_dom in u.lower() and "utm_source=x" not in u.lower():
                     warnings.append("x_own_domain_url_missing_utm_source_x")
+    elif ch == "threads":
+        is_private = surf in ("dm", "requests")
+        prose_no_urls = URL_RE.sub(" ", stripped)
+        if not is_private and weighted_len > 500:
+            errors.append(f"threads_length_exceeds_500:{weighted_len}")
+        elif is_private and len(stripped) > 1000:
+            errors.append("threads_dm_too_long_gt_1000")
+        if urls and not link_requested:
+            errors.append("threads_unsolicited_url_blocked_set_link_requested_only_when_asked")
+        if (has_www or bare_domains or explicit_domain_hit) and not urls and not link_requested:
+            errors.append("threads_unsolicited_bare_domain_blocked")
+        if THREADS_BAIT_RE.search(stripped):
+            errors.append("threads_spam_bait_banned")
+        if not is_private:
+            if THREADS_DOUBLE_HASH_RE.search(prose_no_urls):
+                errors.append("threads_double_hash_not_allowed")
+            if len(THREADS_HASHTAG_RE.findall(prose_no_urls)) > 1:
+                errors.append("threads_multiple_hashtags_not_supported")
+        if urls and domain:
+            clean_dom = domain.strip().lower().removeprefix("https://").removeprefix("http://").removeprefix("www.").rstrip("/")
+            for u in urls:
+                parsed_u = urlparse(u)
+                u_host = (parsed_u.hostname or "").lower().removeprefix("www.")
+                if clean_dom and (u_host == clean_dom or u_host.endswith("." + clean_dom)):
+                    utm_vals = [v.lower() for v in parse_qs(parsed_u.query).get("utm_source", [])]
+                    if "threads" not in utm_vals:
+                        warnings.append("threads_own_domain_url_missing_utm_source_threads")
     elif ch == "youtube":
         if len(stripped) > 800:
             errors.append("youtube_reply_too_long_gt_800")
@@ -706,10 +786,11 @@ def run_check_reply(
         if len(stripped) > 500:
             errors.append("pinterest_reply_too_long_gt_500")
 
-    # Brand stuffing check
+    # Brand stuffing check (ignore brand strings embedded inside URLs)
     brand_mentions = 0
     if brand_name and brand_name.strip():
-        brand_mentions = len(re.findall(re.escape(brand_name.strip()), stripped, re.I))
+        prose_without_urls = URL_RE.sub(" ", stripped)
+        brand_mentions = len(re.findall(re.escape(brand_name.strip()), prose_without_urls, re.I))
         if brand_mentions > 2:
             errors.append(f"brand_name_stuffed:{brand_mentions}")
         elif brand_mentions > 1:
@@ -919,6 +1000,10 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     days = args.days if args.days is not None else 7
     cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     with closing(connect_db(directory)) as conn:
+        existing_chs = {r[0] for r in conn.execute("SELECT channel FROM channel_policies").fetchall()}
+        if any(ch not in existing_chs for ch in DEFAULT_CHANNEL_POLICIES):
+            with conn:
+                ensure_default_policies(conn, utc_now())
         locks_path = resolve_locks_path(conn, args.channel_locks)
         shared = load_shared_locks(locks_path)
         projects = conn.execute("SELECT * FROM projects ORDER BY slug").fetchall()
@@ -1288,6 +1373,7 @@ def cmd_reserve_send(args: argparse.Namespace) -> dict[str, Any]:
 
     with closing(connect_db(directory)) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
+        ensure_default_policies(conn, now)
         cur = conn.execute("SELECT * FROM items WHERE item_key = ?", (key,)).fetchone()
         if cur is None:
             raise ValueError(f"unknown item_key '{key}'; observe item first")

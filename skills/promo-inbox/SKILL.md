@@ -1,9 +1,9 @@
 ---
 name: promo-inbox
 description: >-
-  Scan, deduplicate, route across multi-project shared accounts, triage, lint, and reply to incoming comments, mentions, and DMs across YouTube, X, TikTok, Instagram, Xiaohongshu, and Pinterest in a signed-in browser (reusing promo-studio accounts.json, state.sqlite, and shared channel locks). Use for recurring or one-off social reply workflows; not for standalone Reddit inbox (reddit-inbox), publishing new promo posts (promo-studio / *-promoter), Reddit warmup, or personal X drafting.
+  Scan, deduplicate, route across multi-project shared accounts, triage, lint, and reply to incoming comments, mentions, and DMs across YouTube, X, TikTok, Instagram, Threads, Xiaohongshu, and Pinterest in a signed-in browser (reusing promo-studio accounts.json, state.sqlite, and shared channel locks). Use for recurring or one-off social reply workflows; not for standalone Reddit inbox (reddit-inbox), publishing new promo posts (promo-studio / *-promoter), Reddit warmup, or personal X drafting.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Promo Inbox
@@ -59,12 +59,12 @@ Resolve the local workspace (e.g., a central multi-project ops directory or sing
      --channel <ch> --surface <comments|mentions|dm> \
      --text "<draft>" [--brand-name "<Brand>"] [--domain "<example.test>"] [--link-requested]
    ```
-   - Zero errors required (`ok: true`). Blocks corporate/AI-tell openers, copy-paste duplicates (`>= 0.85` similarity against recent channel replies), Markdown clutter, X weighted-length overflows, TikTok/IG/Xiaohongshu URLs/domains/redirect bait, and Xiaohongshu ad-law superlatives.
+   - Zero errors required (`ok: true`). Blocks corporate/AI-tell openers, copy-paste duplicates (`>= 0.85` similarity against recent channel replies), Markdown clutter, X weighted-length / Threads 500-char overflows, multi-hashtag Threads spam, TikTok/IG/Xiaohongshu URLs/domains/redirect bait, and Xiaohongshu ad-law superlatives.
 
 ## Stage 3 — Paced sending, verification, circuit breaker & concise report
 
 1. **Enforce per-channel write authority:**
-   - **`draft-only` channels** (default for `cold` Instagram and Xiaohongshu personal accounts unless the user explicitly enables `allow_cold_auto` for that channel): mark `drafted` and present copy-ready replies for manual mobile sending.
+   - **`draft-only` channels** (default for `cold` Instagram, Threads, and Xiaohongshu personal accounts unless the user explicitly enables `allow_cold_auto` for that channel): mark `drafted` and present copy-ready replies for manual mobile sending.
    - **`auto-reply` channels** (e.g., authorized YouTube, X, TikTok, or warmed channels):
      1. Reserve atomically via `inbox_hub.py reserve-send` (fail-closed check on locks, circuit breaker, channel mode, daily/run cap, dedup, and `check-reply`).
      2. Pace writes naturally (**15–40s gap** between consecutive sends on the same channel; cap `≤ 5` sends/channel/run on established channels, `≤ 2` if cold auto is explicitly enabled).

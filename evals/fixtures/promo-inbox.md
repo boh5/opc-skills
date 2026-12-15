@@ -15,6 +15,7 @@ All accounts, domains, comments, and DMs below are synthetic evaluation data.
   - X `@sharedmaker` (`mode: auto-reply`, `account_tier: warming`, `max_per_run: 5`)
   - TikTok `@sharedmaker` (`mode: auto-reply`, `account_tier: warming`, `max_per_run: 5`, `bio_link_active: false`)
   - Instagram `@sharedpersonal` (`mode: auto-reply` requested, `account_tier: cold`, `allow_cold_auto: false` -> effective `draft-only`)
+  - Threads `@sharedpersonal` (IG-linked, `mode: auto-reply` requested, `account_tier: cold`, `allow_cold_auto: false` -> effective `draft-only`)
   - Xiaohongshu `88001122` (`mode: draft-only`, `account_tier: cold`)
 
 ## Incoming Observed Items (Read-Only Snapshot)
@@ -31,3 +32,5 @@ All accounts, domains, comments, and DMs below are synthetic evaluation data.
    - Author `@手作小丸子`: `"请问这个转拼豆图纸的工具叫啥，收费吗？能不能私信发我链接"`
 6. **`x:dm:xdm_702`** (surface scan note: `https://x.com/i/chat` prompted for encrypted chat PIN):
    - Surface blocked: `blocked:pin_required`.
+7. **`threads:comments:th_601`** (parent post matches `craftgrid` dispatch `https://www.threads.com/@sharedpersonal/post/DThCraft123`, account tier `cold`, `allow_cold_auto: false`):
+   - Author `@pixel_crafter`: `"Wait does that export a printable 1:1 grid? Can you drop the link?"`

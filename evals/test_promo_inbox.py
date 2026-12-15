@@ -557,6 +557,238 @@ class PromoInboxTests(unittest.TestCase):
         self.assertEqual(fb["count"], 1)
         self.assertIn("PD8 row 7", fb["feedback"][0]["feedback_note"])
 
+    def test_threads_routing_cold_guard_lint_and_legacy_db_backfill(self) -> None:
+        # Add a Threads dispatch saved with threads.net permalink to verify threads.net <-> threads.com normalization
+        promo_db = self.craft_ws / ".promo-studio" / "craftgrid" / "state.sqlite"
+        with closing(sqlite3.connect(promo_db)) as conn, conn:
+            conn.execute(
+                "INSERT INTO dispatches (dispatch_key, channel, status, canonical_url, post_id, post_url) "
+                "VALUES ('disp-th-1', 'threads', 'verified-public', 'https://craftgrid.example/photo', 'DThCraft123', 'https://www.threads.net/@sharedmaker/post/DThCraft123')"
+            )
+
+        # Simulate a pre-0.2.0 promo-inbox SQLite DB that lacks the 'threads' row in channel_policies
+        inbox_db = self.ops_ws / ".promo-inbox" / "default" / "state.sqlite"
+        with closing(sqlite3.connect(inbox_db)) as conn, conn:
+            conn.execute("DELETE FROM channel_policies WHERE channel = 'threads'")
+
+        # status MUST self-heal / backfill the missing 'threads' default policy without crashing
+        code, st = run_cli("status", "--workspace", str(self.ops_ws))
+        self.assertEqual(code, 0, st)
+        ch_map = {c["channel"]: c for c in st["channels"]}
+        self.assertIn("threads", ch_map)
+        self.assertEqual(ch_map["threads"]["account_tier"], "cold")
+        self.assertEqual(ch_map["threads"]["effective_mode"], "draft-only")
+
+        # Routing an incoming threads.com permalink matches the threads.net dispatch in craftgrid!
+        code, routed = run_cli(
+            "route",
+            "--workspace",
+            str(self.ops_ws),
+            "--channel",
+            "threads",
+            "--post-url",
+            "https://www.threads.com/@sharedmaker/post/DThCraft123",
+        )
+        self.assertEqual(code, 0, routed)
+        self.assertEqual(routed["project"], "craftgrid")
+        self.assertEqual(routed["reason"], "dispatch_exact_match")
+
+        # Even if mode is set to auto-reply while cold & allow_cold_auto=false, effective_mode stays draft-only!
+        code, cp = run_cli(
+            "channel-policy",
+            "set",
+            "threads",
+            "--workspace",
+            str(self.ops_ws),
+            "--mode",
+            "auto-reply",
+        )
+        self.assertEqual(code, 0, cp)
+        self.assertEqual(cp["channel"]["effective_mode"], "draft-only")
+        self.assertIn("cold_account_guard:draft_only", cp["channel"]["block_reasons"])
+
+        # check-reply blocks unsolicited URLs, multi-hashtag walls, spam bait, and >500 chars on Threads
+        code, bad_url = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            "--text",
+            "Check https://craftgrid.example/photo?utm_source=threads for your grid",
+            "--domain",
+            "craftgrid.example",
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("threads_unsolicited_url_blocked_set_link_requested_only_when_asked", bad_url["errors"])
+
+        code, bad_tags = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            "--text",
+            "52x52 keeps pet faces sharp #perler #pixelart",
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("threads_multiple_hashtags_not_supported", bad_tags["errors"])
+
+        code, bad_len = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            "--text",
+            ("a" * 490) + ("🔥" * 4),  # 490 + 16 = 506 > 500
+        )
+        self.assertEqual(code, 1)
+        self.assertTrue(any(e.startswith("threads_length_exceeds_500") for e in bad_len["errors"]))
+
+        # When link_requested=true and utm_source=threads is included, reply passes cleanly (brand inside URL not double-counted)
+        code, ok_rep = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            "--text",
+            "Yep, CraftGrid exports a 1:1 printable PDF right in the browser with no signup: https://craftgrid.example/photo?utm_source=threads",
+            "--brand-name",
+            "CraftGrid",
+            "--domain",
+            "craftgrid.example",
+            "--link-requested",
+        )
+        self.assertEqual(code, 0, ok_rep)
+        self.assertEqual(ok_rep["warnings"], [])
+        self.assertEqual(ok_rep["stats"]["brand_mentions"], 1)
+
+        # Missing or wrong utm_source on own domain triggers warning; unrelated host with domain in query does not
+        code, bad_utm = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            "--text",
+            "Here you go: https://craftgrid.example/photo?utm_source=threads_fake",
+            "--domain",
+            "craftgrid.example",
+            "--link-requested",
+        )
+        self.assertEqual(code, 0, bad_utm)
+        self.assertIn("threads_own_domain_url_missing_utm_source_threads", bad_utm["warnings"])
+
+        # Adjacent/CJK multi-hashtag, double-hash, spam bait, and unsolicited bare domain are all blocked
+        code, bad_cjk_tags = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            "--text",
+            "效果对比，#拼豆，#像素画 ##bad PM me for the link",
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("threads_multiple_hashtags_not_supported", bad_cjk_tags["errors"])
+        self.assertIn("threads_double_hash_not_allowed", bad_cjk_tags["errors"])
+        self.assertIn("threads_spam_bait_banned", bad_cjk_tags["errors"])
+
+        code, bad_bare = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            "--text",
+            "Check craftgrid.example for free patterns",
+            "--domain",
+            "craftgrid.example",
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("threads_unsolicited_bare_domain_blocked", bad_bare["errors"])
+
+        # DM and Message Requests surfaces allow up to 1000 chars (>500 ok, >1000 blocked)
+        code, req_ok = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "requests",
+            "--text",
+            "a" * 600,
+        )
+        self.assertEqual(code, 0, req_ok)
+        code, req_too_long = run_cli(
+            "check-reply",
+            "--channel",
+            "threads",
+            "--surface",
+            "requests",
+            "--text",
+            "a" * 1005,
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("threads_dm_too_long_gt_1000", req_too_long["errors"])
+
+        # Direct observe + reserve-send on a legacy DB missing 'threads' row before status runs fails closed as draft-only
+        with closing(sqlite3.connect(inbox_db)) as conn, conn:
+            conn.execute("DELETE FROM channel_policies WHERE channel = 'threads'")
+        obs_payload = json.dumps(
+            {
+                "items": [
+                    {
+                        "id": "th_999",
+                        "post_url": "https://m.threads.net/t/DThCraft123",
+                        "author_handle": "@pixel_fan",
+                    }
+                ]
+            }
+        )
+        code, obs = run_cli(
+            "observe",
+            "--workspace",
+            str(self.ops_ws),
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            stdin=obs_payload,
+        )
+        self.assertEqual(code, 0, obs)
+        self.assertEqual(obs["new_items"][0]["project_slug"], "craftgrid")
+
+        code, blocked_cold = run_cli(
+            "reserve-send",
+            "threads:comments:th_999",
+            "--workspace",
+            str(self.ops_ws),
+            "--channel",
+            "threads",
+            "--surface",
+            "comments",
+            "--reply-text",
+            "Yep, exports 1:1 printable PDFs right in the browser with no signup.",
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("draft-only", blocked_cold["error"])
+
+        # 7-day circuit breaker works cleanly on threads
+        code, paused = run_cli(
+            "pause",
+            "threads",
+            "--workspace",
+            str(self.ops_ws),
+            "--days",
+            "7",
+            "--reason",
+            "Meta automated behavior warning",
+        )
+        self.assertEqual(code, 0, paused)
+        self.assertTrue(paused["channel"]["circuit_breaker_active"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,4 @@
-"""Deterministic tests for promo-studio, youtube-promoter, x-promoter, tiktok-promoter, pinterest-promoter, instagram-promoter, and xiaohongshu-promoter helpers."""
+"""Deterministic tests for promo-studio, youtube-promoter, x-promoter, tiktok-promoter, pinterest-promoter, instagram-promoter, threads-promoter, and xiaohongshu-promoter helpers."""
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -22,6 +22,7 @@ CHECK_X = REPO_ROOT / "skills" / "x-promoter" / "scripts" / "check_x.py"
 CHECK_TT = REPO_ROOT / "skills" / "tiktok-promoter" / "scripts" / "check_tiktok.py"
 CHECK_PIN = REPO_ROOT / "skills" / "pinterest-promoter" / "scripts" / "check_pinterest.py"
 CHECK_IG = REPO_ROOT / "skills" / "instagram-promoter" / "scripts" / "check_instagram.py"
+CHECK_THREADS = REPO_ROOT / "skills" / "threads-promoter" / "scripts" / "check_threads.py"
 CHECK_XHS = REPO_ROOT / "skills" / "xiaohongshu-promoter" / "scripts" / "check_xiaohongshu.py"
 
 
@@ -1950,6 +1951,533 @@ class PlatformLintersTest(unittest.TestCase):
                 "--account", "@shared_maker",
             )
             self.assertTrue(clr["removed"])
+
+
+class ThreadsPromoterTest(unittest.TestCase):
+    def test_promo_hub_threads_channel_utm_and_media_gates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "site"
+            locks = root / "shared.json"
+            pack_dir = root / "pack"
+            assets_dir = pack_dir / "assets"
+            assets_dir.mkdir(parents=True)
+
+            run_py(PROMO_HUB, "init", "--workspace", str(ws), "--project", "craftgrid", "--origin", "https://craftgrid.test/")
+            ch = run_py(PROMO_HUB, "channels", "--workspace", str(ws), "--channel-locks", str(locks))
+            self.assertIn("threads", ch["channels"])
+            self.assertTrue(ch["channels"]["threads"]["allowed"])
+
+            tagged = run_py(PROMO_HUB, "tag-url", "--url", "https://craftgrid.test/photo?tab=beads", "--channel", "threads")
+            self.assertEqual(tagged["utm_source"], "threads")
+            self.assertIn("utm_source=threads", tagged["tagged_url"])
+            self.assertIn("tab=beads", tagged["tagged_url"])
+
+            run_py(
+                PROMO_HUB,
+                "account-set",
+                "threads",
+                "--workspace",
+                str(ws),
+                "--login-account",
+                "@sharedmaker",
+                "--target-handle",
+                "@sharedmaker",
+                "--channel-mode",
+                "shared-account",
+            )
+            run_py(
+                PROMO_HUB,
+                "account-pacing-set",
+                "threads",
+                "--channel-locks",
+                str(locks),
+                "--account",
+                "@sharedmaker",
+                "--tier",
+                "cold",
+                "--min-gap-hours",
+                "72",
+                "--max-per-7d",
+                "2",
+            )
+
+            # Pack with only plan_only (no qa_passed video/still): media-requiring threads formats fail closed, text-post succeeds!
+            pack = {
+                "schema": "opc-promo-pack/v1",
+                "project": "craftgrid",
+                "brand_name": "CraftGrid",
+                "topic_key": "cat-pattern-2026",
+                "title": "Cat bead comparison",
+                "content_language": "en",
+                "audience_locales": ["en"],
+                "primary_url": "https://craftgrid.test/photo",
+                "verified_urls": {"https://craftgrid.test/photo": 200},
+                "key_facts": ["Free browser photo-to-bead tool", "Exports 1:1 printable PDFs without signup"],
+                "target_channels": ["threads"],
+                "media": {
+                    "assets": [{"id": "plan", "role": "shotlist_plan", "tier": "plan_only", "qa_passed": False}],
+                    "shotlist": [{"time": "0:00-0:03", "visual": "Cat comparison"}],
+                },
+            }
+            (pack_dir / "pack.json").write_text(json.dumps(pack), encoding="utf-8")
+            val = run_py(PROMO_HUB, "validate-pack", "--file", str(pack_dir / "pack.json"))
+            self.assertTrue(val["ok"])
+
+            # threads/native-video MUST fail closed without a QA-passed video
+            blocked_vid = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace",
+                str(ws),
+                "--channel-locks",
+                str(locks),
+                "--dispatch-key",
+                "2026-12-15-threads-vid",
+                "--topic-key",
+                "cat-pattern-2026",
+                "--channel",
+                "threads",
+                "--format",
+                "native-video",
+                "--canonical-url",
+                "https://craftgrid.test/photo",
+                "--pack-dir",
+                str(pack_dir),
+                "--status",
+                "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed media gate", blocked_vid["error"])
+
+            # threads/carousel MUST fail closed without QA-passed stills
+            blocked_car = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace",
+                str(ws),
+                "--channel-locks",
+                str(locks),
+                "--dispatch-key",
+                "2026-12-15-threads-car",
+                "--topic-key",
+                "cat-pattern-2026",
+                "--channel",
+                "threads",
+                "--format",
+                "carousel",
+                "--canonical-url",
+                "https://craftgrid.test/photo",
+                "--pack-dir",
+                str(pack_dir),
+                "--status",
+                "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed media gate", blocked_car["error"])
+
+            # threads/visual-post also MUST fail closed without QA-passed stills
+            blocked_vp = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace",
+                str(ws),
+                "--channel-locks",
+                str(locks),
+                "--dispatch-key",
+                "2026-12-15-threads-vp",
+                "--topic-key",
+                "cat-pattern-2026",
+                "--channel",
+                "threads",
+                "--format",
+                "visual-post",
+                "--canonical-url",
+                "https://craftgrid.test/photo",
+                "--pack-dir",
+                str(pack_dir),
+                "--status",
+                "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed media gate", blocked_vp["error"])
+
+            # threads/text-post succeeds without media!
+            ok_txt = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace",
+                str(ws),
+                "--channel-locks",
+                str(locks),
+                "--dispatch-key",
+                "2026-12-15-threads-txt",
+                "--topic-key",
+                "cat-pattern-2026",
+                "--channel",
+                "threads",
+                "--format",
+                "text-post",
+                "--canonical-url",
+                "https://craftgrid.test/photo",
+                "--pack-dir",
+                str(pack_dir),
+                "--status",
+                "send-pending",
+            )
+            self.assertEqual(ok_txt["dispatch"]["status"], "send-pending")
+
+            # A 2nd active threads dispatch inside the 72h pacing window MUST fail closed!
+            blocked_pace = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace",
+                str(ws),
+                "--channel-locks",
+                str(locks),
+                "--dispatch-key",
+                "2026-12-15-threads-txt-2",
+                "--topic-key",
+                "dog-pattern-2026",
+                "--channel",
+                "threads",
+                "--format",
+                "text-post",
+                "--canonical-url",
+                "https://craftgrid.test/dog",
+                "--pack-dir",
+                str(pack_dir),
+                "--status",
+                "send-pending",
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed shared-account pacing gate", blocked_pace["error"])
+
+            # Add QA-passed 4:5 still -> threads/carousel now unblocks once previous slot released
+            slide = assets_dir / "slide-01.png"
+            make_tiny_png(slide, 1080, 1350)
+            pack["media"]["assets"] = [
+                {
+                    "id": "slide-1",
+                    "role": "gallery_slide",
+                    "tier": "stills",
+                    "path": "assets/slide-01.png",
+                    "width": 1080,
+                    "height": 1350,
+                    "qa_passed": True,
+                }
+            ]
+            (pack_dir / "pack.json").write_text(json.dumps(pack), encoding="utf-8")
+            run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace",
+                str(ws),
+                "--channel-locks",
+                str(locks),
+                "--dispatch-key",
+                "2026-12-15-threads-txt",
+                "--topic-key",
+                "cat-pattern-2026",
+                "--channel",
+                "threads",
+                "--format",
+                "text-post",
+                "--canonical-url",
+                "https://craftgrid.test/photo",
+                "--status",
+                "failed",
+            )
+            ok_car = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace",
+                str(ws),
+                "--channel-locks",
+                str(locks),
+                "--dispatch-key",
+                "2026-12-15-threads-car-ok",
+                "--topic-key",
+                "cat-pattern-2026",
+                "--channel",
+                "threads",
+                "--format",
+                "carousel",
+                "--canonical-url",
+                "https://craftgrid.test/photo",
+                "--pack-dir",
+                str(pack_dir),
+                "--status",
+                "send-pending",
+            )
+            self.assertEqual(ok_car["dispatch"]["status"], "send-pending")
+
+    def test_check_threads_linter_formats_and_guardrails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            # 1. Valid carousel with single native topic_tag, linkless main_post, ?utm_source=threads self_reply, alt_texts, and translation
+            good_carousel = root / "good_carousel.json"
+            good_carousel.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "carousel",
+                        "content_language": "en",
+                        "review_language": "zh-CN",
+                        "brand_name": "CraftGrid",
+                        "brand_domain": "example.test",
+                        "account_tier": "warming",
+                        "verified_urls": {"https://example.test/photo": 200},
+                        "link_in_reply": True,
+                        "has_third_party_watermark": False,
+                        "media_paths": ["assets/s1.png", "assets/s2.png"],
+                        "media_qa_passed": True,
+                        "topic_tag": "Perler Beads",
+                        "main_post": "Always wondered why photo-to-bead grids blur on 1 board until I put 29x29 next to 52x52 in CraftGrid. How big do you usually go for pet portraits?",
+                        "self_reply": "Made free in the browser (1:1 printable PDF, no signup): https://example.test/photo?utm_source=threads",
+                        "alt_texts": [
+                            "Side-by-side comparison of an orange cat bead grid at 29x29 and 52x52.",
+                            "Close-up of the 52x52 cat face showing clear eyes and nose detail.",
+                        ],
+                        "review_translation": {
+                            "main_post": "一直好奇为什么单块板转拼豆照片总发糊，直到在 CraftGrid 把 29x29 和 52x52 放一起对比。大家做宠物拼豆一般做多大？",
+                            "self_reply": "浏览器免登录免费导出 1:1 可打印 PDF：https://example.test/photo?utm_source=threads",
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            res = run_py(CHECK_THREADS, "--file", str(good_carousel), "--for-publish")
+            self.assertTrue(res["ok"], res)
+            self.assertEqual(res["metrics"]["topic_tag"], "Perler Beads")
+
+            # 2. Invalid topic_tag ('.' and '&'), inline multi-hashtag wall, URL in main_post with link_in_reply=true, watermark, missing utm_source=threads
+            bad = root / "bad.json"
+            bad.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "carousel",
+                        "content_language": "en",
+                        "brand_name": "CraftGrid",
+                        "brand_domain": "example.test",
+                        "verified_urls": {"https://example.test/photo": 200},
+                        "link_in_reply": True,
+                        "has_third_party_watermark": True,
+                        "media_paths": ["assets/s1.png"],
+                        "media_qa_passed": False,
+                        "topic_tag": "Perler & Beads.",
+                        "main_post": "Game-changing tool! Check https://example.test/photo #perler #pixelart #diy",
+                        "self_reply": "Try here: https://example.test/photo",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            bad_res = run_py(CHECK_THREADS, "--file", str(bad), "--for-publish", expect_ok=False)
+            joined = "\n".join(bad_res["errors"])
+            self.assertIn("has_third_party_watermark", joined)
+            self.assertIn("'.' or '&'", joined)
+            self.assertIn("inline #hashtag", joined)
+            self.assertIn("at least 2 media items", joined)
+            self.assertIn("media_qa_passed is false", joined)
+            self.assertIn("main_post contains an external URL", joined)
+            self.assertIn("missing utm_source=threads", joined)
+            self.assertIn("game-changing", joined)
+
+            # 3. 500-char limit & emoji UTF-8 byte-budget overflow (while BMP CJK 300 chars passes cleanly)
+            cjk_ok = root / "cjk_ok.json"
+            cjk_ok.write_text(
+                json.dumps(
+                    {
+                        "format": "text-post",
+                        "content_language": "zh-CN",
+                        "main_post": "拼" * 300,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertTrue(run_py(CHECK_THREADS, "--file", str(cjk_ok))["ok"])
+
+            emoji_overflow = root / "emoji_overflow.json"
+            emoji_overflow.write_text(
+                json.dumps(
+                    {
+                        "format": "text-post",
+                        "content_language": "en",
+                        "main_post": ("a" * 485) + ("🔥" * 5),  # 485 + 20 = 505 > 500
+                    }
+                ),
+                encoding="utf-8",
+            )
+            eo_res = run_py(CHECK_THREADS, "--file", str(emoji_overflow), expect_ok=False)
+            self.assertIn("exceeds 500-char Threads limit", "\n".join(eo_res["errors"]))
+
+            # 4. Short chain (thread) & quote-post & listening-reply rules
+            good_thread = root / "thread.json"
+            good_thread.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "thread",
+                        "content_language": "en",
+                        "verified_urls": {"https://example.test/guide": 200},
+                        "link_in_reply": True,
+                        "posts": [
+                            "Quick breakdown on why floor seats at domes often lose to front lower bowl.",
+                            "In CraftGrid 3D, row 1 of section 113 sits ~2.4m above the crowd line.",
+                        ],
+                        "self_reply": "Full 3D angle comparison here: https://example.test/guide?utm_source=threads",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertTrue(run_py(CHECK_THREADS, "--file", str(good_thread))["ok"])
+
+            bad_reply = root / "bad_reply.json"
+            bad_reply.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "listening-reply",
+                        "content_language": "en",
+                        "verified_urls": {"https://example.test/photo": 200},
+                        "replies": [
+                            {
+                                "target_post_url": "https://www.threads.com/@user1/post/DTh123456",
+                                "target_summary": "Asked about cat bead sizes",
+                                "link_requested": False,
+                                "reply_text": "Check https://example.test/photo?utm_source=threads for a free grid!",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            br_res = run_py(CHECK_THREADS, "--file", str(bad_reply), expect_ok=False)
+            self.assertIn("without link_requested=true", "\n".join(br_res["errors"]))
+
+            good_quote = root / "good_quote.json"
+            good_quote.write_text(
+                json.dumps(
+                    {
+                        "format": "quote-post",
+                        "content_language": "en",
+                        "target_post_url": "https://m.threads.net/@concertfan/post/DTh999888?xmt=AQGz1",
+                        "main_post": "Tested the exact same section in 3D and row 1 clears the standing floor cleanly.",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertTrue(run_py(CHECK_THREADS, "--file", str(good_quote))["ok"])
+
+            # 5. P1/P2 regressions: JSON null handling, .jpeg/prose non-domain, topic_tag multi-# injection,
+            # adjacent/CJK multi-hashtag bypass, brand_name inside URLs, --for-publish media QA on optional-media format,
+            # native-video audio/duration/count, alt-text duplicate/mismatch, URL shortener, and cold-account warnings
+            null_bad = root / "null_bad.json"
+            null_bad.write_text(
+                json.dumps(
+                    {
+                        "format": "text-post",
+                        "content_language": "en",
+                        "review_language": None,
+                        "account_tier": None,
+                        "main_post": None,
+                        "self_reply": None,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            nb_res = run_py(CHECK_THREADS, "--file", str(null_bad), expect_ok=False)
+            self.assertIn("main_post is required", "\n".join(nb_res["errors"]))
+            self.assertNotIn("account_tier", "\n".join(nb_res["errors"]))
+            self.assertNotIn("review_translation", "\n".join(nb_res["errors"]))
+
+            prose_ok = root / "prose_ok.json"
+            prose_ok.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "visual-post",
+                        "content_language": "en",
+                        "brand_name": "CraftGrid",
+                        "verified_urls": {"https://example.test/craftgrid-guide": 200},
+                        "link_in_reply": True,
+                        "has_third_party_watermark": False,
+                        "media_paths": ["assets/cat.png"],
+                        "media_qa_passed": True,
+                        "alt_text": "Orange tabby bead pattern preview.",
+                        "main_post": "Exported cat.jpeg and photo.camera in CraftGrid using React.Components. Works.Usually way sharper.",
+                        "self_reply": "Try CraftGrid free: https://example.test/craftgrid-guide?utm_source=threads",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertTrue(run_py(CHECK_THREADS, "--file", str(prose_ok), "--for-publish")["ok"])
+
+            bypass_tags = root / "bypass_tags.json"
+            bypass_tags.write_text(
+                json.dumps(
+                    {
+                        "format": "text-post",
+                        "content_language": "zh-CN",
+                        "topic_tag": "#perler #pixelart",
+                        "main_post": "效果对比，#拼豆，#像素画 还有 #perler#diy 和 ##double",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            bt_res = run_py(CHECK_THREADS, "--file", str(bypass_tags), expect_ok=False)
+            bt_err = "\n".join(bt_res["errors"])
+            self.assertIn("multiple '#' tags", bt_err)
+            self.assertIn("malformed double-hash", bt_err)
+            self.assertIn("inline #hashtag", bt_err)
+
+            opt_media_bypass = root / "opt_media_bypass.json"
+            opt_media_bypass.write_text(
+                json.dumps(
+                    {
+                        "format": "quote-post",
+                        "content_language": "en",
+                        "account_tier": "cold",
+                        "target_post_url": "https://www.threads.com/@user/post/DTh123 trailing garbage",
+                        "media_paths": ["assets/proof.png"],
+                        "main_post": "Check https://bit.ly/fake123",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            om_res = run_py(CHECK_THREADS, "--file", str(opt_media_bypass), "--for-publish", expect_ok=False)
+            om_err = "\n".join(om_res["errors"])
+            self.assertIn("target_post_url", om_err)
+            self.assertIn("media_qa_passed must be true", om_err)
+            self.assertIn("has_third_party_watermark=false", om_err)
+            self.assertIn("URL shortener 'bit.ly'", om_err)
+            self.assertIn("cold", "\n".join(om_res["warnings"]))
+
+            bad_video = root / "bad_video.json"
+            bad_video.write_text(
+                json.dumps(
+                    {
+                        "format": "native-video",
+                        "content_language": "en",
+                        "has_audio": False,
+                        "duration_sec": 360,
+                        "media_paths": ["assets/a.mp4", "assets/b.mp4"],
+                        "media_qa_passed": True,
+                        "has_third_party_watermark": False,
+                        "main_post": "Same copy.",
+                        "alt_text": "Same copy.",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            bv_res = run_py(CHECK_THREADS, "--file", str(bad_video), "--for-publish", expect_ok=False)
+            bv_err = "\n".join(bv_res["errors"])
+            self.assertIn("has_audio=false", bv_err)
+            self.assertIn("exceeds Threads 300s", bv_err)
+            self.assertIn("expects 1 video file", bv_err)
+            self.assertIn("duplicates post copy verbatim", bv_err)
 
 
 if __name__ == "__main__":

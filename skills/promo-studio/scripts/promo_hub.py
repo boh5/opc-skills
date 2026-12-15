@@ -23,7 +23,7 @@ import urllib.parse
 import urllib.request
 
 
-CHANNELS = ("youtube", "x", "reddit", "tiktok", "pinterest", "instagram", "xiaohongshu")
+CHANNELS = ("youtube", "x", "reddit", "tiktok", "pinterest", "instagram", "threads", "xiaohongshu")
 CHANNEL_UTM_SOURCE = {
     "youtube": "youtube",
     "x": "x",
@@ -31,6 +31,7 @@ CHANNEL_UTM_SOURCE = {
     "tiktok": "tiktok",
     "pinterest": "pinterest",
     "instagram": "instagram",
+    "threads": "threads",
     "xiaohongshu": "xiaohongshu",
 }
 UTM_PARAMS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term")
@@ -71,6 +72,7 @@ VIDEO_REQUIRED_DISPATCHES = {
     ("x", "native-video"),
     ("reddit", "native-video"),
     ("instagram", "reels"),
+    ("threads", "native-video"),
     ("xiaohongshu", "video-note"),
 }
 STILL_REQUIRED_DISPATCHES = {
@@ -79,6 +81,8 @@ STILL_REQUIRED_DISPATCHES = {
     ("x", "visual-card"),
     ("reddit", "gallery"),
     ("instagram", "carousel"),
+    ("threads", "carousel"),
+    ("threads", "visual-post"),
     ("xiaohongshu", "image-note"),
 }
 
@@ -149,7 +153,7 @@ PACK_SCHEMA_EXAMPLE = {
         "independence": "Independent tool, not affiliated with third-party brands.",
         "limitations": "Honest caveat about accuracy or scope.",
     },
-    "target_channels": ["youtube", "x", "reddit", "tiktok", "pinterest", "instagram"],
+    "target_channels": ["youtube", "x", "reddit", "tiktok", "pinterest", "instagram", "threads"],
     "media": {
         "assets": [
             {

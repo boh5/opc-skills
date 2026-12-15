@@ -1,8 +1,8 @@
 # OPC Skills
 
-OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、深度研究先出方案（`deep-proposal`）与端到端工程交付闭环（`ship-flow`）、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest / Instagram / 小红书七个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
+OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、深度研究先出方案（`deep-proposal`）与端到端工程交付闭环（`ship-flow`）、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest / Instagram / Threads / 小红书八个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 二十九个平级 Skill
+## 三十个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -23,15 +23,16 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
 | `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查与交集分流），完成已授权的提交，分别核验回执、公开链接与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
 | `open-mcp-asset` | 为已有网站低成本构建、确定性预检（`scripts/audit_asset.py`）并发布轻量开源 `stdio` MCP 包（GitHub + npm + 官方 MCP Registry）以获取 MCP 目录外链与 GEO 深链：默认极简外链 MVP 模式（1–2 个实用 `MIT` 工具 + 规范 README 深链），仅在自有干净高复用数据集时按需开启 `CC BY 4.0` 数据署名模式。 |
-| `promo-studio` | 平台无关的推广母内容与渠道开关中枢（`0.11.0`）：三阶段解耦（选题素材 → 干净上下文原生写作 → 授权后发布），每轮聚焦 1 个核心主营品类选题并内置 `audience_locales` 市场分流，将 `key_facts` 设为事实上限、将免责声明隔离至 YouTube 底部与站点本身；实行 **YouTube `16:9` GEO 横屏解说为主（每周 3 档时 ≥ 2 档 `16:9`、`≤ 1` 档 Shorts 挂 `Related Video` 桥接；周更默认 `16:9`；禁止 0 条 `16:9` 时先发 Shorts）** + TikTok/X 通用 `18–28s` `9:16` 口播短视频与锚定 `reference-hits.md` 的原生静图，内置 `video_16x9`/`video_9x16`/音频/OCR/QR/语种 Fail-Closed 门禁、`accounts.json` 账号绑定、跨站共享号 72h 限频与单项目/跨项目渠道锁。 |
+| `promo-studio` | 平台无关的推广母内容与渠道开关中枢（`0.12.0`）：三阶段解耦（选题素材 → 干净上下文原生写作 → 授权后发布），每轮聚焦 1 个核心主营品类选题并内置 `audience_locales` 市场分流，将 `key_facts` 设为事实上限、将免责声明隔离至 YouTube 底部与站点本身；实行 **YouTube `16:9` GEO 横屏解说为主（每周 3 档时 ≥ 2 档 `16:9`、`≤ 1` 档 Shorts 挂 `Related Video` 桥接；周更默认 `16:9`；禁止 0 条 `16:9` 时先发 Shorts）** + TikTok/X/Threads 通用 `18–28s` `9:16` 口播短视频与锚定 `reference-hits.md` 的原生静图，内置 8 渠道 `video_16x9`/`video_9x16`/音频/OCR/QR/语种 Fail-Closed 门禁、`accounts.json` 账号绑定、跨站共享号 72h 限频与单项目/跨项目渠道锁。 |
 | `youtube-promoter` | YouTube 深度运营（`0.8.0`）：拆分写作参考（`voice-and-formats.md`）与后台发布防坑（`publishing-ops.md`），默认以 **`16:9` 横屏 GEO 搜索解说（`60–180s` + `.srt` 字幕 + `≥ 3` 章节 + 首行与置顶评论双可点 `?utm_source=youtube` 外链）为主轨**（3 档/周时占多数 `≥ 2` 档，周更默认 `16:9`，禁止频道 `0` 条 `16:9` 时发 Shorts），将 `18–28s` Shorts（`≤ 1` 档/周）定位为挂 `Related Video` 回链 `16:9` 视频的拉新辅轨，兼容长剪短切片与社区帖，含 Google 邮箱与品牌子频道绑定（`accounts.json`）、仅拟真 AI 勾披露、封面标题互补、`PUBLIC` 精确选择器与双视图核验。 |
 | `x-promoter` | X (Twitter) 海外产品多形态深度运营（`0.6.0`）：拆分写作参考（`voice-and-formats.md`）与发布操作（`publishing-ops.md`），主帖默认优先 `18–28s` 原生视频 `native-video`（无视频再退回 `visual-card`/Thread/Quote，可选 1–2 条 `f=live` 真诚回复），采用精炼 1–3 句人话无链主帖（自然带 `BrandName`）+ 默认自回复挂可点 `?utm_source=x` 外链（`link_in_reply: true`）、未索链回复零外链、DraftJS 剪贴板粘贴验链、尾部 `#tag` 下拉关闭、280 加权字数校验与搜索封禁 48–72h 冷却。 |
 | `reddit-promoter` | Reddit 深度推广（`0.5.0`）：采用干净上下文事实上限与真人社区口吻（杜绝参数表与套话声明），统一消费 `opc-promo-pack/v1`、渠道锁与 `accounts.json` 账号绑定，默认 `prepare-only` 人工手动提交防自动化指纹、强制 CQS/账号成熟度门禁、默认干净无 UTM 规范链接、版规错峰、发后 5 分钟 `body !== "[ Removed by Reddit ]"` 熔断与双视图核验。 |
 | `tiktok-promoter` | 海外 TikTok 深度推广（`0.5.0`）：拆分写作参考（`voice-and-formats.md`）与 Studio 发布操作（`publishing-ops.md`），严格默认 `18–28s` 配口播 `9:16` 原生短视频 `video`（高于 `photo-mode`），全链路硬拦截文案/画面 OCR/字幕/评论中的 URL 与 `.com`，同时在短文案与结尾 2–3s 自然露出纯 `BrandName`（便于搜索），强制 Studio 下拉点选 `#tag` 芯片、仅拟真 AI 勾披露、手机端兜底与 24h 巡检。 |
 | `pinterest-promoter` | Pinterest 长青视觉搜索推广（`0.4.0`）：支持 2:3 标准 Pin 与 Video Pin，采用 1–3 句自然搜索描述并自然带 `BrandName`（去参数堆砌）、直接 `?utm_source=pinterest` 目标外链，保留强制域名认领前置核验（`domain_claimed`）、硬拦截短链、前 40 字搜索词标题、描述性 Alt 文本、优先真实非 AI 图与 14 天 Fresh-Pin 错峰。 |
 | `instagram-promoter` | 海外 Instagram 深度推广（`0.3.0`）：拆分写作参考（`voice-and-formats.md`）与网页发布操作（`publishing-ops.md`），默认高收藏 `4:5` 竖图 Carousel 轮播并用无第三方水印 `18–28s` `9:16` Reels 轮换，正文 0 URL / 0 `.com` 且自然露出 1 次纯 `BrandName`（Bio/Story 挂 `?utm_source=instagram`），保留共享个人号错峰防封、IG 网页端 `原版`/`4:5`/`9:16` 防误裁 `1:1`、逐张替代文字（禁裸域名）、7 天跨站熔断与 `scripts/check_instagram.py`。 |
+| `threads-promoter` | 海外 Meta Threads（`threads.com`）深度推广（`0.1.0`）：拆分写作参考（`voice-and-formats.md`）与网页发布操作（`publishing-ops.md`），支持 `4:5` Carousel、`visual-post`、无第三方水印 `18–28s` `9:16` `native-video`、对话型 `text-post`、短串文 `thread`、`quote-post` 与高意图 `listening-reply`；内置 `≤ 500` 字（含 Emoji UTF-8 字节预算）、严格 `0–1` 原生 Topic Tag（禁 `.`/`&` 与 IG 式多 `#tag` 堆砌）、主帖无链自然带 `BrandName` + 自回复挂 `?utm_source=threads`、发前必填 Alt 文本、与 IG 联动的冷启动 `prepare-only` 限频与 7 天熔断及 `scripts/check_threads.py`。 |
 | `xiaohongshu-promoter` | 小红书中文推广（`0.3.0`）：拆分写作参考（`voice-and-formats.md`）与创作平台操作（`publishing-ops.md`），内置 `audience_locales` 市场分流（不硬翻欧美纯本地选题），默认 `3:4` 图文笔记并支持中文化视频笔记，标题 `≤ 20` 字 0 品牌名、精炼真实人话正文自然带 1 次纯 `BrandName` + 末图边角轻印品牌名（作者自评 0 品牌名），保留全链路零外链/零 `.com`/零二维码/零微信私信扣1/零极限词硬拦截（`scripts/check_xiaohongshu.py`）、`#话题` 芯片点选、短信/扫码人工登录交接与 24h 小眼睛 7 天熔断。 |
-| `promo-inbox` | 跨平台社媒评论、提及与私信收件箱巡检与真人回复闭环（`0.1.0`，内置 Python 3 零依赖脚本 `scripts/inbox_hub.py`）：覆盖 YouTube、X、TikTok、Instagram、小红书与 Pinterest；通过读取多项目 `promo-studio` 台账与 `accounts.json` 把共享账号下的互动精准路由回对应产品事实源，内置防 AI 味/防复制粘贴/零外链/零引流机械校验、商务/法务/提示注入升级门禁、冷启动 IG/小红书 `draft-only` 保护及 7 天防封熔断。 |
+| `promo-inbox` | 跨平台社媒评论、提及与私信收件箱巡检与真人回复闭环（`0.2.0`，内置 Python 3 零依赖脚本 `scripts/inbox_hub.py`）：覆盖 YouTube、X、TikTok、Instagram、Threads、小红书与 Pinterest；通过读取多项目 `promo-studio` 台账与 `accounts.json` 把共享账号下的互动精准路由回对应产品事实源，内置防 AI 味/防复制粘贴/零外链/零引流/Threads 500 字与单标签机械校验、商务/法务/提示注入升级门禁、冷启动 IG/Threads/小红书 `draft-only` 保护及 7 天防封熔断。 |
 | `reddit-warmup` | 在已登录浏览器中通过非推广、真人语气的社区评论安全积累 Reddit 账号信誉与 Comment Karma，包含 CQS/Karma 阶梯风控、`old.reddit.com` HTML 选帖、去 AI 味写作、本地 SQLite 台账与发后 5 分钟存活熔断复查。 |
 | `reddit-inbox` | 用 Computer Use 查看 Reddit 通知、聊天和请求，分类并拟回复，核验已授权发送的回复。处理记录和用户反馈保存在本地工作区。 |
 | `everyday-human-explainer` | 先搜集优秀的现成文章、播客和视频，英文优先，经翻译校订与口播改编，制作人类日常问题解说；沿用阿苔、粗墨线平涂画风与 F2 声音，以真实音频驱动 Remotion 切镜和字幕。 |
@@ -80,10 +81,10 @@ npx skills add . --skill everyday-human-explainer --agent codex --global --yes
 npx skills add . --skill backlink-builder open-mcp-asset --agent codex --global --yes
 ```
 
-安装两层模块化多平台推广套件（`promo-studio` + 七个平级平台 Skill）：
+安装两层模块化多平台推广套件（`promo-studio` + 八个平级平台 Skill）：
 
 ```bash
-npx skills add . --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter xiaohongshu-promoter --agent codex --yes
+npx skills add . --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter threads-promoter xiaohongshu-promoter --agent codex --yes
 ```
 
 安装跨平台社媒评论与私信收件箱 Skill：
@@ -140,7 +141,7 @@ npx skills add . --skill site-seo-loop --agent codex --yes
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-安装全部二十九个 Skill：
+安装全部三十个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -151,7 +152,7 @@ npx skills add . --skill '*' --agent codex --global --yes
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
-npx skills add boh5/opc-skills --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter xiaohongshu-promoter --agent codex --yes
+npx skills add boh5/opc-skills --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter threads-promoter xiaohongshu-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill promo-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
@@ -263,22 +264,23 @@ Reddit 的帖子浏览量、赞同率和自然评论与网站第一方来源流�
 
 Skill 包里是可复用指令和模板。每位使用者的 `state.sqlite`、`learn.MD` 和 `cases.md` 放在所选工作区的 `.reddit-inbox/<profile>/`，配置名默认为 `default`。请把该目录作为私有数据保存。本仓库已在 Git 中忽略 `.reddit-inbox/`。
 
-## 模块化多平台推广套件（`promo-studio` + 七个平级平台 Skill）
+## 模块化多平台推广套件（`promo-studio` + 八个平级平台 Skill）
 
 产品推广采用对称的两层架构，兼顾“先出母内容不重复劳动”和“每个平台深度多形态运营”：
 
-1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实并优先从站内实时目录/近期热门活动/应季专题抓取高意图选题，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重（去重时自动剥离 `utm_*` 保持规范 URL 唯一）与外链 HTTP 200 / 软 404 实测，提供 `promo_hub.py tag-url` 统一生成简洁的 `utm_source=<channel>` 归因链接（避免移动端 App 内置浏览器跳 Safari/Chrome 时丢 `document.referrer` 变成 `direct`），按主题产出博主原生感多形态母素材（支持 Remotion `9:16` 短视频、本地 TTS 自然口播、停顿对齐防碰撞字幕、无版权 Lo-Fi/手工配乐、Shorts/TikTok/Reels 通用无水印纯品牌搜索收尾，以及 `16:9` 视频、`2:3` 竖图 Pin、`4:5` IG 轮播图或 `3:4` 小红书去码图卡），执行 Fail-Closed 视觉抽帧 + 成品音频双重质检（`probe-media --extract-frames --extract-audio`）与复盘一方统计 Session 剔除安全爬虫口径，最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
-2. **七个平级深度平台 Skill**（既可消费 `opc-promo-pack/v1`，也可独立单跑）：
+1. **`promo-studio`（上游内容与渠道开关中枢）**：读取项目营销事实并优先从站内实时目录/近期热门活动/应季专题抓取高意图选题，先查本地及跨项目共享渠道锁（`--channel-locks`，例如 Reddit 影子封禁时一键停掉所有共用账号项目的 Reddit，不影响其他健康渠道），执行 14 天冷却去重（去重时自动剥离 `utm_*` 保持规范 URL 唯一）与外链 HTTP 200 / 软 404 实测，提供 `promo_hub.py tag-url` 统一生成简洁的 `utm_source=<channel>` 归因链接（避免移动端 App 内置浏览器跳 Safari/Chrome 时丢 `document.referrer` 变成 `direct`），按主题产出博主原生感多形态母素材（支持 Remotion `9:16` 短视频、本地 TTS 自然口播、停顿对齐防碰撞字幕、无版权 Lo-Fi/手工配乐、Shorts/TikTok/Reels/Threads 通用无水印纯品牌搜索收尾，以及 `16:9` 视频、`2:3` 竖图 Pin、`4:5` IG/Threads 轮播图或 `3:4` 小红书去码图卡），执行 Fail-Closed 视觉抽帧 + 成品音频双重质检（`probe-media --extract-frames --extract-audio`）与复盘一方统计 Session 剔除安全爬虫口径，最终输出标准 `opc-promo-pack/v1`（`pack.json`）。
+2. **八个平级深度平台 Skill**（既可消费 `opc-promo-pack/v1`，也可独立单跑）：
    - `youtube-promoter`：Shorts、搜索向 16:9 长视频（含封面-标题自检）、长剪短切片、社区帖（外链带 `?utm_source=youtube`）；
    - `x-promoter`：对比图卡、原生短视频、3–7 条干货 Thread、Quote 热点、`f=live` 实时搜索高意图精准回复（外链与主页 Bio 带 `?utm_source=x`）；
    - `reddit-promoter`：图库帖、原生视频帖、长文教程、Play A 求助帖定制图回复（含同域名防连发、5 分钟静默删评熔断，默认干净无 UTM 规范链接）；
    - `tiktok-promoter`：9:16 原生短视频、Photo Mode 多图滑屏（全链路无外链/裸域名，开通主页链接后 Bio 带 `?utm_source=tiktok`）；
    - `pinterest-promoter`：2:3 标准 Pin、Video Pin（含域名认领前置校验、关键词标题、无刷屏标签描述、Alt 文本、Board/Topics、AI 披露与 `?utm_source=pinterest` 目标直链）；
    - `instagram-promoter`：无第三方水印 `9:16` Reels、`4:5` 竖图 Carousel（网页端显式选 `Original`/`4:5` 防误裁 `1:1`、描述性 Alt 文本、`3–5` 标签、Bio/Story 链接带 `?utm_source=instagram`）；
+   - `threads-promoter`：海外 Meta Threads（`threads.com`）对话型 `≤ 500` 字帖子、`4:5` Carousel、无水印 `9:16` 短视频、短串文、Quote 与精准回复（严格 `≤ 1` 原生 Topic Tag、主帖无链 + 自回复 `?utm_source=threads`、发前必填 Alt 文本、与 IG 联动的冷启动限频与 7 天熔断）；
    - `xiaohongshu-promoter`：按需启用的小红书中文推广，默认 `3:4` 图文笔记并支持中文化视频笔记（`≤ 20` 字标题、全链路零外链/零裸域名/零二维码/零站外引流词与极限词、`#话题` 下拉点选芯片、短信/扫码登录交接与 24h 小眼睛诊断）。
 
 ```text
-用 $promo-studio 检查各渠道开关（加载共享渠道锁），结合项目营销文档挑一个近 14 天没做过的选题，实测外链返回 HTTP 200，产出并质检母素材包，再按已启用渠道交给 youtube-promoter / x-promoter / reddit-promoter / tiktok-promoter / pinterest-promoter / instagram-promoter / xiaohongshu-promoter 各自原生适配与校验。本轮仅干跑试测，不要真的发布。
+用 $promo-studio 检查各渠道开关（加载共享渠道锁），结合项目营销文档挑一个近 14 天没做过的选题，实测外链返回 HTTP 200，产出并质检母素材包，再按已启用渠道交给 youtube-promoter / x-promoter / reddit-promoter / tiktok-promoter / pinterest-promoter / instagram-promoter / threads-promoter / xiaohongshu-promoter 各自原生适配与校验。本轮仅干跑试测，不要真的发布。
 ```
 
 请将 `.promo-studio/`、`.promo-inbox/`、`.promo-channels.json` 与 `.local/promo-packs/` 保持私有并在 Git 中忽略。多项目共用同一套浏览器账号时，发帖定时任务建在各自项目下（错开 3–5 小时）并共用同一份 `--channel-locks`；评论与私信处理则在统一的 ops 工作区建 **1 个 `promo-inbox` 定时任务**，一次扫完所有共享号并按帖子归属精准路由回各自产品事实源。

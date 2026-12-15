@@ -1,6 +1,6 @@
 # OPC Skills
 
-OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with zero-friction product UX and dual-audience SEO/AI content design, research-first engineering proposals (`deep-proposal`) and verified end-to-end delivery (`ship-flow`), GA4 + self-hosted Umami site analytics standardization, backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, Pinterest, Instagram, and Xiaohongshu promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
+OPC Skills is an open-source collection of agent Skills for one-person companies and small teams. It combines product-opportunity and SEO research with zero-friction product UX and dual-audience SEO/AI content design, research-first engineering proposals (`deep-proposal`) and verified end-to-end delivery (`ship-flow`), GA4 + self-hosted Umami site analytics standardization, backlink acquisition, source-backed AI/technology topic discovery, X writing, modular multi-platform product promotion (`promo-studio` + dedicated YouTube, X, Reddit, TikTok, Pinterest, Instagram, Threads, and Xiaohongshu promoters), Reddit account warmup, Reddit inbox triage, and illustrated explainer video production. A promising signal is not proof of a profitable market, and a popular headline is not proof of its claims.
 
 [简体中文](README.zh-CN.md)
 
@@ -32,13 +32,14 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `tiktok-promoter` | Overseas TikTok product promotion prioritizing `18–28s` TTS `9:16` native short videos (`video` default over `photo-mode`), separating clean-context authoring (`voice-and-formats.md`) from Studio ops (`publishing-ops.md`), pairing full-chain zero-URL/zero-bare-domain/`##`/unauthorized-bio-link gates with 1× natural plain `BrandName` in caption + closing visual, mandatory Studio hashtag autocomplete selection, mandatory audio, realistic-only AIGC disclosure, mobile fallback, and 24h retention/search audits. |
 | `pinterest-promoter` | Evergreen Pinterest visual-search promotion across `2:3` Standard Pins and Video Pins, with mandatory Domain Claim pre-flight checks, zero URL shorteners, front-loaded SEO titles, concise 1–3 sentence natural descriptions naming `BrandName`, verified direct `?utm_source=pinterest` destination URLs, alt text, board/tagged-topic mapping, non-AI visual preference, and conservative 14-day Fresh-Pin pacing. |
 | `instagram-promoter` | Overseas Instagram product promotion across `4:5` portrait Carousels (default for saveable visual guides and comparisons) and watermark-free `18–28s` `9:16` Reels, separating clean-context authoring (`voice-and-formats.md`) from Web publishing ops (`publishing-ops.md`), with `accounts.json` binding, shared-account pacing, verified IG Web `Original`/`4:5`/`9:16` crop guards, zero-URL caption hygiene paired with 1× natural plain `BrandName` + Bio/Story `?utm_source=instagram` attribution, descriptive per-slide alt text, realistic-only AI disclosure, and `scripts/check_instagram.py`. |
+| `threads-promoter` | Overseas Meta Threads (`threads.com`) product promotion across `4:5` Carousels, `visual-post`, watermark-free `18–28s` `9:16` `native-video`, conversational `text-post`, short `thread` chains, `quote-post`, and `listening-reply`, separating clean-context authoring (`voice-and-formats.md`) from Web publishing ops (`publishing-ops.md`), enforcing `≤ 500`-char + emoji UTF-8 byte budgets, strict `0–1` native topic tags (blocking `.`/`&` and Instagram-style multi-hashtag stacks), linkless `main_post` + clickable `?utm_source=threads` `self_reply`, pre-publish Alt text, IG-linked cold-account pacing & 7-day circuit breaking, and `scripts/check_threads.py`. |
 | `xiaohongshu-promoter` | Simplified Chinese Xiaohongshu (`小红书`) product promotion across `3:4` Image Notes (`图文笔记`, default) and Chinese-localized Video Notes (`视频笔记`), separating clean-context authoring (`voice-and-formats.md`) from Creator Platform ops (`publishing-ops.md`), with `audience_locales` market-fit routing (no forced translation of Western-only topics), `accounts.json` binding, shared-account pacing, `≤ 20`-char brandless titles, concise human bodies with 1× natural plain `BrandName`, full-chain zero-URL/zero-domain/zero-QR/zero-WeChat-bait/zero-superlative linting (`scripts/check_xiaohongshu.py`), autocomplete `#话题` chips, SMS/QR login handoff, and 24h `小眼睛` audit. |
-| `promo-inbox` | Cross-platform social media comments, mentions, and DM inbox triage and human reply workflow across YouTube, X, TikTok, Instagram, Xiaohongshu, and Pinterest (`scripts/inbox_hub.py`, Python 3 stdlib): routes shared-account interactions back to the exact registered project via `promo-studio` dispatches and `accounts.json`, checks replies against platform link/redirect/ad-law and anti-AI/anti-copy-paste gates, escalates high-risk/business/legal/prompt-injection items to `needs-user`, protects cold IG/Xiaohongshu accounts with `draft-only` defaults, and maintains local SQLite dedup and 7-day anti-ban circuit breakers. |
+| `promo-inbox` | Cross-platform social media comments, mentions, and DM inbox triage and human reply workflow across YouTube, X, TikTok, Instagram, Threads, Xiaohongshu, and Pinterest (`scripts/inbox_hub.py`, Python 3 stdlib): routes shared-account interactions back to the exact registered project via `promo-studio` dispatches and `accounts.json`, checks replies against platform link/redirect/ad-law and anti-AI/anti-copy-paste gates, escalates high-risk/business/legal/prompt-injection items to `needs-user`, protects cold IG/Threads/Xiaohongshu accounts with `draft-only` defaults, and maintains local SQLite dedup and 7-day anti-ban circuit breakers. |
 | `reddit-warmup` | Builds authentic Reddit account credibility and Comment Karma through non-promotional commenting in a signed-in browser, with CQS/Karma-tier discipline, `old.reddit.com` HTML discovery, anti-AI voice rules, local SQLite state, and 5-minute survival audits. |
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The twenty-nine directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The thirty directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -82,10 +83,10 @@ Install the backlink and open-data + MCP asset workflows:
 npx skills add . --skill backlink-builder open-mcp-asset --agent codex --global --yes
 ```
 
-Install the modular multi-platform promotion suite (`promo-studio` + seven platform Skills):
+Install the modular multi-platform promotion suite (`promo-studio` + eight platform Skills):
 
 ```bash
-npx skills add . --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter xiaohongshu-promoter --agent codex --yes
+npx skills add . --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter threads-promoter xiaohongshu-promoter --agent codex --yes
 ```
 
 Install the cross-platform social inbox Skill:
@@ -142,7 +143,7 @@ Install the research-first proposal and end-to-end delivery workflow Skills:
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-Install all twenty-nine Skills:
+Install all thirty Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -153,7 +154,7 @@ Install directly from the public GitHub repository:
 ```bash
 npx skills add boh5/opc-skills --skill product-opportunity-finder --agent codex --global --yes
 npx skills add boh5/opc-skills --skill seo-idea-finder --agent codex --global --yes
-npx skills add boh5/opc-skills --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter xiaohongshu-promoter --agent codex --yes
+npx skills add boh5/opc-skills --skill promo-studio youtube-promoter x-promoter reddit-promoter tiktok-promoter pinterest-promoter instagram-promoter threads-promoter xiaohongshu-promoter --agent codex --yes
 npx skills add boh5/opc-skills --skill promo-inbox --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-warmup --agent codex --yes
 npx skills add boh5/opc-skills --skill reddit-inbox --agent codex --yes
@@ -292,17 +293,18 @@ The installed package carries reusable instructions and templates. Each installa
 Product promotion uses a symmetric two-layer architecture so every platform gets deep, multi-format operations without repeating topic discovery or media QA:
 
 1. **`promo-studio`** (upstream hub): checks local and optional shared account-level channel locks (`--channel-locks`, e.g., pausing `reddit` across all projects during a shadowban without blocking healthy platforms), selects demand-first timely topics from live product catalogs/events/seasonal hubs with 14-day cooldown deduplication (stripping `utm_*` for canonical dedupe), verifies live HTTP `200` URLs (blocking soft-404s and `/login` redirects), provides `promo_hub.py tag-url` for clean `utm_source=<channel>` attribution (preventing mobile in-app browser handoffs to Safari/Chrome from dropping `document.referrer` into `direct`), produces creator-native organic master assets (`9:16` Remotion short videos with local TTS, pause-aligned captions, clean royalty-free Lo-Fi/craft audio beds, and TikTok-safe plain brand-search closes, plus `16:9` video, `2:3` Pin, or comparison stills), enforces fail-closed dual-sensory QA (`probe-media --extract-frames --extract-audio`) and post-publish bot-crawler UTM filtering, and emits a validated `opc-promo-pack/v1` bundle (`pack.json`).
-2. **Seven equal platform Skills** (each self-contained and standalone-usable, or fed by `opc-promo-pack/v1`):
+2. **Eight equal platform Skills** (each self-contained and standalone-usable, or fed by `opc-promo-pack/v1`):
    - `youtube-promoter` (Shorts, 16:9 searchable videos with thumbnail-title checks, long-to-Shorts clips, Community Posts; `?utm_source=youtube`)
    - `x-promoter` (visual cards, native videos, 3–7 tweet threads, quote tweets, `f=live` high-intent listening replies; `?utm_source=x`)
    - `reddit-promoter` (galleries, native videos, text walkthroughs, Play A custom-image replies with `<200`-Karma anti-burst limits, 5-minute `[ Removed by Reddit ]` circuit breakers, and clean UTM-free canonical URLs by default)
    - `tiktok-promoter` (9:16 videos, swipeable Photo Mode carousels, `?utm_source=tiktok` profile bio link while keeping captions/overlays/comments free of URLs and bare domains)
    - `pinterest-promoter` (2:3 Standard Pins, Video Pins with alt text, board/tagged topics, honest AI disclosure, and `?utm_source=pinterest` destination URLs on claimed domains)
    - `instagram-promoter` (watermark-free `9:16` Reels and `4:5` portrait Carousels with `Original`/`4:5` web crop guards, alt text, `3–5` hashtags, and `?utm_source=instagram` bio/Story links)
+   - `threads-promoter` (conversational `≤ 500`-char posts, `4:5` carousels, watermark-free `9:16` videos, short chains, quote posts, and helpful replies with `≤ 1` native topic tag, `?utm_source=threads` self-reply links, pre-publish alt text, and IG-linked cold-account pacing)
    - `xiaohongshu-promoter` (opt-in Simplified Chinese `3:4` Image Notes and localized Video Notes with `≤ 20`-char titles, strict zero-URL/zero-domain/zero-QR-code/zero-redirect compliance, and `#话题` autocomplete chips)
 
 ```text
-Use $promo-studio to check enabled channels (honoring our shared channel-locks file), select a fresh topic from .agents/product-marketing.md, verify all URLs return HTTP 200, produce and QA master assets, and hand off the opc-promo-pack/v1 bundle to each enabled platform promoter (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter, instagram-promoter, xiaohongshu-promoter). Keep this run dry-run only — do not publish.
+Use $promo-studio to check enabled channels (honoring our shared channel-locks file), select a fresh topic from .agents/product-marketing.md, verify all URLs return HTTP 200, produce and QA master assets, and hand off the opc-promo-pack/v1 bundle to each enabled platform promoter (youtube-promoter, x-promoter, reddit-promoter, tiktok-promoter, pinterest-promoter, instagram-promoter, threads-promoter, xiaohongshu-promoter). Keep this run dry-run only — do not publish.
 ```
 
 Keep `.promo-studio/`, `.promo-inbox/`, `.promo-channels.json`, and `.local/promo-packs/` private and ignored in Git. When running recurring daily schedules across multiple projects sharing one set of browser accounts, place each publishing schedule in its own project (staggered by 3–5 hours) pointing to the same `--channel-locks` file, and run **one unified `promo-inbox` schedule** in a central ops workspace so shared accounts are scanned once and routed cleanly back to each project's product facts.
