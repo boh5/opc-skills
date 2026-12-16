@@ -1203,6 +1203,30 @@ class PlatformLintersTest(unittest.TestCase):
             tvg = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
             self.assertTrue(tvg["ok"])
 
+            # Optional brand_name warns if buried below Line 1 (folded behind mobile ...more) and passes cleanly on Line 1
+            tt_folded_brand = dict(
+                tt_vid_good,
+                brand_name="CraftDemo",
+                ai_modified=False,
+                ai_realistic_media=False,
+            )
+            tf.write_text(json.dumps(tt_folded_brand, ensure_ascii=False), encoding="utf-8")
+            tf_warn = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
+            self.assertTrue(tf_warn["ok"])
+            self.assertTrue(tf_warn["metrics"]["brand_in_caption"])
+            self.assertFalse(tf_warn["metrics"]["brand_in_first_line"])
+            self.assertTrue(any("below Line 1" in w for w in tf_warn["warnings"]))
+
+            tt_line1_brand = dict(
+                tt_folded_brand,
+                caption='Turn a pet photo into a 1:1 craft grid (Google "CraftDemo" free)\n\n#CraftPatterns #DIYProjects #GridArt',
+            )
+            tf.write_text(json.dumps(tt_line1_brand, ensure_ascii=False), encoding="utf-8")
+            tl1_ok = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
+            self.assertTrue(tl1_ok["ok"])
+            self.assertTrue(tl1_ok["metrics"]["brand_in_first_line"])
+            self.assertEqual(tl1_ok["warnings"], [])
+
             # Hard errors on full-chain OCR/ASR/author-comment off-platform links, bare domains, and slide_texts bare domains
             tt_ocr_bad = dict(tt_vid_good)
             tt_ocr_bad["hook_0_3s"] = "Check craftdemo.test for grids"

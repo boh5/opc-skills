@@ -327,6 +327,22 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
         elif len(tags) == 0:
             warnings.append("caption has 0 hashtags (add 2-5 targeted niche tags via TikTok Studio autocomplete)")
 
+        brand_name = str(data.get("brand_name", "")).strip()
+        if brand_name:
+            bn_low = brand_name.lower()
+            cap_low = caption.lower()
+            first_low = first_line.lower()
+            metrics["brand_in_caption"] = bn_low in cap_low
+            metrics["brand_in_first_line"] = bn_low in first_low
+            if bn_low not in cap_low:
+                warnings.append(
+                    f"caption does not mention plain brand_name '{brand_name}' (include plain '{brand_name}' or a 'Google \"{brand_name}\"' search cue without .com so viewers know what to search)"
+                )
+            elif bn_low not in first_low:
+                warnings.append(
+                    f"brand_name '{brand_name}' appears only below Line 1 of caption (mobile TikTok folds captions after Line 1 — move plain '{brand_name}' before the fold so non-expanding viewers still see it)"
+                )
+
     content_lang = str(data.get("content_language", "en")).strip().lower()
     review_lang = str(data.get("review_language", "")).strip().lower()
     if review_lang and content_lang and review_lang != content_lang:

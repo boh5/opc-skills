@@ -20,19 +20,22 @@ Real platform data confirms that **clean product motion + natural local TTS narr
 - **Target length: `18–28s` (`45–70` spoken words max).** One video = **one sharp tension or contrast** (e.g. Option A vs. Option B, raw broken output vs. clean fix, frustrating old step vs. instant result). Never pack 3 tiers + a second unrelated feature into one Short.
 - **Fact Ceiling (≤ 2 everyday numbers):** translate technical specs into lived human experience (*"24 flat rows of heads"* instead of *"0° flat turf at 1.2 m eye height"*; *"11 threads you barely use"* instead of *"11 orphan skeins < 25 sts"*).
 - **Ban infomercial openers & forced polls:** never start with *"Going to X?"* / *"Turning a photo into Y?"* and never end every clip with *"A, B, or C? Comment below!"*. Open directly inside the frustration, surprise, or contrast.
-- **Visual cleanliness (Zero Ad-Slop HUD):**
-  - **NO** permanent top-left brand/category pill (`• 3D Seat View · ...`) stamped over the whole video.
+- **Visual cleanliness (Zero Ad-Slop HUD — without hiding the brand):**
+  - **NO** bulky opaque top-left SaaS/category pill (`• 3D Tool · ...`) stamped over the video.
   - **NO** bordered monospace telemetry boxes (`~103 m · 0° FLAT · 1.2 m HIGH`).
   - **NO** white modal popup dialog fading out the video at the end.
   - Use **full-bleed real product capture / screen recording / 3D motion** from **Frame 0**, **1 clean native-style text hook** in the upper safe zone (`y: 220–400px`, `≤ 9` words), and clean centered outlined captions (`2–4` words/chunk, `bottom: 370–430px`).
-- **Clear searchable `BrandName` close (last `2–3s`, no `.com` on TikTok/IG masters):**
-  - Because mobile Shorts and TikTok links are non-clickable, viewers must immediately know what to search. Show a crisp, uncluttered **`BrandName`** credit in the final `2–3s` (legible at mobile scale over the live visual — no giant popup modal) and mention **`BrandName`** once casually in the closing spoken sentence (`"...checked this free on StageView"` / `"...made it free on CraftGrid"`).
-  - Omit `.com`, `https://`, and `"link in bio"` in frames, captions, and speech on any master shared with TikTok or Instagram so OCR/ASR never flags off-platform redirects.
+- **Retention-safe multi-touch brand visibility & actionable Google search cue (never bury `BrandName` in the final 2 seconds):**
+  - Short-form feeds drop `50–75%` of viewers before the ending, and viewers who only see a bare brand name often fail to realize it is a free web tool (searching the App Store instead of the web). Solve both cleanly without hurting 3-second hold rate or triggering off-platform link filters:
+    1. **Subtle persistent plain-text wordmark (from early frames onward):** place a clean, **borderless** plain-text **`BrandName`** micro-wordmark (subtle white text with crisp dark drop shadow, zero opaque pill/border, zero `.com`, inside the safe zone away from the right action rail and bottom caption zone) so viewers who stay even 2–3 seconds — or screenshot/share a frame — passively absorb the brand.
+    2. **Early-mid spoken reveal (`~4–10s`, at the payoff/solution pivot — NOT second 0):** keep `0–4s` strictly on the human problem/hook to protect retention. Mention plain **`BrandName`** casually in speech right when cutting to the reveal/fix/demo (*"Pulled this up on BrandName..."* / *"Loaded it into BrandName and..."*) so mid-video viewers hear the tool name before drop-off.
+    3. **Unrushed closing hold (`3–4s` minimum) with explicit Google search action cue:** never cut the video abruptly the moment the brand appears. Hold a crisp, uncluttered **`BrandName`** + **`Search "<BrandName>" on Google`** (or **`Google "<BrandName>" · free`**) overlay over active closing motion for **`3–4s`** (pad `--end-hold 1.8`–`2.5` after the final spoken word so viewers can comfortably read it), paired with a natural closing spoken cue (*"Google BrandName to try it free"*).
+  - Omit `.com`, `https://`, and `"link in bio"` in frames, captions, and speech on any master shared with TikTok or Instagram so OCR/ASR never flags off-platform redirects. (On **Xiaohongshu**, omit `"Google"` / search-engine redirect phrases as well to comply with off-platform anti-redirect rules.)
 
 ### Rotate Across 3 Video Framing Setups (Avoid Repetitious-Content Filters)
-1. **A-vs-B Visual Contrast (`18–25s`):** Frame-0 motion on the trap/bad default (`0–7s`) → hard cut to the clean winner (`7–17s`) → `3–5s` 50/50 split motion + clean `BrandName` credit.
-2. **Real Browser / Mobile Cursor Demo (`15–22s`):** Live captured screen recording (`390×844` mobile or zoomed desktop viewport) showing the actual click, toggle, upload, or instant output in real time + casual first-person voiceover.
-3. **POV Friction-to-Payoff (`18–26s`):** Opens straight on the relatable pain/absurdity, quick visual highlight of the flaw, immediate cut to the clean fix on `BrandName`.
+1. **A-vs-B Visual Contrast (`18–28s`):** Frame-0 motion on the trap/bad default (`0–6s`) → hard cut to the clean winner with natural mid-video `BrandName` mention (`6–17s`) → `3.5–5s` 50/50 split motion with unrushed **`BrandName` + `Search "<BrandName>" on Google`** hold.
+2. **Real Browser / Mobile Cursor Demo (`16–24s`):** Live captured screen recording (`390×844` mobile or zoomed desktop viewport) showing the actual click, toggle, upload, or instant output in real time + casual first-person voiceover naming `BrandName` at the payoff + `3–4s` unrushed Google-search close.
+3. **POV Friction-to-Payoff (`18–28s`):** Opens straight on the relatable pain/absurdity (`0–4s`), quick visual highlight of the flaw, immediate cut to the clean fix on `BrandName` (`~5–10s`), finishing with a `3–4s` unrushed **`Search "<BrandName>" on Google`** hold.
 
 ### Primary YouTube Format: `16:9` GEO Explainer (`60–180s`, `1920×1080`)
 Shorts (`9:16`, `18–28s`) optimize for feed reach, while Google Search and AI answer engines (Google AI Overviews, Gemini, ChatGPT, Perplexity) cite YouTube's **text layer** (question-shaped title, verified `.srt` transcript/captions, `≥ 3` chapters, structured description summary, and clickable pinned comment) — and mobile Shorts disable clickable description/comment URLs unless bridged via `Related Video`. Therefore, make **`16:9` GEO `video` the primary YouTube format**:
@@ -57,7 +60,7 @@ Instead of dark-mode Tailwind SaaS bento grids (which trigger instant ad blindne
 - Zero fake `1/5` slide counters baked into corners (platforms render their own counters).
 - Zero legal/non-affiliation footers (`不售票` / `Independent tool, not affiliated with...`) stamped onto social slides.
 - Zero QR codes, `.com` export footers, or third-party watermarks (TikTok/CapCut/Douyin) on Instagram or Xiaohongshu images.
-- Keep a subtle, clean plain **`BrandName`** credit on the final slide corner (no `.com`, no QR) so saved/reposted carousels remain searchable.
+- On **overseas carousels (Instagram `4:5`):** add a subtle, borderless plain **`BrandName`** micro-credit on **Slide 1** (so viewers who save or stop at Slide 1 still absorb the brand) AND a clean **`Search "<BrandName>" on Google`** credit on the final slide corner (no `.com`, no QR, no dark box). On **Xiaohongshu (`3:4`)**, keep only a subtle plain **`BrandName`** on the final slide corner (no search-engine redirect cues).
 
 ---
 
@@ -82,9 +85,9 @@ python3 scripts/build_video_timeline.py \
   --out-vo ./public/audio/vo.wav \
   --out-timeline ./public/audio/timeline.json \
   --tempo 1.10 \
-  --end-hold 1.0
+  --end-hold 2.0
 ```
-Keep captions `2–4` words/chunk inside safe bounds (`left: 110, right: 110, bottom: 370–430px`), `gap: "6px 22px"`, `scale(1.05)` active word, dark stroke `2.5px rgba(0,0,0,0.9)` (`paintOrder: "stroke fill"`), and **offline local system fonts only** (never remote `@remotion/google-fonts` fetches).
+Keep captions `2–4` words/chunk inside safe bounds (`left: 110, right: 110, bottom: 370–430px`), `gap: "6px 22px"`, `scale(1.05)` active word, dark stroke `2.5px rgba(0,0,0,0.9)` (`paintOrder: "stroke fill"`), and **offline local system fonts only** (never remote `@remotion/google-fonts` fetches). Use `--end-hold 1.8`–`2.5` so the closing `BrandName` + `Search "<BrandName>" on Google` hold stays clearly readable for **`3–4s`** total instead of cutting off abruptly right after the last spoken word.
 
 ### Step C — Clean Royalty-Free BGM & Standardized H.264 Export
 ```bash

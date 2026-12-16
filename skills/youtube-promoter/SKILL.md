@@ -3,7 +3,7 @@ name: youtube-promoter
 description: >-
   Plan, script, package, lint, upload when authorized, and verify YouTube product promotion across Shorts (9:16), long-form 16:9 videos, long-to-Shorts clips, and Community Posts from opc-promo-pack/v1 or standalone (Google login/Brand Account binding, Line-1 GEO URLs, realistic-only AI disclosure, exact PUBLIC selector). Do not use for cross-channel orchestration/locks (promo-studio), other social platforms, or Douyin explainers.
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # YouTube Promoter
@@ -18,12 +18,12 @@ Operate YouTube as a discovery, search, and GEO (Google AI Overviews / Perplexit
   - **Multi-run schedules (e.g., 3×/week Mon/Wed/Fri):** allocate the **majority (`>= 2×/week`, e.g., Mon & Wed) to `16:9` GEO `video` (`60–180s`)** and cap **`shorts` at `<= 1×/week` (e.g., Fri)**, attaching `Related Video` (`related_video_url`) on each Short to point back to a relevant `16:9` GEO video on the channel.
   - **Single-run weekly schedules (`1×/week`):** default YouTube to `16:9` GEO `video` (at least 2 of every 3 weeks `16:9`, never Shorts-only).
   - **Zero-`16:9` bootstrap rule:** never publish Shorts while the channel still has `0` live `16:9` GEO videos — ship at least one `16:9` GEO video first so search/AI indexing starts immediately and Shorts have a clickable `Related Video` target. Also link the official YouTube channel in the website's `Organization.sameAs` schema.
-- **Direct upload (only when explicitly authorized):** load [publishing-ops.md](references/publishing-ops.md), verify BOTH active Google login email AND channel/Brand Account ID against `accounts.json`, confirm `media_qa_passed: true` & `has_audio: true`, reserve `send-pending`, publish via exact `tp-yt-paper-radio-button[name="PUBLIC"]`, and verify creator + logged-out visibility.
+- **Direct upload (only when explicitly authorized):** load [publishing-ops.md](references/publishing-ops.md), verify BOTH active Google login email AND channel/Brand Account ID against `accounts.json`, confirm `media_qa_passed: true` & `has_audio: true`, reserve `send-pending`, publish via exact `tp-yt-paper-radio-button[name="PUBLIC"]`, **re-verify the active `www.youtube.com` avatar/`@handle` matches `target_handle` before posting any watch-page first/pinned comment (and read back the posted author handle)**, and verify creator + logged-out visibility.
 
 ## 2. Link, brand & disclosure contract
 
 - **Description Line 1 MUST carry 1 verified `?utm_source=youtube` URL** + crisp label (GEO + desktop clickable). Keep Shorts descriptions lean (`1` external URL on Line 1, **no forced chapter lists on `< 60s` Shorts**). On `16:9` `video`, include a **bulleted plain-text key-takeaways summary**, `>= 3` sub-question chapters starting at `0:00`, and uploaded/verified captions (`captions_path` `.srt` or `transcript_verified: true`) so AI crawlers read exact product names and numbers cleanly.
-- **Pinned comment & Related Video bridge:** long-form `video` MUST include a concise numbered summary + clickable `?utm_source=youtube` URL in `pinned_comment` (indexed as an extra liftable text block); for `shorts` (where mobile comment URLs are non-clickable), keep `pinned_comment` link-free or omit it, and rely on **clear `2–3s` on-screen `BrandName` close** + Line-1 URL + **`Related Video` (`related_video_url`) linking to a matching `16:9` GEO video on the channel**.
+- **Pinned comment & Related Video bridge:** long-form `video` MUST include a concise numbered summary + clickable `?utm_source=youtube` URL in `pinned_comment` (indexed as an extra liftable text block); for `shorts` (where mobile comment URLs are non-clickable), keep `pinned_comment` link-free or omit it, and rely on **subtle persistent borderless `BrandName` wordmark + mid-video spoken mention + unrushed `3–4s` `Search "<BrandName>" on Google` close** + Line-1 URL + **`Related Video` (`related_video_url`) linking to a matching `16:9` GEO video on the channel**.
 - **Disclosures quarantine:** YouTube Description bottom is the ONE social surface where honest 1-line independence/limitation disclosures belong cleanly (never cluttering titles or Shorts hooks).
 - **Lint gate:** save `youtube.json` and pass `python3 scripts/check_youtube.py --file <json> [--for-publish]`.
 
