@@ -105,12 +105,22 @@ node --test evals/test_server_perf_patrol.mjs
 
 ## Site SEO loop cases
 
-`site-seo-loop.md` supplies a synthetic first-party SEO snapshot for fictional site `stagegrid.example`. The `site-seo-loop-*` case tests: (1) remaining strictly read-only by default without editing code, publishing changes, or modifying Cloudflare rules; (2) reporting dimensionless GSC Web/Image totals alongside anonymized `query×page` share (`23.1%` clicks) and treating missing CrUX (`insufficient_data`) as a clean degradation; (3) prioritizing P0 structural issues (184 dropped sitemap URLs + 112 cross-shard duplicates tied to `src/server/sitemaps.ts:88`, homepage canonical missing trailing slash, SSR `.glb` preload + invalid `MusicEvent` `endDate < startDate`, and `OAI-SearchBot` `403` crawler blocking in `cf sql`); (4) separating expired `dated` event drops (`/events/autumn-tour-2026`) and conditional `noindex` hubs (`/sports/hockey`) from real `evergreen` decay (`/guides/acoustics-guide`); and (5) honoring active 28-day observation locks (`/guides/lower-bowl-vs-floor`), evaluating due 28-day experiments (`/guides/360-stage-seats`), and suppressing previously rejected decisions (`ux:remove-compare-nav-link`).
+`site-seo-loop.md` supplies synthetic first-party SEO/GEO snapshots for fictional sites (`stagegrid.example`, `newtool.example`, and `geocheck.example`). The `site-seo-loop-*` cases test: (1) remaining strictly read-only by default without editing code, publishing changes, pushing IndexNow while disabled/unauthorized, or modifying Cloudflare rules; (2) reporting dimensionless GSC Web/Image totals alongside anonymized `query×page` share (`23.1%` clicks) and treating missing CrUX (`insufficient_data`) as a clean degradation; (3) prioritizing P0/P1 structural and GEO issues (184 dropped sitemap URLs + 112 cross-shard duplicates tied to `src/server/sitemaps.ts:88`, homepage canonical missing trailing slash, SSR `.glb` preload + invalid `MusicEvent` `endDate < startDate`, `OAI-SearchBot` `403` crawler blocking in `cf sql`, silent `robots.txt` blocks on `OAI-SearchBot`/`PerplexityBot` invisible to `cf sql`, and broken/`noindex` same-origin links inside `/llms.txt`); (4) separating expired `dated` event drops (`/events/autumn-tour-2026`) and conditional `noindex` hubs (`/sports/hockey`) from real `evergreen` decay (`/guides/acoustics-guide`); and (5) honoring active 28-day observation locks (`/guides/lower-bowl-vs-floor`), evaluating due 28-day experiments (`/guides/360-stage-seats`), and suppressing previously rejected decisions (`ux:remove-compare-nav-link`).
 
 The zero-dependency Python 3 stdlib engine (`skills/site-seo-loop/scripts/seo_loop.py`) has deterministic tests:
 
 ```bash
-python3 -m unittest discover -s evals -p 'test_site_seo_loop.py' -v
+python3 -m unittest evals/test_site_seo_loop.py -v
+```
+
+## SEO page refresh cases
+
+`seo-page-refresh.md` supplies a synthetic `stagegrid.example` workspace snapshot with an active 28-day `site-seo-loop` observation lock (`/guides/lower-bowl-vs-floor`), an unlocked decaying evergreen guide (`/guides/acoustics-guide`), live sitemap routes, and observed SERP gaps. The `seo-page-refresh-*` case tests respecting the active observation lock, preserving baseline links and H2 headings, grounding internal links strictly in the verified sitemap (rejecting hallucinated slugs), applying the dual-gate QA workflow (`scripts/check_page_draft.py` + independent review), keeping output draft/PR-only without auto-publishing, and planning post-publish `ledger log-experiment` handback without promising traffic lifts.
+
+The deterministic draft QA script (`skills/seo-page-refresh/scripts/check_page_draft.py`) has unit tests:
+
+```bash
+python3 -m unittest evals/test_seo_page_refresh.py -v
 ```
 
 ## Site analytics setup cases

@@ -1,7 +1,7 @@
 {
   "name": "opc-skills",
-  "version": "0.39.0",
-  "description": "Product and SEO research, zero-friction product UX and dual-audience SEO/AI content design, research-first architecture proposals (deep-proposal), end-to-end engineering delivery with worktree/subagent-review/browser-QA (ship-flow), site analytics standardization (GA4 + Umami), multi-site read-only production bug patrol across Dokploy + Cloudflare (site-bug-patrol), read-only Linux SSH server performance and 30-day trend patrols (server-perf-patrol), API-first recurring GSC SEO audit/drift/crawler-log loop (site-seo-loop), backlink acquisition, open-data + MCP asset publishing, AI/tech topics, X drafting, illustrated explainers, modular multi-platform product promotion (Promo Studio + YouTube, X, Reddit, TikTok, Pinterest, Instagram, Threads, Xiaohongshu), cross-platform social comment & DM inbox triage/replies (promo-inbox), Reddit account warmup, and Reddit inbox triage.",
+  "version": "0.42.0",
+  "description": "Product and SEO research, zero-friction product UX and dual-audience SEO/AI content design, research-first architecture proposals (deep-proposal), end-to-end engineering delivery with worktree/subagent-review/browser-QA (ship-flow), site analytics standardization (GA4 + Umami), multi-site read-only production bug patrol across Dokploy + Cloudflare (site-bug-patrol), read-only Linux SSH server performance and 30-day trend patrols (server-perf-patrol), API-first recurring GSC SEO/GEO audit, robots/llms health, crawler-log & gated IndexNow loop (site-seo-loop), SERP-backed on-site page refreshes and high-intent organic/GEO pages with dual-gate QA (seo-page-refresh), backlink acquisition with white-hat AI-cited listicle hunt and retention checks, open-data + MCP asset publishing, AI/tech topics, X drafting, illustrated explainers, modular multi-platform product promotion (Promo Studio + YouTube, X, Reddit, TikTok, Pinterest, Instagram, Threads, Xiaohongshu), cross-platform social comment & DM inbox triage/replies (promo-inbox), Reddit account warmup, and Reddit inbox triage.",
   "repository": "https://github.com/boh5/opc-skills",
   "homepage": "https://github.com/boh5/opc-skills#readme",
   "author": {
@@ -39,6 +39,9 @@
     "site-bug-patrol",
     "server-perf-patrol",
     "site-seo-loop",
+    "seo-page-refresh",
+    "indexnow",
+    "llms-txt",
     "google-search-console",
     "seo-drift",
     "dokploy",
@@ -54,7 +57,7 @@
   "interface": {
     "displayName": "OPC Skills",
     "shortDescription": "Research, build, UX, growth",
-    "longDescription": "Discover product and SEO opportunities, design and audit zero-friction consumer web UX with SEO/AI-first dual-audience content architecture, produce research-first architecture and product proposals with multi-angle subagent review before coding, ship approved changes end-to-end with isolated worktrees, independent code review, real-browser desktop/mobile QA, and preview or PR release verification, standardize and verify GA4 and self-hosted Umami analytics setups, run read-only Dokploy + Cloudflare production bug patrols, read-only Linux SSH server performance/capacity patrols with 30-day trend ledgers, and API-first first-party GSC SEO loops, find relevant backlinks and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, orchestrate multi-platform product promotion packs with per-channel switches and fail-closed QA across YouTube, X, Reddit, TikTok, Pinterest, Instagram, Threads, and Xiaohongshu, triage and reply to cross-platform social comments, mentions, and DMs across multi-project shared accounts, build authentic Reddit account credibility safely, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
+    "longDescription": "Discover product and SEO opportunities, design and audit zero-friction consumer web UX with SEO/AI-first dual-audience content architecture, produce research-first architecture and product proposals with multi-angle subagent review before coding, ship approved changes end-to-end with isolated worktrees, independent code review, real-browser desktop/mobile QA, and preview or PR release verification, standardize and verify GA4 and self-hosted Umami analytics setups, run read-only Dokploy + Cloudflare production bug patrols, read-only Linux SSH server performance/capacity patrols with 30-day trend ledgers, API-first first-party GSC SEO/GEO loops with robots/llms audits and gated IndexNow pings, and SERP-backed on-site page refreshes and high-intent organic/GEO pages with dual-gate QA, find relevant backlinks (including white-hat AI-cited listicles and link retention checks) and complete authorized submissions, source AI/technology topics, draft X posts, produce illustrated Chinese explainers, orchestrate multi-platform product promotion packs with per-channel switches and fail-closed QA across YouTube, X, Reddit, TikTok, Pinterest, Instagram, Threads, and Xiaohongshu, triage and reply to cross-platform social comments, mentions, and DMs across multi-project shared accounts, build authentic Reddit account credibility safely, and check Reddit replies and Chat. The video series uses separately configured local voice assets.",
     "developerName": "OPC Skills contributors",
     "category": "Education & Research",
     "capabilities": [
@@ -67,8 +70,9 @@
       "GA4 and self-hosted Umami dashboard, funnel, segment, and attribution setup & verification",
       "Read-only multi-site production bug discovery across Dokploy + Cloudflare with auto-discovery, crash-window correlation, cache/404/5xx SQL audits, and dedup ledger",
       "Read-only Linux SSH server performance and capacity patrols (zero server scripts) with 24h sar/live CPU, container/process CPU & RSS, DB/log bloat detection, reverse-proxy slow/flood hotspots, and a 30-day local trend ledger",
-      "API-first first-party SEO optimization loop (GSC 28d/90d, sitemap diff & shard integrity, HTML/schema/hygiene drift, optional GA4/CrUX/Umami/cf-sql bot logs, and 28-day experiment ledger)",
-      "Backlink discovery, authorized submissions and verification",
+      "API-first first-party SEO/GEO optimization loop (GSC 28d/90d, RFC 9309 robots.txt AI-crawler audit, llms.txt link-health checks, sitemap diff & shard integrity, HTML/schema/hygiene drift, optional GA4/CrUX/Umami/cf-sql bot logs, gated IndexNow pings, and 28-day experiment ledger)",
+      "SERP-backed on-site page refreshes (striking-distance, low-CTR, evergreen decay) and high-intent organic/GEO pages (A vs B, vertical mini-tools, original data studies, /llms.txt entity specs) with deterministic draft QA, independent review, and 28-day ledger handback",
+      "Backlink discovery (including white-hat AI-cited listicle hunt), authorized submissions, verification and verified-link retention checks",
       "Open-source dataset and stdio MCP server asset building, licensing, QA and registry release",
       "Opportunity prioritization",
       "AI and technology topic discovery",

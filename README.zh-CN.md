@@ -2,7 +2,7 @@
 
 OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、深度研究先出方案（`deep-proposal`）与端到端工程交付闭环（`ship-flow`）、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest / Instagram / Threads / 小红书八个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 三十个平级 Skill
+## 三十一个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -18,10 +18,11 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `site-analytics-setup` | 审计、标准化配置并可视化/数据双验收独立站的 GA4 与自托管 Umami（v3+）后台（14 个月事件保留、低日活关闭 Google Signals 防数据阈值隐藏、Search Console 关联、带顶部折线图的 11 卡 GA4 报告概况、Umami 漏斗/目标/ChatGPT 细分、可扩展双站 Dashboard 与单站转化 Board），并排查双端流量与归因口径差异。 |
 | `site-bug-patrol` | 基于 `Dokploy + Cloudflare` 架构的跨站只读线上找 Bug 巡检（内置零依赖脚本 `scripts/patrol.mjs`）：动态枚举 Dokploy 线上应用/域名并自动匹配 Cloudflare Zone（以后新上线站点零配置自动覆盖），区分正常发版与静默崩溃/健康检查超时（自动关联崩溃前 5 分钟 CF 流量）、聚类容器报错日志并脱敏、用 `cf sql` 查 5xx/剔除扫描噪声后的真实 404 分组/缓存命中率退化/慢回源路径、双请求探测公网缓存头回归，维护本地去重台账，并只读映射本机源码定位新增 Bug 根因。 |
 | `server-perf-patrol` | 通用 Linux 服务器只读 SSH 性能与容量巡检（内置零依赖脚本 `scripts/patrol.mjs`，服务器零脚本改动）：自动检测 24 小时 `sysstat`/`sar` CPU/负载/steal/iowait（缺失时回退实时 `/proc/stat`）、cgroup 容器或宿主机进程 CPU 与内存、区分正常发版与 OOM/健康检查超时重启、磁盘/inode 与大日志增长、自动发现 PostgreSQL/Redis 体积与热表写入/膨胀突增、可选内存态聚合 Traefik/Caddy/Nginx JSON 慢路由与高频冲击路由，并以本地 30 天趋势台账捕捉慢退化并去重告警。 |
-| `site-seo-loop` | 无周期假设、API 优先、默认严格只读的独立站第一方 SEO 巡检与优化闭环（内置 Python 3 零依赖脚本 `scripts/seo_loop.py`）：带文件锁 OAuth 刷新与显式跨站隔离、拉取 GSC 最新定稿 28 天/90 天表现（含匿名查询占比与 Web/Image 分阈值）、Sitemap 跨片查重与跨轮掉链 diff、`HTMLParser` 规范/尾斜杠/Schema/SSR 抓取卫生基线漂移检查、限额 URL Inspection、可选叠加 GA4/CrUX/Umami AI 来路与只读 `cf sql` 搜索及 AI 爬虫日志，并以本地 JSON 台账管理 28 天实验观察锁与历史决策去重。 |
+| `site-seo-loop` | 无周期假设、API 优先、默认严格只读的独立站第一方 SEO/GEO 巡检与进攻增长闭环（内置 Python 3 零依赖脚本 `scripts/seo_loop.py`）：拉取 GSC 最新定稿 28 天/90 天表现、RFC 9309 `robots.txt` AI 爬虫规则与 `/llms.txt` 实质/死链体检、Sitemap 跨片查重与掉链 diff、HTML/Schema 漂移、限额 URL Inspection、可选 GA4/CrUX/Umami/`cf sql` 爬虫日志、授权 `ledger indexnow-submit` 与 28 天台账，并内置 `growthSignals` 在每轮强制输出 3 类可拍板的进攻增长提案（对照实时 SERP 缺口的旧页改法、`A vs B`/垂直小工具/一手数据新页、白帽 AI 引用榜单漏网外联清单）。 |
+| `seo-page-refresh` | 承接 `site-seo-loop` 或直接页面简报，把有数据支撑的站内机会落地为高质量页面翻新（临门一脚 `striking-distance` / 高排名低 CTR / 长青页衰减）与受控高意图页（`A vs B` 对比页、垂直小工具页、一手数据研究页、`/llms.txt` 实体事实页）：实时核对 SERP 缺口与 Sitemap 真实内链，内置零依赖双门禁校验脚本 `scripts/check_page_draft.py`（占位符/AI 套话/过期年份/JSON-LD/基线保链/可选活链检查）与独立审稿复核，严禁盲目日更水文，发布后回写 28 天实验台账。 |
 | `ai-tech-topic-scout` | 找 AI/科技最新消息、演示和有讨论价值的选题，核验来源、日期与值得写的角度。 |
 | `x-post-writer` | 自主构思观点、发现与讨论内容，写个人中文 AI/科技 X 主帖、回复或系列续篇；无需用户每天提供故事。 |
-| `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查与交集分流），完成已授权的提交，分别核验回执、公开链接与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
+| `backlink-builder` | 为已有网站找相关外链机会（含竞品外链反查交集与白帽 AI 引用榜单挖掘 `ai_cited_listicle`），完成已授权的提交，分别核验回执、公开链接、已验证外链存活巡检与后续搜索效果，并在发现 `linkable_asset_gap` 时衔接 `open-mcp-asset`。 |
 | `open-mcp-asset` | 为已有网站低成本构建、确定性预检（`scripts/audit_asset.py`）并发布轻量开源 `stdio` MCP 包（GitHub + npm + 官方 MCP Registry）以获取 MCP 目录外链与 GEO 深链：默认极简外链 MVP 模式（1–2 个实用 `MIT` 工具 + 规范 README 深链），仅在自有干净高复用数据集时按需开启 `CC BY 4.0` 数据署名模式。 |
 | `promo-studio` | 平台无关的推广母内容与渠道开关中枢（`0.12.0`）：三阶段解耦（选题素材 → 干净上下文原生写作 → 授权后发布），每轮聚焦 1 个核心主营品类选题并内置 `audience_locales` 市场分流，将 `key_facts` 设为事实上限、将免责声明隔离至 YouTube 底部与站点本身；实行 **YouTube `16:9` GEO 横屏解说为主（每周 3 档时 ≥ 2 档 `16:9`、`≤ 1` 档 Shorts 挂 `Related Video` 桥接；周更默认 `16:9`；禁止 0 条 `16:9` 时先发 Shorts）** + TikTok/X/Threads 通用 `18–28s` `9:16` 口播短视频与锚定 `reference-hits.md` 的原生静图，内置 8 渠道 `video_16x9`/`video_9x16`/音频/OCR/QR/语种 Fail-Closed 门禁、`accounts.json` 账号绑定、跨站共享号 72h 限频与单项目/跨项目渠道锁。 |
 | `youtube-promoter` | YouTube 深度运营（`0.8.0`）：拆分写作参考（`voice-and-formats.md`）与后台发布防坑（`publishing-ops.md`），默认以 **`16:9` 横屏 GEO 搜索解说（`60–180s` + `.srt` 字幕 + `≥ 3` 章节 + 首行与置顶评论双可点 `?utm_source=youtube` 外链）为主轨**（3 档/周时占多数 `≥ 2` 档，周更默认 `16:9`，禁止频道 `0` 条 `16:9` 时发 Shorts），将 `18–28s` Shorts（`≤ 1` 档/周）定位为挂 `Related Video` 回链 `16:9` 视频的拉新辅轨，兼容长剪短切片与社区帖，含 Google 邮箱与品牌子频道绑定（`accounts.json`）、仅拟真 AI 勾披露、封面标题互补、`PUBLIC` 精确选择器与双视图核验。 |
@@ -129,10 +130,10 @@ npx skills add . --skill site-bug-patrol --agent antigravity --yes
 npx skills add . --skill server-perf-patrol --agent antigravity --yes
 ```
 
-安装 API 优先的第一方站点 SEO 巡检与优化闭环 Skill：
+安装 API 优先的第一方站点 SEO/GEO 巡检与页面刷新闭环 Skill：
 
 ```bash
-npx skills add . --skill site-seo-loop --agent codex --yes
+npx skills add . --skill site-seo-loop seo-page-refresh --agent codex --yes
 ```
 
 安装先出方案与端到端工程交付工作流 Skill：
@@ -141,7 +142,7 @@ npx skills add . --skill site-seo-loop --agent codex --yes
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-安装全部三十个 Skill：
+安装全部三十一个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -214,12 +215,20 @@ npx skills add boh5/opc-skills --skill '*' --agent codex --global --yes
 用 $server-perf-patrol 对已配置的 Linux 主机跑一次只读 SSH 性能巡检，对比本地 30 天趋势台账，全绿输出 3–4 行摘要，有异常按 1/2/3 给出元凶与建议操作。
 ```
 
-## 第一方站点 SEO 巡检与优化闭环（GSC + 漂移 + 可选爬虫日志）
+## 第一方站点 SEO/GEO 巡检与优化闭环（GSC + 漂移 + AI 爬虫/llms + 受控 IndexNow）
 
-`site-seo-loop` 是无周期假设（节奏完全交给外部 Schedule 或按需手动触发）、API 优先且默认只读的站内 SEO 优化闭环。内置零依赖 Python 3 标准库脚本 `scripts/seo_loop.py`，通过 `.local/site-seo-loop/config.json` 隔离各站配置，一站式完成 GSC 显式 28 天/90 天采集（支持 Web + Image 分阈值与匿名查询占比核算）、Sitemap 跨片查重与跨轮掉链对比、HTML/canonical 尾斜杠/JSON-LD/SSR 违禁链接与 preload 基线漂移检测、限额 URL Inspection、可选 GA4/CrUX/Umami AI 来路及只读 `cf sql` 爬虫日志，并以本地 `ledger.json` 管好 28 天实验观察锁与已拒绝提案去重。
+`site-seo-loop` 是无周期假设（节奏完全交给外部 Schedule 或按需手动触发）、API 优先且默认只读的站内 SEO/GEO 优化闭环。内置零依赖 Python 3 标准库脚本 `scripts/seo_loop.py`，通过 `.local/site-seo-loop/config.json` 隔离各站配置，一站式完成 GSC 显式 28 天/90 天采集（支持 Web + Image 分阈值与匿名查询占比核算）、RFC 9309 `robots.txt` AI 检索爬虫放行解析、`/llms.txt`（及可选 `/llms-full.txt`）实质与同源死链/`noindex` 抽查、Sitemap 跨片查重与跨轮掉链对比、HTML/canonical 尾斜杠/JSON-LD/SSR 违禁链接与 preload 基线漂移检测、限额 URL Inspection、可选 GA4/CrUX/Umami AI 来路及只读 `cf sql` 爬虫日志、授权 `ledger indexnow-submit` 抓取通知，并以本地 `ledger.json` 管好 28 天实验观察锁与已拒绝提案去重。
 
 ```text
 用 $site-seo-loop 对当前项目跑一次 API 优先的只读 SEO 体检，复盘到期的 28 天实验，详版报告落盘本地并输出 15–25 行 P0/P1/P2 决策速览。
+```
+
+## 站内页面刷新与高意图 SEO/GEO 页面生产
+
+`seo-page-refresh` 承接 `site-seo-loop` 的下游执行缺口，但严格拒绝盲目日更 AI 水文。它聚焦有真实数据支撑的 `1–3` 页小步迭代：刷新临门一脚（`striking-distance`）、高排名低 CTR 或长青衰减页面（遵守 `site-seo-loop` 的 28 天实验锁并保留既有有效链接与 URL），或按蓝图起草高意图页面（`A vs B` 对比页、垂直交互小工具页、一手数据研究页、`/llms.txt` 实体消歧事实页）。每份改动须同时通过确定性脚本 `scripts/check_page_draft.py`（检查占位符、AI 套话、过期年份、JSON-LD、基线保链、Sitemap 内链归属与可选活链校验）和独立审稿复核，输出草稿/PR 审批，上线后再回写 28 天实验台账。
+
+```text
+用 $seo-page-refresh 按最新 site-seo-loop 报告刷新排名前 2 个临门一脚长青页：对照实时 SERP 补缺口和 Sitemap 真实内链，跑过 scripts/check_page_draft.py 和独立审稿复核，先给可审查的改动 diff，不要自动上线。
 ```
 
 ## 外链获取

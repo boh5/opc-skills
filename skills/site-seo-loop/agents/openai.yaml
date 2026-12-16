@@ -1,4 +1,4 @@
 interface:
   display_name: "Site SEO Loop"
-  short_description: "API-first GSC SEO audit, drift check, crawler logs, and 28-day experiment ledger"
-  default_prompt: "Use $site-seo-loop to run a read-only API-first SEO audit for this workspace using scripts/seo_loop.py (GSC 28d/90d performance, sitemap diff and shard integrity, live HTML/schema/drift checks, capped URL Inspection, and optional GA4/CrUX/Umami/cf-sql crawler logs), evaluate any due 28-day experiments in the local ledger, write the full report locally, and present a concise prioritized action summary."
+  short_description: "API-first GSC SEO/GEO audit, drift, crawler logs, 28d ledger & offensive growth proposals"
+  default_prompt: "Use $site-seo-loop to run a read-only API-first SEO/GEO audit for this workspace using scripts/seo_loop.py (GSC 28d/90d, robots.txt AI-crawler & llms.txt health, sitemap/HTML/schema drift, URL Inspection, optional GA4/CrUX/Umami/cf-sql logs, and growthSignals), evaluate due 28-day experiments, write the full report locally, and present a concise summary with 3 concrete offensive growth proposals (SERP-gap page refreshes, high-intent A-vs-B/mini-tool/data-study new pages, and white-hat AI-cited listicle targets)."

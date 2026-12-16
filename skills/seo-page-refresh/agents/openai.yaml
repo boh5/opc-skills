@@ -1,0 +1,4 @@
+interface:
+  display_name: "SEO Page Refresh"
+  short_description: "SERP-backed page refreshes and high-intent organic/GEO pages with dual-gate QA"
+  default_prompt: "Use $seo-page-refresh to refresh evidenced striking-distance, low-CTR, or decaying evergreen pages (or draft a bounded A-vs-B comparison, vertical mini-tool page, original data study, or /llms.txt entity spec) using live SERP gap checks, sitemap-verified internal links, scripts/check_page_draft.py QA, and an independent anti-slop review pass before preparing a PR/draft and logging the 28-day experiment."

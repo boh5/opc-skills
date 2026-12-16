@@ -9,12 +9,12 @@ Record only what is needed to avoid duplicate actions and substantiate the resul
 | Field | Record |
 | --- | --- |
 | Target | Product and canonical domain; approved contact identity reference, without credentials |
-| Source | Discovery URL, competitor referring page (plus matched competitors, Link Intersect count, and triage lane: `self_serve_directory`, `editorial_outreach`, `linkable_asset_gap`, `community_deep_link`), or supplied record; actual observation date/time |
+| Source | Discovery URL, competitor referring page (plus matched competitors, Link Intersect count, and triage lane: `self_serve_directory`, `editorial_outreach`, `linkable_asset_gap`, `community_deep_link`), `ai_cited_listicle` provenance (buyer prompt/query, assistant or search surface), or supplied record; actual observation date/time |
 | Platform | Canonical platform/operator and submission URL; distinguish different services using the same form host |
 | Qualification | Audience/category fit, current rules URL, actual price, reciprocal link, indexability/`noindex` or retention cap, human-only/anti-bot policy, account or subscription conditions |
 | Authority | Provider/metric, value or unknown, rated domain/subdomain, observation/data dates and source; keep historical claims labeled |
 | Submission | `prepared`, `submitted`, `blocked`, `skipped`, `rejected` or `unknown_result`; timestamp, actual action, receipt/ID/PR and reason (e.g., `human_only_policy`, `anti_bot_challenge`, `identity_verification_required`, `excessive_oauth_scope`, `broken_oauth_config`, `broken_submit_endpoint`, `paid_only`, `paid_indexing_wall`, `free_queue_soft_paywall`, `karma_engagement_gate_or_forced_badge`, `forced_reciprocal_badge`, `forced_third_party_voting_gate`, `forced_social_post_gate`, `forced_repo_star_gate`, `mandatory_newsletter_subscription`, `no_outbound_link`, `email_outreach_only`, `broken_static_get_form`, `unmerged_pr_backlog`, `noindex_ephemeral`, `hijacked_spam_domain`, `competitor_owned_network`, `spam_or_comment_farm`, `editorial_outreach_not_authorized`) |
-| Publication | `not_checked`, `pending`, `account_only`, `unverifiable_bot_wall`, `tier2_repo_link_only`, `public_verified`, `removed` or `unknown`; destination URL and verification method (`anonymous_public_html`, `anonymous_browser_rendered`, `signed_in_only`, `unverifiable_bot_wall`) |
+| Publication | `not_checked`, `pending`, `account_only`, `unverifiable_bot_wall`, `tier2_repo_link_only`, `public_verified`, `removed` or `unknown`; destination URL, verification method (`anonymous_public_html`, `anonymous_browser_rendered`, `signed_in_only`, `unverifiable_bot_wall`), `last_checked_at`, and any retention regression (`removed`, `noindex_added`, `rel_changed`) |
 | Link | Exact anchor target, redirect destination if checked, observed `rel` tokens, `noindex` observation, placement type (`direct_anchor`, `tier2_repo_link_only`, `plain_text_mention`, `image_only`) and check time; unknown stays unknown |
 | Outcome | Separate indexing evidence/date, referral traffic window or conversions if actually available |
 | Next action | Required owner step or later review, existing follow-up identifier when applicable; otherwise none |
@@ -28,11 +28,12 @@ Optional local screenshot/HTML references can preserve an observation when write
 Report separate totals for:
 
 1. New independently verified anonymous public placements, with attributes, `noindex` status and provenance (separate newly promoted prior pending submissions from new current-batch placements).
-2. Newly verified referring domains versus additional pages on a previously linked domain, using the same domain definition as the baseline.
-3. Live signed-in-only or bot-wall-blocked placements (`account_only` / `unverifiable_bot_wall`) kept outside the independently verified anonymous count.
-4. New successful submission receipts, and how many still await publication or email confirmation.
-5. Prepared, blocked (including `human_only_policy` and CAPTCHA/math anti-bot gates), skipped (including `paid_only` and `noindex_ephemeral`), rejected and unknown-result attempts, without adding them to successful submissions.
-6. Actual spend; unknown charges must not be silently reported as zero.
+2. Verified-link retention rechecks on prior `public_verified` placements (count still live vs. regressions such as `removed`, `noindex_added`, or `rel_changed`, without erasing prior verified history).
+3. Newly verified referring domains versus additional pages on a previously linked domain, using the same domain definition as the baseline.
+4. Live signed-in-only or bot-wall-blocked placements (`account_only` / `unverifiable_bot_wall`) kept outside the independently verified anonymous count.
+5. New successful submission receipts, and how many still await publication or email confirmation.
+6. Prepared (including `ai_cited_listicle` outreach drafts awaiting authorization), blocked (including `human_only_policy` and CAPTCHA/math anti-bot gates), skipped (including `paid_only`, `noindex_ephemeral`, and paid-listicle/reciprocal-exchange schemes), rejected and unknown-result attempts, without adding them to successful submissions.
+7. Actual spend; unknown charges must not be silently reported as zero.
 
 A submitted application can later become a public placement, so these totals are separate views and must not be added together as “total backlinks.” A PR URL is a contribution receipt; a merge still needs the deployed page checked. A product's signed-in status page cannot establish anonymous access. A visible homepage URL may be plain text rather than a clickable anchor.
 

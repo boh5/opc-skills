@@ -3,7 +3,7 @@ name: ship-flow
 description: >-
   End-to-end engineering delivery from approved plan to verified handover: optional worktree isolation, root-cause implementation with required data/tests and self-authored skill sync, independent subagent review/fix loop, real-browser desktop+mobile UI/UX QA, and local preview or PR release with live verification (e.g. "用 ship-flow 做", "独立 review + 真实 QA + 发版"). Not for pre-approval proposals (deep-proposal) or marketing.
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # Ship Flow
@@ -17,10 +17,10 @@ Resolve two settings before touching files:
 - **Ending mode:**
   - `release`: Only when the user explicitly authorizes shipping, merging, or deploying (e.g., "发版", "上线", "走 PR 合并"). Never deploy or merge to production without explicit authorization.
   - `preview` (default): When the user asks to implement and preview locally ("改吧", "做完给我看", or ending unspecified).
-- **Worktree / branch isolation:**
-  - Inspect current git branch, worktree status, and dirty state first (using the host's worktree tools when available, otherwise `git status` and `git worktree list`).
-  - If already working inside a dedicated worktree or feature branch for this task, stay there.
-  - Otherwise, for non-trivial changes, PR-bound work, or repositories with parallel active flows, isolate on a dedicated branch/worktree (via the host's worktree handoff/isolation feature or `git worktree`) instead of polluting the main checkout. Skip isolation only when the user explicitly asks to edit in place.
+- **Fresh remote sync & worktree / branch isolation:**
+  - Always sync remote refs first (`git fetch origin`, non-mutating on working tree) and inspect current git branch, lag vs. `origin/<default-branch>`, worktree status, and dirty state before reading code or branching. Never base new work on a stale local `HEAD` that lags behind `origin/<default-branch>`.
+  - If already working inside a dedicated worktree or feature branch for this task, stay there (and rebase/merge fresh `origin/<default-branch>` if stale and clean, or flag conflicts before continuing).
+  - Otherwise, for non-trivial changes, PR-bound work, or repositories with parallel active flows, isolate on a dedicated branch/worktree created directly from fresh `origin/<default-branch>` (via the host's worktree handoff/isolation feature with `startFromOrigin: true` or `git worktree add -b <branch> origin/<default-branch>`) instead of polluting the main checkout. Skip isolation only when the user explicitly asks to edit in place on a clean, fast-forwarded default branch (`git pull --ff-only`).
 
 ## 1. Root-cause implementation, data, and own-skill sync
 

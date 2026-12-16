@@ -20,10 +20,11 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `site-analytics-setup` | Audits, standardizes, and visually/data-verifies GA4 and self-hosted Umami (v3+) setups (14-month retention, low-DAU thresholding guardrails, Search Console linkage, chart-first 11-card GA4 Reports Snapshot, Umami funnels/goals/ChatGPT-UTM segments, scalable multi-site Dashboard, single-site Boards) and diagnoses GA4-vs-Umami traffic/attribution discrepancies. |
 | `site-bug-patrol` | Read-only multi-site production bug discovery across a Dokploy + Cloudflare fleet (`scripts/patrol.mjs`): auto-discovers live Dokploy apps, domains, and matching Cloudflare zones so newly launched sites are covered automatically; catches silent container crashes/healthcheck timeouts (separated from normal deploys), runtime log error clusters, Cloudflare `events.httpRequests` 5xx/grouped real-404/cache-hit/slow-origin regressions, and public HTTP `Set-Cookie`/`no-store` regressions; deduplicates via a local ledger and maps new bugs to local repos read-only. |
 | `server-perf-patrol` | Generic read-only Linux server performance and capacity patrol over SSH (`scripts/patrol.mjs`, zero server-side scripts): auto-detects 24h `sysstat`/`sar` CPU/load/steal/iowait (with live `/proc/stat` fallback), cgroup container or top-process CPU/RAM, OOM vs. healthcheck-timeout container exits, disk/inode and watched log-file growth, auto-discovered PostgreSQL/Redis size and hot-table insert/bloat spikes, and Traefik/Caddy/Nginx JSON slow/flood route hotspots; compares against a 30-day local trend ledger to catch slow creep and deduplicate alerts. |
-| `site-seo-loop` | Cadence-agnostic, API-first first-party SEO optimization loop (`scripts/seo_loop.py`, zero-dependency Python 3 stdlib): pulls finalized 28d/90d GSC metrics (with anonymized-query coverage and per-search-type thresholds), runs sitemap cross-shard duplicate & run-to-run drop diffs, audits live HTML/canonical trailing-slash/schema/SSR-hygiene baseline drift, caps URL Inspection, optionally layers GA4, CrUX, Umami AI referrers, and read-only Cloudflare `cf sql` search/AI bot logs, and tracks 28-day experiments and owner decisions in a local JSON ledger. |
+| `site-seo-loop` | Cadence-agnostic, API-first first-party SEO/GEO audit and offensive growth loop (`scripts/seo_loop.py`, zero-dependency Python 3 stdlib): pulls finalized 28d/90d GSC metrics (with anonymized-query coverage and per-search-type thresholds), audits RFC 9309 `robots.txt` AI-crawler rules and `/llms.txt` link health, runs sitemap cross-shard duplicate & run-to-run drop diffs, audits live HTML/canonical/schema/SSR-hygiene drift, caps URL Inspection, optionally layers GA4, CrUX, Umami AI referrers, and Cloudflare `cf sql` bot logs, supports gated `ledger indexnow-submit`, tracks 28-day experiments, and outputs 3 Outrank-style white-hat offensive growth proposals (SERP-gap refreshes, `A vs B`/mini-tool/data-study new pages, and AI-cited listicle targets). |
+| `seo-page-refresh` | Turns evidenced GSC opportunities (`striking-distance`, `low-CTR`, `evergreen_decay`) or direct page briefs into surgical on-site refreshes and bounded high-intent organic/GEO pages (`A vs B` comparisons, vertical mini-tool pages, original data studies, `/llms.txt` entity-fact specs) with live SERP gap checks, sitemap-verified internal links, deterministic QA (`scripts/check_page_draft.py` checking placeholders, AI fluff, stale years, JSON-LD, baseline link preservation, and live URLs), an independent review pass, and 28-day ledger handback to `site-seo-loop`. |
 | `ai-tech-topic-scout` | Finds current AI/technology news and discussion-worthy developments; verifies sources, dates, and useful editorial angles. |
 | `x-post-writer` | Writes X opinions, topical ideas, experiences, replies and follow-ups from account context; checks missing factual premises through the topic scout. |
-| `backlink-builder` | Finds relevant backlink opportunities (including competitor backlink intersect triage), completes authorized submissions, checks public links separately from review receipts and search outcomes, and hands off `linkable_asset_gap` builds to `open-mcp-asset`. |
+| `backlink-builder` | Finds relevant backlink opportunities (including competitor backlink intersect triage and white-hat AI-cited listicle hunting), completes authorized submissions, verifies public links and ongoing link retention separately from review receipts and search outcomes, and hands off `linkable_asset_gap` builds to `open-mcp-asset`. |
 | `open-mcp-asset` | Ships lean, working `stdio` MCP packages (GitHub + npm + Official MCP Registry) as low-cost backlink and GEO levers—defaulting to 1–2 `MIT` tools + canonical README deep links, with optional `CC BY 4.0` open-data attribution when the site owns a clean high-reuse dataset, backed by `scripts/audit_asset.py`. |
 | `promo-studio` | Platform-agnostic upstream promotion hub: selects 1 fresh primary-vertical topic per run with `audience_locales` market routing, verifies HTTP 200 URLs (blocking soft-404/login redirects), treats `key_facts` as a Fact Ceiling and quarantines disclosures, produces and QAs GEO-primary dual-track media (`60–180s` `16:9` YouTube GEO explainers + `.srt` captions as YouTube primary, `18–28s` TTS `9:16` clips for TikTok/X/secondary Shorts, universal native stills anchored to `reference-hits.md`, `2:3`), persists user-confirmed per-project account bindings (`accounts.json`) and cross-project shared-account pacing, enforces strict format/audio/OCR/QR/locale media gates, emits `opc-promo-pack/v1`, and manages local + shared per-channel switches (`enabled`/`paused`/`disabled`). |
 | `youtube-promoter` | Deep YouTube channel promotion defaulting to **`16:9` GEO search explainers (`60–180s` + `.srt` captions + `≥ 3` chapters + Line-1 & pinned-comment `?utm_source=youtube` links)** as the primary format (`≥ 2×/week` on 3×/week schedules, default on `1×/week` schedules, zero-`16:9` bootstrap guard), with `18–28s` Shorts (`≤ 1×/week`) as secondary feed teasers bridged via `Related Video`, plus long-to-Shorts clips and Community Posts, separating clean-context authoring (`voice-and-formats.md`) from Studio DOM ops (`publishing-ops.md`), with Google login + channel binding (`accounts.json`), realistic-only AI disclosure, thumbnail-title complementarity, exact `PUBLIC` selector guardrails, and deterministic linting. |
@@ -39,7 +40,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The thirty directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The thirty-one directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -131,10 +132,10 @@ Install the generic read-only Linux SSH server performance patrol Skill:
 npx skills add . --skill server-perf-patrol --agent antigravity --yes
 ```
 
-Install the API-first first-party SEO optimization loop Skill:
+Install the API-first first-party SEO/GEO loop and page-refresh Skills:
 
 ```bash
-npx skills add . --skill site-seo-loop --agent codex --yes
+npx skills add . --skill site-seo-loop seo-page-refresh --agent codex --yes
 ```
 
 Install the research-first proposal and end-to-end delivery workflow Skills:
@@ -143,7 +144,7 @@ Install the research-first proposal and end-to-end delivery workflow Skills:
 npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
 ```
 
-Install all thirty Skills:
+Install all thirty-one Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -238,12 +239,20 @@ Use $site-bug-patrol to run a read-only 24-hour bug patrol across all live Dokpl
 Use $server-perf-patrol to run a read-only SSH performance patrol across configured Linux hosts, compare against the 30-day local trend ledger, and return a 10-second scan summary (3–4 lines if all green, or numbered culprits and next actions if any alert fired).
 ```
 
-## Site SEO loop (GSC + drift + optional GA4 / CrUX / Cloudflare bot logs)
+## Site SEO loop (GSC + GEO robots/llms + drift + gated IndexNow)
 
-`site-seo-loop` is a cadence-agnostic, API-first, read-only-by-default SEO audit and optimization loop for owned websites. Its zero-dependency Python 3 engine (`scripts/seo_loop.py`) uses flock-protected OAuth refresh with strict per-site config isolation (`.local/site-seo-loop/config.json`), pulls finalized 28-day and 90-day GSC performance (handling anonymized-query gaps and separate Web/Image thresholds), diffs live sitemap shards for cross-shard duplicates and dropped URLs, parses HTML/canonical/schema/SSR-hygiene baseline drift, caps URL Inspection, optionally enriches with GA4, CrUX, Umami AI referrals, and read-only Cloudflare `cf sql` search/AI crawler logs, and tracks 28-day experiments and dismissed decisions in a local JSON ledger.
+`site-seo-loop` is a cadence-agnostic, API-first, read-only-by-default SEO/GEO audit and optimization loop for owned websites. Its zero-dependency Python 3 engine (`scripts/seo_loop.py`) uses flock-protected OAuth refresh with strict per-site config isolation (`.local/site-seo-loop/config.json`), pulls finalized 28-day and 90-day GSC performance (handling anonymized-query gaps and separate Web/Image thresholds), parses `robots.txt` (RFC 9309) for silent `Googlebot` and AI retrieval-bot blocks, checks `/llms.txt` (and optional `/llms-full.txt`) substance and same-origin link health, diffs live sitemap shards for cross-shard duplicates and dropped URLs, parses HTML/canonical/schema/SSR-hygiene baseline drift, caps URL Inspection, optionally enriches with GA4, CrUX, Umami AI referrals, and read-only Cloudflare `cf sql` search/AI crawler logs, supports gated same-origin `ledger indexnow-submit`, and tracks 28-day experiments and dismissed decisions in a local JSON ledger.
 
 ```text
 Use $site-seo-loop to run an API-first read-only SEO audit for this workspace, evaluate any due 28-day experiments in the local ledger, write the full report locally, and present a concise P0/P1/P2 decision summary.
+```
+
+## SEO page refresh & high-intent organic/GEO pages
+
+`seo-page-refresh` closes the execution gap downstream of `site-seo-loop` without mass AI-slop auto-publishing. It refreshes evidenced striking-distance, low-CTR, or decaying evergreen pages (while honoring active 28-day observation locks) and drafts bounded high-intent pages (`A vs B` comparisons, vertical interactive mini-tool pages, original first-party data studies, and `/llms.txt` entity-fact specs). Every draft passes two gates—deterministic Python linting (`scripts/check_page_draft.py` for placeholders, AI-fluff clichés, stale years, JSON-LD syntax, baseline link preservation, sitemap link verification, and optional live URL checks) plus an independent fresh-perspective review pass—before staged PR approval and `site-seo-loop` experiment logging.
+
+```text
+Use $seo-page-refresh to refresh the top 2 striking-distance evergreen pages from our latest site-seo-loop report, check live SERP gaps and sitemap internal links, run scripts/check_page_draft.py plus an independent review pass, and prepare reviewable PR diffs without auto-publishing.
 ```
 
 ## Backlink acquisition
@@ -405,6 +414,7 @@ opc-skills/
 │   ├── site-bug-patrol/
 │   ├── server-perf-patrol/
 │   ├── site-seo-loop/
+│   ├── seo-page-refresh/
 │   ├── ai-tech-topic-scout/
 │   ├── x-post-writer/
 │   ├── backlink-builder/

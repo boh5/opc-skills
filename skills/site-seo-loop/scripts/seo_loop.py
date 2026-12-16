@@ -38,7 +38,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-USER_AGENT = "Site-SEO-Loop/0.1 (first-party site owner audit)"
+USER_AGENT = "Site-SEO-Loop/0.4 (first-party site owner audit)"
 
 SECRET_PATTERNS = [
     re.compile(r"AIza[0-9A-Za-z\-_]{20,}"),
@@ -86,11 +86,44 @@ BOT_FAMILIES = [
     ("ChatGPT-User", "ChatGPT-User"),
     ("GPTBot", "GPTBot"),
     ("PerplexityBot", "PerplexityBot"),
+    ("Perplexity-User", "Perplexity-User"),
     ("ClaudeBot", "ClaudeBot"),
     ("Claude-SearchBot", "Claude-SearchBot"),
+    ("Claude-User", "Claude-User"),
     ("Applebot", "Applebot"),
     ("Brave", "BraveBot"),
 ]
+
+ROBOTS_SEARCH_BOTS = [
+    "Googlebot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "Claude-SearchBot",
+    "Claude-User",
+    "PerplexityBot",
+    "Perplexity-User",
+]
+
+ROBOTS_TRAINING_BOTS = [
+    "GPTBot",
+    "ClaudeBot",
+    "Google-Extended",
+    "Applebot-Extended",
+]
+
+DEFAULT_INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
+ALLOWED_INDEXNOW_HOSTS = frozenset(
+    {
+        "api.indexnow.org",
+        "www.bing.com",
+        "yandex.com",
+        "searchadvisor.naver.com",
+        "search.seznam.cz",
+        "indexnow.yep.com",
+    }
+)
+INDEXNOW_KEY_RE = re.compile(r"^[A-Za-z0-9-]{8,128}$")
+MAX_INDEXNOW_URLS_PER_CALL = 100
 
 SAFE_HOST_RE = re.compile(r"^[a-z0-9.-]+$")
 
@@ -185,6 +218,197 @@ def check_git_ignored(workspace: Path, target_dir: Path) -> dict[str, Any]:
         "ignored": chk.returncode == 0,
         "relativePath": rel,
     }
+
+
+def _git_cmd(workspace: Path, args: list[str], timeout: float = 5.0) -> subprocess.CompletedProcess[str]:
+    env = dict(os.environ)
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return subprocess.run(
+        ["git", "-C", str(workspace), *args],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env=env,
+    )
+
+
+def collect_git_freshness(
+    workspace: Path,
+    *,
+    fetch: bool = True,
+    remote: str = "origin",
+    lookback_days: int = 35,
+    max_commits: int = 25,
+) -> dict[str, Any]:
+    """Read-only-on-working-tree Git freshness check and recent remote commit log.
+
+    Optionally runs `git fetch --quiet` (updates remote-tracking refs only; never
+    mutates HEAD, index, or working tree) so audits can reconcile CrUX/GSC lag
+    against recently shipped commits on origin/<default-branch>.
+    """
+    try:
+        inside = _git_cmd(workspace, ["rev-parse", "--is-inside-work-tree"], timeout=5.0)
+    except Exception:
+        return {"inGitRepo": False, "status": "skipped", "reason": "git_unavailable"}
+    if inside.returncode != 0 or inside.stdout.strip() != "true":
+        return {"inGitRepo": False, "status": "skipped", "reason": "not_a_git_repo"}
+
+    def _commit_meta(ref: str) -> dict[str, str | None]:
+        res = _git_cmd(workspace, ["log", "-1", "--format=%h\x1f%cs\x1f%s", ref], timeout=5.0)
+        if res.returncode != 0 or not res.stdout.strip():
+            return {"sha": None, "date": None, "subject": None}
+        parts = res.stdout.strip().split("\x1f", 2)
+        return {
+            "sha": parts[0] if len(parts) > 0 else None,
+            "date": parts[1] if len(parts) > 1 else None,
+            "subject": parts[2] if len(parts) > 2 else None,
+        }
+
+    branch_res = _git_cmd(workspace, ["rev-parse", "--abbrev-ref", "HEAD"], timeout=5.0)
+    local_branch = branch_res.stdout.strip() if branch_res.returncode == 0 else None
+    local_meta = _commit_meta("HEAD")
+
+    dirty_res = _git_cmd(workspace, ["status", "--porcelain"], timeout=5.0)
+    dirty_count = len([ln for ln in dirty_res.stdout.splitlines() if ln.strip()]) if dirty_res.returncode == 0 else 0
+
+    remote_url_res = _git_cmd(workspace, ["remote", "get-url", remote], timeout=5.0)
+    has_remote = remote_url_res.returncode == 0 and bool(remote_url_res.stdout.strip())
+
+    fetched = False
+    fetch_error: str | None = None
+    if has_remote and fetch:
+        try:
+            f_res = _git_cmd(
+                workspace,
+                ["fetch", "--quiet", "--no-recurse-submodules", remote],
+                timeout=25.0,
+            )
+            if f_res.returncode == 0:
+                fetched = True
+            else:
+                fetch_error = redact_secrets((f_res.stderr or f_res.stdout or f"exit {f_res.returncode}").strip())[:240]
+        except subprocess.TimeoutExpired:
+            fetch_error = f"git fetch {remote} timed out after 25s"
+        except Exception as exc:
+            fetch_error = redact_secrets(str(exc))[:240]
+
+    remote_ref: str | None = None
+    if has_remote:
+        sym = _git_cmd(workspace, ["symbolic-ref", "--quiet", "--short", f"refs/remotes/{remote}/HEAD"], timeout=5.0)
+        if sym.returncode == 0 and sym.stdout.strip():
+            remote_ref = sym.stdout.strip()
+        else:
+            for cand in (f"{remote}/main", f"{remote}/master"):
+                chk = _git_cmd(workspace, ["rev-parse", "--verify", "--quiet", f"refs/remotes/{cand}"], timeout=5.0)
+                if chk.returncode == 0:
+                    remote_ref = cand
+                    break
+        if not remote_ref:
+            up = _git_cmd(workspace, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], timeout=5.0)
+            if up.returncode == 0 and up.stdout.strip():
+                remote_ref = up.stdout.strip()
+
+    remote_meta = _commit_meta(remote_ref) if remote_ref else {"sha": None, "date": None, "subject": None}
+    ahead_count = 0
+    behind_count = 0
+    missing_shas: set[str] = set()
+    if remote_ref:
+        cnt = _git_cmd(workspace, ["rev-list", "--left-right", "--count", f"HEAD...{remote_ref}"], timeout=5.0)
+        if cnt.returncode == 0:
+            bits = cnt.stdout.strip().split()
+            if len(bits) == 2 and bits[0].isdigit() and bits[1].isdigit():
+                ahead_count = int(bits[0])
+                behind_count = int(bits[1])
+        if behind_count > 0:
+            miss = _git_cmd(workspace, ["log", "-n", "100", "--format=%h", f"HEAD..{remote_ref}"], timeout=5.0)
+            if miss.returncode == 0:
+                missing_shas = {ln.strip() for ln in miss.stdout.splitlines() if ln.strip()}
+
+    is_stale = bool(remote_ref and behind_count > 0)
+    latest_ref = remote_ref if is_stale and remote_ref else "HEAD"
+
+    recent_commits: list[dict[str, Any]] = []
+    if latest_ref:
+        log_args = [
+            "log",
+            "-n",
+            str(max_commits),
+            f"--since={lookback_days} days ago",
+            "--format=%h\x1f%cs\x1f%D\x1f%s",
+            latest_ref,
+        ]
+        log_res = _git_cmd(workspace, log_args, timeout=5.0)
+        lines = [ln for ln in (log_res.stdout.splitlines() if log_res.returncode == 0 else []) if ln.strip()]
+        if len(lines) < min(behind_count, max_commits):
+            fallback = _git_cmd(
+                workspace,
+                ["log", "-n", str(max_commits), "--format=%h\x1f%cs\x1f%D\x1f%s", latest_ref],
+                timeout=5.0,
+            )
+            if fallback.returncode == 0:
+                lines = [ln for ln in fallback.stdout.splitlines() if ln.strip()]
+        for ln in lines:
+            parts = ln.split("\x1f", 3)
+            sha = parts[0] if len(parts) > 0 else ""
+            recent_commits.append(
+                {
+                    "sha": sha,
+                    "date": parts[1] if len(parts) > 1 else "",
+                    "refs": parts[2].strip() if len(parts) > 2 else "",
+                    "subject": parts[3].strip() if len(parts) > 3 else "",
+                    "missingFromLocalHead": sha in missing_shas,
+                }
+            )
+
+    return {
+        "inGitRepo": True,
+        "status": "ok" if not fetch_error else "degraded",
+        "remote": remote if has_remote else None,
+        "hasRemote": has_remote,
+        "fetched": fetched,
+        "fetchSkipped": not fetch,
+        "fetchError": fetch_error,
+        "localBranch": local_branch,
+        "localHeadSha": local_meta["sha"],
+        "localHeadDate": local_meta["date"],
+        "localHeadSubject": local_meta["subject"],
+        "remoteRef": remote_ref,
+        "remoteHeadSha": remote_meta["sha"],
+        "remoteHeadDate": remote_meta["date"],
+        "remoteHeadSubject": remote_meta["subject"],
+        "aheadCount": ahead_count,
+        "behindCount": behind_count,
+        "dirtyFileCount": dirty_count,
+        "isStaleCheckout": is_stale,
+        "latestCodeRef": latest_ref,
+        "lookbackDays": lookback_days,
+        "recentRemoteCommits": recent_commits,
+    }
+
+
+def build_git_freshness_alerts(repo_freshness: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return a WARNING alert when the local checkout lags behind origin/<default-branch>."""
+    if not repo_freshness.get("inGitRepo") or not repo_freshness.get("isStaleCheckout"):
+        return []
+    behind = int(repo_freshness.get("behindCount") or 0)
+    remote_ref = repo_freshness.get("remoteRef") or "origin/main"
+    local_branch = repo_freshness.get("localBranch") or "HEAD"
+    local_sha = repo_freshness.get("localHeadSha") or "?"
+    remote_sha = repo_freshness.get("remoteHeadSha") or "?"
+    return [
+        {
+            "severity": "WARNING",
+            "type": "local_checkout_behind_origin",
+            "behindCount": behind,
+            "remoteRef": remote_ref,
+            "detail": (
+                f"Local checkout ({local_branch} @ {local_sha}) is {behind} commit(s) behind "
+                f"{remote_ref} ({remote_sha}). Reconcile repoFreshness.recentRemoteCommits before "
+                f"flagging CrUX/GSC lag as unfixed, and read latest code via `git show {remote_ref}:<path>` "
+                "instead of stale working-tree files."
+            ),
+        }
+    ]
 
 
 def resolve_state_dir(workspace: Path, state_dir_arg: str | None) -> Path:
@@ -993,7 +1217,8 @@ def collect_cf_bot_logs(config: dict[str, Any]) -> dict[str, Any]:
     bot_where = (
         "(userAgent LIKE '%Googlebot%' OR userAgent LIKE '%GoogleOther%' OR userAgent LIKE '%bingbot%' "
         "OR userAgent LIKE '%OAI-SearchBot%' OR userAgent LIKE '%ChatGPT-User%' OR userAgent LIKE '%GPTBot%' "
-        "OR userAgent LIKE '%PerplexityBot%' OR userAgent LIKE '%ClaudeBot%' OR userAgent LIKE '%Claude-SearchBot%' "
+        "OR userAgent LIKE '%PerplexityBot%' OR userAgent LIKE '%Perplexity-User%' "
+        "OR userAgent LIKE '%ClaudeBot%' OR userAgent LIKE '%Claude-SearchBot%' OR userAgent LIKE '%Claude-User%' "
         "OR userAgent LIKE '%Applebot%' OR userAgent LIKE '%Brave%')"
     )
 
@@ -1526,13 +1751,20 @@ def parse_html_seo_signals(
     }
 
 
-def _norm_url_for_canonical(url: str | None, preserve_trailing_slash: bool, normalize_bare_root: bool = False) -> str:
+def _norm_url_for_canonical(
+    url: str | None,
+    preserve_trailing_slash: bool,
+    normalize_bare_root: bool = False,
+    allow_bare_root: bool = False,
+) -> str:
     if not url:
         return ""
-    u = url.strip()
-    if normalize_bare_root:
-        parsed = urllib.parse.urlparse(u)
-        if parsed.scheme and parsed.netloc and parsed.path == "":
+    u = urllib.parse.urldefrag(url.strip())[0]
+    parsed = urllib.parse.urlparse(u)
+    if parsed.scheme and parsed.netloc and parsed.path in ("", "/"):
+        if allow_bare_root:
+            return urllib.parse.urlunparse(parsed._replace(path="/"))
+        if normalize_bare_root and parsed.path == "":
             u = urllib.parse.urlunparse(parsed._replace(path="/"))
     if preserve_trailing_slash:
         return u
@@ -1548,6 +1780,7 @@ def diff_page_against_baseline(
     findings: list[dict[str, Any]] = []
     drift_cfg = config.get("driftRules") or {}
     preserve_slash = bool(drift_cfg.get("preserveTrailingSlash", True))
+    allow_bare_root = bool(drift_cfg.get("allowBareRootCanonical", False))
     url = current["url"]
     index_policy = current.get("indexPolicy", "index")
 
@@ -1567,8 +1800,18 @@ def diff_page_against_baseline(
     if not current.get("canonical") and index_policy == "index":
         add("WARNING", "missing_canonical", "No canonical link tag found on indexable page")
     elif current.get("canonical") and index_policy == "index":
-        c_norm = _norm_url_for_canonical(current["canonical"], preserve_slash, normalize_bare_root=False)
-        f_norm = _norm_url_for_canonical(current.get("finalUrl") or url, preserve_slash, normalize_bare_root=True)
+        c_norm = _norm_url_for_canonical(
+            current["canonical"],
+            preserve_slash,
+            normalize_bare_root=False,
+            allow_bare_root=allow_bare_root,
+        )
+        f_norm = _norm_url_for_canonical(
+            current.get("finalUrl") or url,
+            preserve_slash,
+            normalize_bare_root=True,
+            allow_bare_root=allow_bare_root,
+        )
         if c_norm != f_norm:
             add("CRITICAL", "canonical_mismatch", f"Canonical '{current['canonical']}' != final URL '{current.get('finalUrl')}'")
 
@@ -1711,9 +1954,24 @@ def analyze_sitemap_inventory(
         added_urls = sorted(current_urls - prev_urls)
         dropped_urls = sorted(prev_urls - current_urls)
 
+    origin_scheme = urllib.parse.urlsplit(config.get("origin") or "").scheme.lower()
     gsc_not_in_sm = gsc_active_urls - current_urls
-    gsc_missing_param = sorted(u for u in gsc_not_in_sm if "?" in u)
-    gsc_missing_clean = sorted(u for u in gsc_not_in_sm if "?" not in u)
+    gsc_missing_param: list[str] = []
+    gsc_missing_clean: list[str] = []
+    for u in sorted(gsc_not_in_sm):
+        base_u, frag = urllib.parse.urldefrag(u)
+        if frag and base_u in current_urls:
+            gsc_missing_param.append(u)
+            continue
+        if origin_scheme == "https" and u.startswith("http://"):
+            upgraded = "https://" + base_u[len("http://") :]
+            if upgraded in current_urls or upgraded.rstrip("/") in current_urls:
+                gsc_missing_param.append(u)
+                continue
+        if "?" in u or "#" in u:
+            gsc_missing_param.append(u)
+        else:
+            gsc_missing_clean.append(u)
 
     alerts = []
     if dupes:
@@ -1777,14 +2035,17 @@ def analyze_sitemap_inventory(
     }
 
 
-def collect_live_sitemaps(config: dict[str, Any], allowed_hosts: set[str]) -> tuple[str, list[dict[str, Any]], list[str], list[str]]:
+def collect_live_sitemaps(
+    config: dict[str, Any], allowed_hosts: set[str]
+) -> tuple[str, int | None, list[dict[str, Any]], list[str], list[str]]:
     robots_errors: list[str] = []
     sitemap_errors: list[str] = []
     origin = config["origin"]
     robots_res = fetch_live_url(f"{origin}/robots.txt", allowed_hosts=allowed_hosts)
-    robots_txt = robots_res.get("body") or ""
-    if robots_res.get("error") or (robots_res.get("status") or 0) >= 400:
-        robots_errors.append(f"robots.txt fetch issue: status={robots_res.get('status')} err={robots_res.get('error')}")
+    robots_status = robots_res.get("status")
+    robots_txt = (robots_res.get("body") or "") if (robots_status == 200 and not robots_res.get("error")) else ""
+    if robots_res.get("error") or (robots_status or 0) >= 400:
+        robots_errors.append(f"robots.txt fetch issue: status={robots_status} err={robots_res.get('error')}")
 
     index_url = ((config.get("sitemaps") or {}).get("indexUrl")) or f"{origin}/sitemap.xml"
     queue = [(index_url, 0)]
@@ -1832,7 +2093,493 @@ def collect_live_sitemaps(config: dict[str, Any], allowed_hosts: set[str]) -> tu
                     "age": hdrs.get("age"),
                 }
             )
-    return robots_txt, shard_records, sitemap_errors, robots_errors
+    return robots_txt, robots_status, shard_records, sitemap_errors, robots_errors
+
+
+def _robots_pattern_matches(pattern: str, path: str) -> bool:
+    """RFC 9309 wildcard/end-anchor matching against a URL path."""
+    if not pattern:
+        return False
+    anchored = pattern.endswith("$")
+    body = pattern[:-1] if anchored else pattern
+    regex = "^" + ".*".join(re.escape(part) for part in body.split("*"))
+    if anchored:
+        regex += "$"
+    return re.match(regex, path) is not None
+
+
+def _robots_bot_allowed(groups: list[tuple[list[str], list[tuple[str, str]]]], bot: str, path: str = "/") -> tuple[bool, str | None, str | None]:
+    """Return (allowed, matched_agent, winning_rule) for `bot` on `path`."""
+    bot_l = bot.lower()
+    matched_exact = False
+    matched_wildcard = False
+    exact_rules: list[tuple[str, str]] = []
+    wildcard_rules: list[tuple[str, str]] = []
+    for agents, rules in groups:
+        agents_l = [a.lower() for a in agents]
+        if bot_l in agents_l:
+            matched_exact = True
+            exact_rules.extend(rules)
+        elif "*" in agents_l:
+            matched_wildcard = True
+            wildcard_rules.extend(rules)
+    if matched_exact:
+        active_rules, matched_agent = exact_rules, bot
+    elif matched_wildcard:
+        active_rules, matched_agent = wildcard_rules, "*"
+    else:
+        return True, None, None
+
+    best_len = -1
+    best_kind = "allow"
+    best_pattern: str | None = None
+    for kind, pattern in active_rules:
+        if kind == "disallow" and pattern == "":
+            continue
+        if _robots_pattern_matches(pattern, path):
+            plen = len(pattern)
+            # Longest match wins; RFC 9309 resolves equal-length tie in favor of Allow.
+            if plen > best_len or (plen == best_len and kind == "allow" and best_kind == "disallow"):
+                best_len = plen
+                best_kind = kind
+                best_pattern = pattern
+    if best_len < 0:
+        return True, matched_agent, None
+    return (best_kind == "allow"), matched_agent, f"{best_kind.capitalize()}: {best_pattern}"
+
+
+def audit_robots_ai_bots(
+    robots_txt: str,
+    config: dict[str, Any],
+    *,
+    robots_status: int | None = 200,
+    robots_error: str | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Parse robots.txt groups (RFC 9309) and detect silent blocks on search & AI retrieval bots."""
+    origin = config["origin"]
+    robots_url = f"{origin}/robots.txt"
+
+    # RFC 9309 §2.3: 5xx or network outage suspends crawling (CRITICAL); 4xx means allow-all.
+    if robots_error or (robots_status is not None and robots_status >= 500):
+        alert = {
+            "severity": "CRITICAL",
+            "rule": "robots_txt_unavailable",
+            "url": robots_url,
+            "detail": f"robots.txt unavailable (status={robots_status}, err={robots_error}); search engines suspend crawling on 5xx/unreachable robots.txt",
+        }
+        return (
+            {
+                "robotsHttpStatus": robots_status,
+                "robotsError": robots_error,
+                "robotsTxtEmpty": True,
+                "sitemapDirectives": [],
+                "blockedSearchBots": [],
+                "blockedTrainingBots": [],
+                "bots": {},
+            },
+            [alert],
+        )
+
+    clean_text = (robots_txt or "").lstrip("\ufeff") if robots_status == 200 else ""
+    groups: list[tuple[list[str], list[tuple[str, str]]]] = []
+    sitemap_directives: list[str] = []
+    cur_agents: list[str] = []
+    cur_rules: list[tuple[str, str]] = []
+    seen_rule_in_group = False
+
+    for raw_line in clean_text.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        key, val = [x.strip() for x in line.split(":", 1)]
+        key_l = key.lower()
+        if key_l == "user-agent":
+            if seen_rule_in_group and cur_agents:
+                groups.append((cur_agents, cur_rules))
+                cur_agents = []
+                cur_rules = []
+                seen_rule_in_group = False
+            if val:
+                cur_agents.append(val)
+        elif key_l in ("allow", "disallow"):
+            if cur_agents:
+                cur_rules.append((key_l, val))
+                seen_rule_in_group = True
+        elif key_l == "sitemap" and val:
+            sitemap_directives.append(val)
+        else:
+            # Non-group directives like Crawl-delay still terminate the User-agent header block.
+            if cur_agents:
+                seen_rule_in_group = True
+    if cur_agents:
+        groups.append((cur_agents, cur_rules))
+
+    hp = config.get("hygieneProbes") or {}
+    allow_blocked = {str(b).lower() for b in (hp.get("allowBlockedAiBots") or [])}
+    require_allowed = {str(b).lower() for b in (hp.get("requireAllowedAiBots") or [])}
+    custom_search = hp.get("aiSearchBots")
+    search_bots = list(custom_search) if isinstance(custom_search, list) and custom_search else list(ROBOTS_SEARCH_BOTS)
+    training_bots = list(ROBOTS_TRAINING_BOTS)
+    all_bots: list[str] = []
+    seen_bots_l: set[str] = set()
+    for b in [*search_bots, *training_bots, *(hp.get("requireAllowedAiBots") or [])]:
+        b_str = str(b).strip()
+        if b_str and b_str.lower() not in seen_bots_l:
+            seen_bots_l.add(b_str.lower())
+            all_bots.append(b_str)
+
+    bots_status: dict[str, dict[str, Any]] = {}
+    alerts: list[dict[str, Any]] = []
+    search_set = {b.lower() for b in search_bots}
+
+    for bot in all_bots:
+        allowed, matched_agent, rule = _robots_bot_allowed(groups, bot, "/")
+        bots_status[bot] = {
+            "allowed": allowed,
+            "matchedUserAgent": matched_agent,
+            "winningRule": rule,
+            "category": "search" if bot.lower() in search_set else "training",
+        }
+        if not allowed and bot.lower() not in allow_blocked:
+            if bot.lower() == "googlebot":
+                alerts.append(
+                    {
+                        "severity": "CRITICAL",
+                        "rule": "googlebot_disallowed_in_robots",
+                        "url": robots_url,
+                        "detail": f"robots.txt blocks Googlebot at '/' via User-agent '{matched_agent}' ({rule})",
+                    }
+                )
+            elif bot.lower() in search_set:
+                alerts.append(
+                    {
+                        "severity": "WARNING",
+                        "rule": "ai_search_bot_disallowed_in_robots",
+                        "url": robots_url,
+                        "detail": f"robots.txt blocks AI search crawler {bot} at '/' via User-agent '{matched_agent}' ({rule})",
+                    }
+                )
+            elif bot.lower() in require_allowed:
+                alerts.append(
+                    {
+                        "severity": "WARNING",
+                        "rule": "ai_bot_disallowed_in_robots",
+                        "url": robots_url,
+                        "detail": f"robots.txt blocks required AI crawler {bot} at '/' via User-agent '{matched_agent}' ({rule})",
+                    }
+                )
+
+    if clean_text.strip() and not sitemap_directives:
+        alerts.append(
+            {
+                "severity": "INFO",
+                "rule": "robots_missing_sitemap_directive",
+                "url": robots_url,
+                "detail": "robots.txt has no Sitemap: directive",
+            }
+        )
+
+    blocked_search = [b for b, info in bots_status.items() if info["category"] == "search" and not info["allowed"]]
+    blocked_training = [b for b, info in bots_status.items() if info["category"] == "training" and not info["allowed"]]
+    audit = {
+        "robotsHttpStatus": robots_status,
+        "robotsTxtEmpty": not bool(clean_text.strip()),
+        "sitemapDirectives": sitemap_directives,
+        "blockedSearchBots": blocked_search,
+        "blockedTrainingBots": blocked_training,
+        "bots": bots_status,
+    }
+    return audit, alerts
+
+
+def audit_llms_txt(
+    llms_url: str,
+    body: str,
+    config: dict[str, Any],
+    allowed_hosts: set[str],
+    *,
+    cb_tripped: bool = False,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Check /llms.txt substance, GEO signals, and same-origin link health."""
+    text = body or ""
+    raw_bytes = len(text.encode("utf-8"))
+    headings = re.findall(r"^#{1,3}\s+\S+", text, re.M)
+    md_links = re.findall(r"\[[^\]]+\]\((https?://[^)\s]+)\)", text)
+    bare_links = re.findall(r"https?://[^\s<>\"'`]+", text)
+
+    seen_urls: set[str] = set()
+    extracted: list[str] = []
+    for raw_u in [*md_links, *bare_links]:
+        u = raw_u.rstrip(").,;]>`*:\"'。，；：")
+        if u and u not in seen_urls:
+            seen_urls.add(u)
+            extracted.append(u)
+
+    same_origin: list[str] = []
+    external_count = 0
+    for u in extracted:
+        host = (urllib.parse.urlsplit(u).hostname or "").lower()
+        if host in allowed_hosts:
+            if u != llms_url:
+                same_origin.append(u)
+        else:
+            external_count += 1
+
+    has_date = bool(re.search(r"\b20\d{2}-\d{2}-\d{2}\b", text))
+    has_disambig = bool(
+        re.search(r"(not to be confused|official|canonical|disambiguat|消歧|官方)", text, re.I)
+    )
+    alerts: list[dict[str, Any]] = []
+    if raw_bytes < 100 or (len(headings) == 0 and len(extracted) == 0):
+        alerts.append(
+            {
+                "severity": "WARNING",
+                "rule": "llms_txt_thin_or_empty",
+                "url": llms_url,
+                "detail": f"llms.txt appears thin/placeholder ({raw_bytes} bytes, {len(headings)} headings, {len(extracted)} URLs)",
+            }
+        )
+
+    hp = config.get("hygieneProbes") or {}
+    max_checks = max(0, int(hp.get("maxLlmsLinkChecks", 15)))
+    probed: list[dict[str, Any]] = []
+    broken: list[dict[str, Any]] = []
+    if not cb_tripped and max_checks > 0 and same_origin:
+        consec_err = 0
+        for target_url in same_origin[:max_checks]:
+            if consec_err >= 5:
+                break
+            res = fetch_live_url(target_url, allowed_hosts=allowed_hosts, timeout=15.0, retries=1)
+            status = res.get("status")
+            err = res.get("error")
+            if err:
+                consec_err += 1
+                item = {"url": target_url, "status": status, "error": err, "noindex": False}
+                probed.append(item)
+                broken.append(item)
+                continue
+            consec_err = 0
+            hdrs = res.get("headers") or {}
+            html_body = res.get("body") or ""
+            x_rob = hdrs.get("x-robots-tag", "")
+            ctype = (hdrs.get("content-type") or "").lower()
+            is_html_resp = (not ctype) or ("html" in ctype) or ("xhtml" in ctype)
+            meta_noindex = False
+            if html_body and is_html_resp:
+                lp = _SeoHeadBodyParser()
+                try:
+                    lp.feed(html_body[:32768])
+                    lp.close()
+                except Exception:
+                    pass
+                meta_noindex = any("noindex" in entry.lower() for entry in lp.meta_robots)
+            is_noindex = ("noindex" in x_rob.lower()) or meta_noindex
+            item = {"url": target_url, "status": status, "error": None, "noindex": is_noindex}
+            probed.append(item)
+            if (status or 0) >= 400 or is_noindex:
+                broken.append(item)
+
+    if broken:
+        sample = ", ".join(
+            f"{b['url']} ({'noindex' if b.get('noindex') else (b.get('status') or b.get('error'))})"
+            for b in broken[:5]
+        )
+        alerts.append(
+            {
+                "severity": "WARNING",
+                "rule": "llms_txt_broken_or_noindex_links",
+                "url": llms_url,
+                "detail": f"{len(broken)}/{len(probed)} probed same-origin URL(s) in llms.txt are broken or noindex: {sample}",
+            }
+        )
+
+    result = {
+        "status": "ok",
+        "url": llms_url,
+        "http": 200,
+        "bytes": raw_bytes,
+        "error": None,
+        "geoSignals": {
+            "headingCount": len(headings),
+            "totalUrlCount": len(extracted),
+            "sameOriginUrlCount": len(same_origin),
+            "externalUrlCount": external_count,
+            "hasDateStamp": has_date,
+            "hasDisambiguationCue": has_disambig,
+        },
+        "linkChecks": {
+            "checkedCount": len(probed),
+            "brokenOrNoindexCount": len(broken),
+            "brokenOrNoindex": broken,
+        },
+    }
+    return result, alerts
+
+
+def _redact_indexnow_key(text: str, key: str) -> str:
+    out = redact_secrets(text)
+    if key:
+        out = out.replace(key, "[REDACTED_INDEXNOW_KEY]")
+        q = urllib.parse.quote(key, safe="")
+        if q != key:
+            out = out.replace(q, "[REDACTED_INDEXNOW_KEY]")
+    return out
+
+
+def submit_indexnow(
+    config: dict[str, Any],
+    urls: list[str],
+    *,
+    dry_run: bool = False,
+    skip_key_verify: bool = False,
+) -> dict[str, Any]:
+    """Submit authorized same-origin URLs to IndexNow (crawl ping only, not indexing proof)."""
+    in_cfg = config.get("indexNow") or {}
+    if not in_cfg.get("enabled"):
+        return {"ok": False, "error": "indexNow.enabled is not true in workspace config (fail closed)."}
+
+    endpoint = str(in_cfg.get("endpoint") or DEFAULT_INDEXNOW_ENDPOINT).strip()
+    ep_parts = urllib.parse.urlsplit(endpoint)
+    ep_host = (ep_parts.hostname or "").lower()
+    if (
+        ep_parts.scheme != "https"
+        or ep_parts.username
+        or ep_parts.password
+        or ep_parts.port not in (None, 443)
+        or ep_host not in ALLOWED_INDEXNOW_HOSTS
+    ):
+        return {
+            "ok": False,
+            "error": f"Refused IndexNow endpoint host '{ep_host}': must be HTTPS on an official IndexNow endpoint ({', '.join(sorted(ALLOWED_INDEXNOW_HOSTS))}).",
+        }
+
+    key_env = str(in_cfg.get("keyEnv") or "INDEXNOW_KEY")
+    key = str(in_cfg.get("key") or os.environ.get(key_env) or "").strip()
+    if not INDEXNOW_KEY_RE.fullmatch(key):
+        return {
+            "ok": False,
+            "error": f"IndexNow key missing or invalid (must match [A-Za-z0-9-]{{8,128}}; set indexNow.key or env {key_env}).",
+        }
+    masked_key = f"***({len(key)} chars)"
+
+    origin = config["origin"]
+    orig_parts = urllib.parse.urlsplit(origin)
+    origin_host = (orig_parts.hostname or "").lower()
+    origin_netloc = orig_parts.netloc.lower()
+    allowed_hosts = _allowed_hosts(config)
+    key_location = str(in_cfg.get("keyLocation") or f"{origin}/{key}.txt").strip()
+    kl_parts = urllib.parse.urlsplit(key_location)
+    if (
+        kl_parts.scheme != "https"
+        or kl_parts.username
+        or kl_parts.password
+        or kl_parts.netloc.lower() != origin_netloc
+    ):
+        return {
+            "ok": False,
+            "error": f"indexNow.keyLocation must be https on exact origin '{origin_netloc}'",
+        }
+
+    dedup_urls: list[str] = []
+    seen: set[str] = set()
+    invalid_urls: list[str] = []
+    for raw_u in urls:
+        u = str(raw_u).strip()
+        if not u or u in seen:
+            continue
+        parts = urllib.parse.urlsplit(u)
+        if (
+            parts.scheme != "https"
+            or parts.username
+            or parts.password
+            or parts.netloc.lower() != origin_netloc
+        ):
+            invalid_urls.append(u)
+            continue
+        seen.add(u)
+        dedup_urls.append(u)
+
+    if invalid_urls:
+        return {
+            "ok": False,
+            "error": f"Refused cross-host, userinfo, port-mismatched, or non-https IndexNow URL(s): {', '.join(invalid_urls[:5])}",
+        }
+    if not dedup_urls:
+        return {"ok": False, "error": "No valid same-origin URLs supplied for IndexNow submission."}
+    if len(dedup_urls) > MAX_INDEXNOW_URLS_PER_CALL:
+        return {
+            "ok": False,
+            "error": f"Batch exceeds safety cap ({len(dedup_urls)} > {MAX_INDEXNOW_URLS_PER_CALL} URLs per call).",
+        }
+
+    key_verified: bool | None = None
+    if not skip_key_verify:
+        kres = fetch_live_url(key_location, allowed_hosts=allowed_hosts, timeout=15.0, retries=1)
+        final_kl = urllib.parse.urlsplit(kres.get("finalUrl") or key_location)
+        if kres.get("error") or kres.get("status") != 200:
+            safe_err = _redact_indexnow_key(str(kres.get("error") or ""), key)
+            return {
+                "ok": False,
+                "error": f"IndexNow keyLocation live check failed (HTTP {kres.get('status')}, err={safe_err})",
+                "keyVerified": False,
+            }
+        if final_kl.scheme != "https" or final_kl.netloc.lower() != origin_netloc:
+            return {
+                "ok": False,
+                "error": f"IndexNow keyLocation redirected off exact origin '{origin_netloc}'",
+                "keyVerified": False,
+            }
+        live_key = (kres.get("body") or "").strip()
+        if live_key != key:
+            return {
+                "ok": False,
+                "error": "IndexNow keyLocation body does not match configured key.",
+                "keyVerified": False,
+            }
+        key_verified = True
+
+    if dry_run:
+        return {
+            "ok": True,
+            "dryRun": True,
+            "endpoint": endpoint,
+            "host": origin_host,
+            "keyMasked": masked_key,
+            "keyVerified": key_verified,
+            "urlCount": len(dedup_urls),
+            "urlList": dedup_urls,
+            "note": "Dry-run only; no IndexNow request was sent.",
+        }
+
+    payload = {
+        "host": origin_host,
+        "key": key,
+        "keyLocation": key_location,
+        "urlList": dedup_urls,
+    }
+    status, data = _http_json(endpoint, method="POST", body=payload, timeout=20.0, retries=1)
+    accepted = status in (200, 202)
+    err_detail = None
+    if not accepted:
+        if isinstance(data, dict):
+            raw_err = data.get("error") or data.get("message") or (json.dumps(data, ensure_ascii=False)[:300] if data else f"HTTP {status}")
+        else:
+            raw_err = str(data or f"HTTP {status}")
+        err_detail = _redact_indexnow_key(str(raw_err), key)
+    return {
+        "ok": accepted,
+        "dryRun": False,
+        "endpoint": endpoint,
+        "host": origin_host,
+        "keyMasked": masked_key,
+        "keyVerified": key_verified,
+        "httpStatus": status,
+        "urlCount": len(dedup_urls),
+        "urlList": dedup_urls,
+        "submittedAt": iso_utc() if accepted else None,
+        "error": err_detail,
+        "note": "IndexNow 200/202 confirms crawl-ping receipt only; verify indexing separately via GSC/Bing.",
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -2070,6 +2817,170 @@ def mine_opportunities(
     return results
 
 
+GROWTH_INTENT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    (
+        "comparison_vs",
+        re.compile(r"(?:\bvs\.?\b|\bversus\b|\balternatives?\b|\bcompar(?:e|ison)\b|对比|区别|替代|比較|違い)", re.I),
+    ),
+    (
+        "mini_tool",
+        re.compile(
+            r"(?:\bcalculator\b|\bgenerator\b|\bconverter\b|\bmaker\b|\bbuilder\b|\btemplate\b|\bsize\s+chart\b|\bgrid\b|\bchecker\b|\bplanner\b|计算器|生成器|转换器|模板|空白|尺寸|サイズ|テンプレート|メーカー)",
+            re.I,
+        ),
+    ),
+    (
+        "guide_or_data",
+        re.compile(r"(?:\bbest\b|\bhow\s+to\b|\bguide\b|\breview\b|\bstats?\b|\bstatistics\b|\bbenchmark\b|攻略|指南|推荐|ベスト|おすすめ)", re.I),
+    ),
+]
+
+
+def build_growth_signals(
+    gsc_by_type: dict[str, dict[str, Any]],
+    opportunities: dict[str, Any],
+    config: dict[str, Any],
+    locked_urls: set[str],
+) -> dict[str, Any]:
+    """Build Outrank-style offensive growth signals (refresh briefs, high-intent new pages, buyer prompts)."""
+    web_payload = gsc_by_type.get("web") or {}
+    web_opp = opportunities.get("web") or {}
+    rec_qp = web_payload.get("recentQueryPage") or []
+    rec_pages = {r["page"]: r for r in (web_payload.get("recentPages") or []) if r.get("page")}
+    web_cfg = next(
+        (st for st in (config.get("searchTypes") or DEFAULT_SEARCH_TYPES) if st.get("type") == "web"),
+        DEFAULT_SEARCH_TYPES[0],
+    )
+    min_impr = int(web_cfg.get("minImpressions", 100))
+
+    queries_by_url: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rec_qp:
+        p = row.get("page")
+        q = row.get("query")
+        if p and q:
+            queries_by_url[p].append(
+                {
+                    "query": q,
+                    "clicks": int(row.get("clicks", 0)),
+                    "impressions": int(row.get("impressions", 0)),
+                    "ctr": float(row.get("ctr", 0.0)),
+                    "position": float(row.get("position", 0.0)),
+                }
+            )
+    for p in queries_by_url:
+        queries_by_url[p].sort(key=lambda x: (-x["impressions"], -x["clicks"]))
+
+    cand_map: dict[str, dict[str, Any]] = {}
+
+    def _ensure_cand(url: str) -> dict[str, Any]:
+        if url not in cand_map:
+            cls = classify_url_path(url, config)
+            pr = rec_pages.get(url) or {}
+            cand_map[url] = {
+                "url": url,
+                "template": cls["template"],
+                "locale": cls["locale"],
+                "lifecycle": cls["lifecycle"],
+                "reasons": [],
+                "clicks": int(pr.get("clicks", 0)),
+                "impressions": int(pr.get("impressions", 0)),
+                "ctr": float(pr.get("ctr", 0.0)),
+                "position": float(pr.get("position", 0.0)),
+                "topQueries": queries_by_url.get(url, [])[:5],
+                "score": 0.0,
+            }
+        return cand_map[url]
+
+    for item in web_opp.get("evergreenDecay") or []:
+        u = item.get("url")
+        if not u or u in locked_urls or item.get("lifecycle") != "evergreen":
+            continue
+        c = _ensure_cand(u)
+        if "evergreen_decay" not in c["reasons"]:
+            c["reasons"].append("evergreen_decay")
+        c["score"] += max(0, int(item.get("prevImpressions", 0)) - int(item.get("currImpressions", 0))) + 30 * max(
+            0, int(item.get("prevClicks", 0)) - int(item.get("currClicks", 0))
+        )
+
+    for item in web_opp.get("lowCtrPages") or []:
+        u = item.get("url")
+        if not u or u in locked_urls:
+            continue
+        cls = classify_url_path(u, config)
+        if cls["lifecycle"] != "evergreen":
+            continue
+        c = _ensure_cand(u)
+        if "low_ctr" not in c["reasons"]:
+            c["reasons"].append("low_ctr")
+        c["score"] += int(item.get("impressions", 0)) * 1.2
+
+    for item in web_opp.get("strikingDistance") or []:
+        u = item.get("url")
+        if not u or u in locked_urls:
+            continue
+        cls = classify_url_path(u, config)
+        if cls["lifecycle"] != "evergreen":
+            continue
+        c = _ensure_cand(u)
+        if "striking_distance" not in c["reasons"]:
+            c["reasons"].append("striking_distance")
+        c["score"] += int(item.get("impressions", 0))
+
+    refresh_candidates = sorted(cand_map.values(), key=lambda x: (-x["score"], -x["impressions"]))[:8]
+    for c in refresh_candidates:
+        c["score"] = round(c["score"], 1)
+
+    intent_floor = max(20, min_impr // 4)
+    seen_q_bucket: set[tuple[str, str]] = set()
+    new_page_signals: list[dict[str, Any]] = []
+    for row in sorted(rec_qp, key=lambda x: (-int(x.get("impressions", 0)), float(x.get("position", 999)))):
+        q = str(row.get("query") or "").strip()
+        p = str(row.get("page") or "").strip()
+        impr = int(row.get("impressions", 0))
+        pos = float(row.get("position", 999))
+        if not q or impr < intent_floor:
+            continue
+        bucket = None
+        for bname, pat in GROWTH_INTENT_PATTERNS:
+            if pat.search(q):
+                bucket = bname
+                break
+        if not bucket:
+            continue
+        cls = classify_url_path(p, config)
+        landing_is_generic = cls["template"] in ("home", "other") or cls["strippedPath"] in ("/", "")
+        if not landing_is_generic and pos <= 5.0:
+            continue
+        key = (bucket, q.lower())
+        if key in seen_q_bucket:
+            continue
+        seen_q_bucket.add(key)
+        new_page_signals.append(
+            {
+                "archetype": bucket,
+                "query": q,
+                "currentLandingUrl": p,
+                "currentTemplate": cls["template"],
+                "locale": cls["locale"],
+                "landingIsGeneric": landing_is_generic,
+                "clicks": int(row.get("clicks", 0)),
+                "impressions": impr,
+                "ctr": float(row.get("ctr", 0.0)),
+                "position": pos,
+            }
+        )
+        if len(new_page_signals) >= 15:
+            break
+
+    growth_cfg = config.get("growthProbes") or {}
+    buyer_prompts = [str(p).strip() for p in (growth_cfg.get("buyerPrompts") or []) if str(p).strip()]
+    return {
+        "topRefreshCandidates": refresh_candidates,
+        "highIntentNewPageSignals": new_page_signals,
+        "buyerPrompts": buyer_prompts,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Workspace JSON Ledger (experiments, decisions, indexQueue, baselines)
 # ---------------------------------------------------------------------------
@@ -2235,6 +3146,12 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     degraded_sources: list[str] = []
 
+    # 0. Non-mutating Git freshness sync (git fetch + recent remote commits for lag reconciliation).
+    repo_freshness = collect_git_freshness(workspace, fetch=not args.skip_git_fetch)
+    if repo_freshness.get("fetchError"):
+        degraded_sources.append(f"git_fetch: {repo_freshness['fetchError']}")
+    git_alerts = build_git_freshness_alerts(repo_freshness)
+
     # 1. Detect finalized GSC date & explicit windows.
     finalized_date, det_err = gsc_detect_finalized_date(auth, config["gscProperty"])
     if det_err:
@@ -2310,7 +3227,13 @@ def cmd_run(args: argparse.Namespace) -> int:
         except Exception:
             prev_sitemap_urls = None
 
-    robots_txt, shard_records, sm_errors, robots_errors = collect_live_sitemaps(config, allowed_hosts)
+    robots_txt, robots_status, shard_records, sm_errors, robots_errors = collect_live_sitemaps(config, allowed_hosts)
+    robots_ai_audit, robots_ai_alerts = audit_robots_ai_bots(
+        robots_txt,
+        config,
+        robots_status=robots_status,
+        robots_error=robots_errors[0] if (robots_errors and (robots_status is None or robots_status >= 500)) else None,
+    )
     sitemap_analysis = analyze_sitemap_inventory(shard_records, prev_sitemap_urls, gsc_active_urls, config)
     current_sm_urls = sitemap_analysis.pop("_currentUrls")
     if robots_errors:
@@ -2321,11 +3244,19 @@ def cmd_run(args: argparse.Namespace) -> int:
     # 4. Live HTML/schema/hygiene/drift checks on fixed cohort + top pages + anomalies.
     sample_candidates: list[str] = []
     seen_cand: set[str] = set()
+    origin_scheme = urllib.parse.urlsplit(config["origin"]).scheme.lower()
 
     def _add_cand(u: str) -> None:
-        if u and u not in seen_cand:
-            seen_cand.add(u)
-            sample_candidates.append(u)
+        if not u:
+            return
+        clean_u = urllib.parse.urldefrag(u.strip())[0]
+        if not clean_u:
+            return
+        if origin_scheme == "https" and clean_u.startswith("http://"):
+            return
+        if clean_u not in seen_cand:
+            seen_cand.add(clean_u)
+            sample_candidates.append(clean_u)
 
     _add_cand(config["origin"] + "/")
     for u in config.get("fixedCohortUrls") or []:
@@ -2367,25 +3298,64 @@ def cmd_run(args: argparse.Namespace) -> int:
         page_snapshots.append(snap)
         drift_findings.extend(diff_page_against_baseline(snap, baselines.get(u), config))
 
-    # Optional llms.txt hygiene check.
-    llms_check: dict[str, Any] = {"status": "skipped"}
-    llms_path = (config.get("hygieneProbes") or {}).get("llmsTxtPath")
+    # Optional llms.txt (+ optional llms-full.txt) hygiene & link-health check.
+    hp_cfg = config.get("hygieneProbes") or {}
+    llms_path = hp_cfg.get("llmsTxtPath")
+    llms_full_path = hp_cfg.get("llmsFullTxtPath")
+    llms_check: dict[str, Any] = {
+        "status": "skipped",
+        "reason": "circuit_breaker_tripped" if cb_tripped else ("not_configured" if not (llms_path or llms_full_path) else "llmsTxtPath_not_configured"),
+    }
     if llms_path and not cb_tripped:
-        llms_url = config["origin"] + (llms_path if llms_path.startswith("/") else "/" + llms_path)
+        llms_url = urllib.parse.urljoin(config["origin"] + "/", str(llms_path).strip())
         lres = fetch_live_url(llms_url, allowed_hosts=allowed_hosts, timeout=15.0, retries=1)
-        llms_check = {
-            "url": llms_url,
-            "http": lres.get("status"),
-            "bytes": len((lres.get("body") or "").encode("utf-8")),
-            "error": lres.get("error"),
-        }
-        if lres.get("status") != 200:
+        if lres.get("status") == 200 and not lres.get("error"):
+            llms_check, llms_alerts = audit_llms_txt(
+                llms_url,
+                lres.get("body") or "",
+                config,
+                allowed_hosts,
+                cb_tripped=cb_tripped,
+            )
+            drift_findings.extend(llms_alerts)
+        else:
+            llms_check = {
+                "status": "error",
+                "url": llms_url,
+                "http": lres.get("status"),
+                "bytes": len((lres.get("body") or "").encode("utf-8")),
+                "error": lres.get("error"),
+            }
             drift_findings.append(
                 {
                     "severity": "WARNING",
                     "rule": "llms_txt_missing",
                     "url": llms_url,
                     "detail": f"Expected {llms_url} HTTP 200, got {lres.get('status')}",
+                }
+            )
+    if llms_full_path and not cb_tripped:
+        full_url = urllib.parse.urljoin(config["origin"] + "/", str(llms_full_path).strip())
+        fres = fetch_live_url(full_url, allowed_hosts=allowed_hosts, timeout=15.0, retries=1)
+        full_bytes = len((fres.get("body") or "").encode("utf-8"))
+        full_ok = fres.get("status") == 200 and not fres.get("error") and full_bytes >= 100
+        llms_check["llmsFullTxt"] = {
+            "status": "ok" if full_ok else "error",
+            "url": full_url,
+            "http": fres.get("status"),
+            "bytes": full_bytes,
+            "error": fres.get("error"),
+        }
+        if not llms_path:
+            llms_check["status"] = "ok" if full_ok else "error"
+            llms_check.pop("reason", None)
+        if not full_ok:
+            drift_findings.append(
+                {
+                    "severity": "WARNING",
+                    "rule": "llms_full_txt_missing_or_thin",
+                    "url": full_url,
+                    "detail": f"Expected non-empty {full_url} HTTP 200, got status={fres.get('status')} bytes={full_bytes}",
                 }
             )
 
@@ -2446,16 +3416,19 @@ def cmd_run(args: argparse.Namespace) -> int:
         if cf_res.get("status") == "unavailable":
             degraded_sources.append(f"cf_sql: {cf_res.get('error')}")
 
-    # 7. Mine opportunities respecting 28-day observation locks.
+    # 7. Mine opportunities & Outrank-style offensive growth signals respecting 28-day observation locks.
     locked_urls = get_locked_urls(ledger)
     due_experiments = get_due_experiments(ledger)
     suppressed_decisions = active_suppressed_decisions(ledger)
     opportunities = mine_opportunities(gsc_by_type, config, locked_urls, recent_start_date=windows["recent"][0])
+    growth_signals = build_growth_signals(gsc_by_type, opportunities, config, locked_urls)
 
     # Combine all alerts sorted by severity.
     sev_rank = {"CRITICAL": 0, "WARNING": 1, "INFO": 2}
     all_alerts = sorted(
         [
+            *git_alerts,
+            *robots_ai_alerts,
             *sitemap_analysis.get("alerts", []),
             *drift_findings,
             *(cf_res.get("alerts") or []),
@@ -2474,9 +3447,11 @@ def cmd_run(args: argparse.Namespace) -> int:
         "maturityStage": config["maturityStage"],
         "finalizedGscDate": finalized_date,
         "windows": windows,
+        "repoFreshness": repo_freshness,
         "degradedSources": degraded_sources,
         "gscErrors": gsc_errors,
         "gsc": opportunities,
+        "growthSignals": growth_signals,
         "gscBreakdowns": {
             st: {
                 "countries": payload.get("recentCountries"),
@@ -2491,6 +3466,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         "ga4": ga4_res,
         "crux": crux_res,
         "cloudflareBots": cf_res,
+        "robotsAiAudit": robots_ai_audit,
         "llmsTxt": llms_check,
         "alerts": all_alerts,
         "alertCounts": dict(Counter(a.get("severity", "INFO") for a in all_alerts)),
@@ -2534,7 +3510,8 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     if not args.dry_run:
         atomic_write_json(run_dir / "run-summary.json", summary)
-        atomic_write_text(run_dir / "robots.txt", robots_txt)
+        if robots_status == 200 and robots_txt:
+            atomic_write_text(run_dir / "robots.txt", robots_txt)
         # Only update previous sitemap snapshot when live fetch succeeded cleanly (never erase history on outage).
         if current_sm_urls and not sm_errors:
             gz_bytes = gzip.compress(json.dumps(sorted(current_sm_urls)).encode("utf-8"))
@@ -2590,7 +3567,16 @@ def cmd_run(args: argparse.Namespace) -> int:
         "ga4Status": ga4_res.get("status"),
         "cruxStatus": crux_res.get("status"),
         "cfBotsStatus": cf_res.get("status"),
+        "robotsBlockedSearchBots": robots_ai_audit.get("blockedSearchBots") or [],
+        "llmsBrokenOrNoindexCount": ((llms_check.get("linkChecks") or {}).get("brokenOrNoindexCount") if isinstance(llms_check, dict) else 0) or 0,
+        "refreshCandidateCount": len(growth_signals.get("topRefreshCandidates") or []),
+        "highIntentNewPageSignalCount": len(growth_signals.get("highIntentNewPageSignals") or []),
+        "buyerPromptCount": len(growth_signals.get("buyerPrompts") or []),
         "dueExperimentsCount": len(due_experiments),
+        "gitBehindOrigin": repo_freshness.get("behindCount", 0) if repo_freshness.get("inGitRepo") else None,
+        "gitLatestRef": repo_freshness.get("latestCodeRef"),
+        "gitRemoteHead": repo_freshness.get("remoteHeadSha"),
+        "gitRecentRemoteCommitCount": len(repo_freshness.get("recentRemoteCommits") or []),
         "degradedSources": degraded_sources,
     }
     print(json.dumps(compact, ensure_ascii=False, indent=2))
@@ -2778,6 +3764,53 @@ def cmd_ledger(args: argparse.Namespace) -> int:
         )
         return 0
 
+    if action == "indexnow-submit":
+        config_path = resolve_config_path(workspace, state_dir, args.config)
+        config = load_config(config_path)
+        target_urls: list[str] = list(args.url or [])
+        remaining_queued = 0
+        if args.from_ready_queue:
+            queued_ready = [
+                q["url"]
+                for q in ledger["indexQueue"]
+                if q.get("status") == "ready_for_submit" and not q.get("indexNowSubmittedAt")
+            ]
+            room = max(0, MAX_INDEXNOW_URLS_PER_CALL - len(target_urls))
+            target_urls.extend(queued_ready[:room])
+            remaining_queued = max(0, len(queued_ready) - room)
+        res = submit_indexnow(
+            config,
+            target_urls,
+            dry_run=bool(args.dry_run),
+            skip_key_verify=bool(args.skip_key_verify),
+        )
+        if args.from_ready_queue:
+            res["remainingQueued"] = remaining_queued
+        if res.get("ok") and not args.dry_run:
+            now_iso = res.get("submittedAt") or iso_utc()
+            url_set = set(res.get("urlList") or [])
+            matched: set[str] = set()
+            for q in ledger["indexQueue"]:
+                if q.get("url") in url_set:
+                    q["indexNowSubmittedAt"] = now_iso
+                    q["indexNowHttpStatus"] = res.get("httpStatus")
+                    matched.add(q["url"])
+            for u in res.get("urlList") or []:
+                if u not in matched:
+                    ledger["indexQueue"].append(
+                        {
+                            "url": u,
+                            "status": "ready_for_submit",
+                            "addedAt": now_iso,
+                            "submittedAt": None,
+                            "indexNowSubmittedAt": now_iso,
+                            "indexNowHttpStatus": res.get("httpStatus"),
+                        }
+                    )
+            save_ledger(state_dir, ledger)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("ok") else 1
+
     return 1
 
 
@@ -2800,6 +3833,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--skip-cf", action="store_true")
     p_run.add_argument("--skip-ga4", action="store_true")
     p_run.add_argument("--skip-crux", action="store_true")
+    p_run.add_argument("--skip-git-fetch", action="store_true")
     p_run.add_argument("--dry-run", action="store_true")
     p_run.add_argument("--update-baselines", action="store_true")
     p_run.add_argument("--allow-unignored", action="store_true")
@@ -2843,6 +3877,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_sub.add_argument("--receipt")
 
     lsub.add_parser("check-edge-fresh", help="Verify live canonical HTML reflects queued edits before UI submit.")
+
+    p_in = lsub.add_parser("indexnow-submit", help="Submit authorized same-origin URLs to IndexNow (crawl ping only).")
+    p_in.add_argument("--url", action="append", help="Same-origin HTTPS URL to ping via IndexNow (repeatable).")
+    p_in.add_argument("--from-ready-queue", action="store_true", help="Include edge-fresh ready_for_submit URLs not yet pinged.")
+    p_in.add_argument("--dry-run", action="store_true", help="Validate config/hosts/key without posting to IndexNow.")
+    p_in.add_argument("--skip-key-verify", action="store_true", help="Skip live HTTP verification of indexNow.keyLocation.")
 
     return p
 

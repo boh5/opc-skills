@@ -23,7 +23,7 @@ Load this reference **only** when executing live browser scans or authorized rep
   - If Chrome's active YouTube Studio session is currently on Channel A, opening Channel B's `/channel/<target_id>/comments/inbox` shows `"Oops, you don't have permission / 糟糕，你无权查看此页面"`.
   - When `accounts.json` has `allow_switch_subchannel: true` under the same verified `login_account`, click **`Switch account` (`切换账号`)** (or visit `https://www.youtube.com/channel_switcher`), select ONLY the exact bound `target_id` / `target_handle`, then open `https://studio.youtube.com/channel/<target_id>/comments/inbox`.
   - Wait until Studio SPA renders comment containers or the empty-state message (`waitForFunction` up to 10–12s; do not treat a blank shell at 3s as empty).
-- **Sending a reply:** click the `Reply` (`回复`) button on the exact comment thread, type into the reply textarea, verify text, click `Reply` (`回复`), wait ~2–3s, and verify the posted reply renders under the parent comment.
+- **Sending a reply:** prefer replying directly inside `studio.youtube.com/channel/<target_id>/comments/inbox` (which scopes identity to `<target_id>`): click `Reply` (`回复`) on the exact comment thread, type into the reply textarea, verify text, click `Reply` (`回复`), wait ~2–3s, and verify the posted reply renders under the parent comment with author handle matching `target_handle`. If ever replying on a `www.youtube.com/watch` page instead of Studio, **first open `#avatar-btn` on `www.youtube.com` to confirm the active `@handle` matches `target_handle`** (`www.youtube.com` can hold a different sibling sub-channel cookie from Studio), and delete + re-post immediately if read-back shows a sibling `@handle`.
 
 ### X (`x`) — Mentions, Replies & XChat DMs
 - **Comments / Mentions:**

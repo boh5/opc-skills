@@ -43,6 +43,20 @@ Raw competitor backlink exports typically contain **30–60% unreplicable or spa
 
 Open each surviving referring page before planning or pitching. Record what the competitor is recommended for, whether it has an outgoing anchor, the linked target and a concrete reason your site belongs. A tutorial may need a complete original project, useful images and attribution rather than a generic homepage pitch. A comparison page may have no open contribution route; do not treat finding its author's name or `/contact` page as permission to contact them.
 
+## AI-cited listicle & roundup hunt (white-hat)
+
+When a site targets competitive buyer-intent queries (`best <category>`, `<competitor> alternatives`, `top <niche> tools`), search-ranking listicles and roundups cited by AI assistants (ChatGPT, Perplexity, Google AI Overviews) are high-leverage `editorial_outreach` targets:
+
+1. **Discover cited roundups:** Run 3–8 real buyer queries in web search (`"best <category> for <audience>"`, `"<competitor A>" "<competitor B>" "alternatives"`, `"top <niche> tools" <current year>`) and, when accessible without bypassing auth or anti-bot walls, note which roundup URLs AI answer engines actually cite for those same prompts.
+2. **Qualify before pitching:** Open each candidate roundup and verify:
+   - The page is indexable (`noindex: false`), recently maintained (visible publish/update date or active editorial changelog), and genuinely reviews functional peers rather than being a scraped AI spam farm.
+   - Listed products receive clickable external links (skip `no_outbound_link` text-only lists or closed affiliate-only directories where non-affiliate tools cannot qualify).
+   - The target product is currently omitted (or listed with outdated/incorrect facts) and has a concrete, verifiable differentiation worth adding.
+3. **Preserve strict spam & authorization boundaries:**
+   - Record provenance (`ai_cited_listicle`, observed prompt/query, assistant or search surface, observation date) and route to `editorial_outreach`.
+   - Prepare a concise, fact-checked inclusion/correction packet for the owner; **do not email authors or submit editorial contact forms unless outreach is explicitly authorized**.
+   - **Never** purchase undisclosed `#1`/`#2` listicle placements, offer undisclosed compensation for dofollow links, or enroll the site in automated cross-site reciprocal link-exchange networks—all violate Google's link-spam policy and risk site-wide manual or algorithmic demotion.
+
 ## Directories and launches
 
 Use the platform's current public rules and final submission route. Check:

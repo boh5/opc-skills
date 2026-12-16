@@ -441,6 +441,351 @@ class TestSiteSeoLoop(unittest.TestCase):
             self.assertTrue(seo_loop.check_git_ignored(ws, ws / ".local" / "site-seo-loop")["ignored"])
             self.assertFalse(seo_loop.check_git_ignored(ws, ws / "unignored-seo-state")["ignored"])
 
+    def test_robots_ai_bots_rfc9309_audit(self) -> None:
+        robots = """
+        # Block all by wildcard except Googlebot and OAI-SearchBot
+        User-agent: *
+        Disallow: /
+
+        User-agent: Googlebot
+        Allow: /
+
+        User-agent: OAI-SearchBot
+        Disallow: /
+        Allow: /
+
+        User-agent: GPTBot
+        Disallow: /
+        """
+        audit, alerts = seo_loop.audit_robots_ai_bots(robots, SAMPLE_CONFIG)
+        self.assertTrue(audit["bots"]["Googlebot"]["allowed"])
+        # Equal-length Disallow:/ and Allow:/ resolves in favor of Allow (RFC 9309).
+        self.assertTrue(audit["bots"]["OAI-SearchBot"]["allowed"])
+        # Claude-SearchBot & PerplexityBot fall back to wildcard Disallow: /.
+        self.assertFalse(audit["bots"]["Claude-SearchBot"]["allowed"])
+        self.assertFalse(audit["bots"]["PerplexityBot"]["allowed"])
+        self.assertFalse(audit["bots"]["GPTBot"]["allowed"])
+        # Googlebot allowed -> no CRITICAL; AI search bots blocked -> WARNING; missing Sitemap -> INFO.
+        self.assertFalse(any(a["severity"] == "CRITICAL" for a in alerts))
+        self.assertTrue(any(a["rule"] == "ai_search_bot_disallowed_in_robots" and "PerplexityBot" in a["detail"] for a in alerts))
+        self.assertTrue(any(a["rule"] == "robots_missing_sitemap_directive" for a in alerts))
+        # GPTBot is training category -> not warned unless listed in requireAllowedAiBots.
+        self.assertFalse(any("GPTBot" in a["detail"] for a in alerts))
+
+        # Blocking Googlebot triggers CRITICAL; allowBlockedAiBots suppresses intentional AI blocks.
+        cfg_strict = dict(SAMPLE_CONFIG)
+        cfg_strict["hygieneProbes"] = {
+            **SAMPLE_CONFIG["hygieneProbes"],
+            "allowBlockedAiBots": ["PerplexityBot", "Perplexity-User", "Claude-SearchBot", "Claude-User", "ChatGPT-User", "OAI-SearchBot"],
+            "requireAllowedAiBots": ["gptbot"],  # lowercase verifies case-insensitive dedup
+        }
+        audit2, alerts2 = seo_loop.audit_robots_ai_bots("User-agent: *\nDisallow: /\nSitemap: https://stagegrid.example/sitemap.xml\n", cfg_strict)
+        self.assertTrue(any(a["rule"] == "googlebot_disallowed_in_robots" and a["severity"] == "CRITICAL" for a in alerts2))
+        self.assertEqual(sum(1 for a in alerts2 if a["rule"] == "ai_bot_disallowed_in_robots"), 1)
+        self.assertEqual(sum(1 for k in audit2["bots"] if k.lower() == "gptbot"), 1)
+        self.assertFalse(any(a["rule"] == "ai_search_bot_disallowed_in_robots" for a in alerts2))
+
+        # BOM + Crawl-delay + explicit empty User-agent group (must NOT merge into * Disallow: /).
+        bom_robots = "\ufeffUser-agent: Googlebot\nCrawl-delay: 1\n\nUser-agent: *\nDisallow: /\nSitemap: https://stagegrid.example/sitemap.xml\n"
+        audit3, alerts3 = seo_loop.audit_robots_ai_bots(bom_robots, SAMPLE_CONFIG)
+        self.assertTrue(audit3["bots"]["Googlebot"]["allowed"])
+        self.assertEqual(audit3["bots"]["Googlebot"]["matchedUserAgent"], "Googlebot")
+        self.assertFalse(any(a["rule"] == "googlebot_disallowed_in_robots" for a in alerts3))
+
+        # 503 HTML error page triggers CRITICAL robots_txt_unavailable; 404 HTML is treated as allow-all.
+        audit503, alerts503 = seo_loop.audit_robots_ai_bots("<html>503</html>", SAMPLE_CONFIG, robots_status=503)
+        self.assertTrue(any(a["rule"] == "robots_txt_unavailable" and a["severity"] == "CRITICAL" for a in alerts503))
+        audit404, alerts404 = seo_loop.audit_robots_ai_bots("<html>404</html>", SAMPLE_CONFIG, robots_status=404)
+        self.assertTrue(audit404["robotsTxtEmpty"])
+        self.assertEqual(alerts404, [])
+
+    def test_llms_txt_substance_and_link_health_audit(self) -> None:
+        llms_url = "https://stagegrid.example/llms.txt"
+        allowed_hosts = seo_loop._allowed_hosts(SAMPLE_CONFIG)
+
+        thin_res, thin_alerts = seo_loop.audit_llms_txt(llms_url, "StageGrid", SAMPLE_CONFIG, allowed_hosts)
+        self.assertTrue(any(a["rule"] == "llms_txt_thin_or_empty" for a in thin_alerts))
+        self.assertEqual(thin_res["linkChecks"]["checkedCount"], 0)
+
+        rich_body = """# StageGrid Official Facts
+Last updated: 2026-12-16. Canonical site for StageGrid (not to be confused with StageGrid Inc.).
+- [Home](https://stagegrid.example/)
+- `https://stagegrid.example/docs/markdown-doc`
+- [Dead Guide](https://stagegrid.example/guides/deleted)
+- [Noindex Page](https://stagegrid.example/guides/draft)
+- [External Ref](https://other.example/doc)
+"""
+
+        def fake_fetch(url: str, **_kwargs) -> dict:
+            if url.endswith("/deleted"):
+                return {"status": 404, "headers": {}, "body": "Not found", "error": None}
+            if url.endswith("/draft"):
+                return {
+                    "status": 200,
+                    "headers": {"content-type": "text/html; charset=utf-8"},
+                    "body": '<html><head><meta content="noindex, follow" name="robots"></head></html>',
+                    "error": None,
+                }
+            if url.endswith("/markdown-doc"):
+                # Non-HTML doc quoting meta noindex text must NOT be misclassified as HTML noindex.
+                return {
+                    "status": 200,
+                    "headers": {"content-type": "text/markdown; charset=utf-8"},
+                    "body": 'Example tag: `<meta name="robots" content="noindex">`',
+                    "error": None,
+                }
+            return {"status": 200, "headers": {"content-type": "text/html"}, "body": "<html><head><title>OK</title></head></html>", "error": None}
+
+        with mock.patch.object(seo_loop, "fetch_live_url", side_effect=fake_fetch):
+            res, alerts = seo_loop.audit_llms_txt(llms_url, rich_body, SAMPLE_CONFIG, allowed_hosts)
+        self.assertEqual(res["status"], "ok")
+        self.assertTrue(res["geoSignals"]["hasDateStamp"])
+        self.assertTrue(res["geoSignals"]["hasDisambiguationCue"])
+        self.assertEqual(res["geoSignals"]["sameOriginUrlCount"], 4)
+        self.assertEqual(res["geoSignals"]["externalUrlCount"], 1)
+        self.assertEqual(res["linkChecks"]["checkedCount"], 4)
+        self.assertEqual(res["linkChecks"]["brokenOrNoindexCount"], 2)
+        self.assertTrue(any(a["rule"] == "llms_txt_broken_or_noindex_links" for a in alerts))
+
+    def test_indexnow_fail_closed_host_guard_dry_run_and_ledger_submit(self) -> None:
+        # Disabled by default -> fail closed.
+        disabled = seo_loop.submit_indexnow(SAMPLE_CONFIG, ["https://stagegrid.example/guides/a"])
+        self.assertFalse(disabled["ok"])
+        self.assertIn("not true", disabled["error"])
+
+        cfg_in = {
+            **SAMPLE_CONFIG,
+            "indexNow": {
+                "enabled": True,
+                "key": "abcdef1234567890",
+                "keyLocation": "https://stagegrid.example/abcdef1234567890.txt",
+            },
+        }
+        # Non-allowlisted endpoint host refused (prevents SSRF / key exfiltration).
+        bad_ep = seo_loop.submit_indexnow(
+            {**cfg_in, "indexNow": {**cfg_in["indexNow"], "endpoint": "https://evil.attacker.test/steal"}},
+            ["https://stagegrid.example/guides/a"],
+            skip_key_verify=True,
+        )
+        self.assertFalse(bad_ep["ok"])
+        self.assertIn("official IndexNow endpoint", bad_ep["error"])
+
+        # Invalid key characters refused.
+        bad_key = seo_loop.submit_indexnow(
+            {**cfg_in, "indexNow": {**cfg_in["indexNow"], "key": "bad key!@#"}},
+            ["https://stagegrid.example/guides/a"],
+            skip_key_verify=True,
+        )
+        self.assertFalse(bad_key["ok"])
+
+        # keyLocation on different subdomain refused.
+        bad_kl = seo_loop.submit_indexnow(
+            {**cfg_in, "indexNow": {**cfg_in["indexNow"], "keyLocation": "https://www.stagegrid.example/key.txt"}},
+            ["https://stagegrid.example/guides/a"],
+            skip_key_verify=True,
+        )
+        self.assertFalse(bad_kl["ok"])
+
+        # Cross-host or userinfo URL refused.
+        cross = seo_loop.submit_indexnow(cfg_in, ["https://evil.example/page"], skip_key_verify=True)
+        self.assertFalse(cross["ok"])
+        userinfo = seo_loop.submit_indexnow(cfg_in, ["https://user@stagegrid.example/page"], skip_key_verify=True)
+        self.assertFalse(userinfo["ok"])
+
+        # keyLocation fetch error redacts raw key.
+        with mock.patch.object(
+            seo_loop,
+            "fetch_live_url",
+            return_value={"status": 500, "body": "", "error": "Failed https://stagegrid.example/abcdef1234567890.txt"},
+        ):
+            kl_err = seo_loop.submit_indexnow(cfg_in, ["https://stagegrid.example/guides/a"])
+        self.assertFalse(kl_err["ok"])
+        self.assertNotIn("abcdef1234567890", json.dumps(kl_err))
+
+        # Non-200 JSON response with "message" key surfaces redacted detail.
+        with mock.patch.object(seo_loop, "_http_json", return_value=(422, {"code": "InvalidKey", "message": "Bad key abcdef1234567890"})):
+            bad_resp = seo_loop.submit_indexnow(cfg_in, ["https://stagegrid.example/guides/a"], skip_key_verify=True)
+        self.assertFalse(bad_resp["ok"])
+        self.assertIn("Bad key", bad_resp["error"])
+        self.assertNotIn("abcdef1234567890", json.dumps(bad_resp))
+
+        # Dry-run verifies keyLocation and masks key.
+        with mock.patch.object(seo_loop, "fetch_live_url", return_value={"status": 200, "finalUrl": "https://stagegrid.example/abcdef1234567890.txt", "body": "abcdef1234567890\n", "error": None}):
+            dry = seo_loop.submit_indexnow(cfg_in, ["https://stagegrid.example/guides/a"], dry_run=True)
+        self.assertTrue(dry["ok"])
+        self.assertTrue(dry["dryRun"])
+        self.assertTrue(dry["keyVerified"])
+        self.assertNotIn("abcdef1234567890", json.dumps(dry))
+        self.assertNotIn("abcd", json.dumps(dry))
+
+        # CLI ledger indexnow-submit --from-ready-queue caps at 100 URLs and reports remainingQueued.
+        with tempfile.TemporaryDirectory() as td:
+            ws = Path(td)
+            state_dir = ws / ".local" / "site-seo-loop"
+            state_dir.mkdir(parents=True)
+            (state_dir / "config.json").write_text(json.dumps(cfg_in), encoding="utf-8")
+            led_init = seo_loop.load_ledger(state_dir)
+            for i in range(105):
+                led_init["indexQueue"].append(
+                    {
+                        "url": f"https://stagegrid.example/guides/p-{i}",
+                        "status": "ready_for_submit",
+                        "addedAt": "2026-12-16T00:00:00Z",
+                        "submittedAt": None,
+                    }
+                )
+            seo_loop.save_ledger(state_dir, led_init)
+            with mock.patch.object(seo_loop, "fetch_live_url", return_value={"status": 200, "finalUrl": "https://stagegrid.example/abcdef1234567890.txt", "body": "abcdef1234567890", "error": None}), mock.patch.object(
+                seo_loop, "_http_json", return_value=(202, {})
+            ) as m_post:
+                rc = seo_loop.main(["ledger", "--workspace", str(ws), "indexnow-submit", "--from-ready-queue"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(m_post.call_count, 1)
+            led = seo_loop.load_ledger(state_dir)
+            pinged = [q for q in led["indexQueue"] if q.get("indexNowHttpStatus") == 202]
+            self.assertEqual(len(pinged), 100)
+
+    def test_fragment_canonical_allow_bare_root_and_growth_signals(self) -> None:
+        # Fragment on finalUrl must NOT trigger false canonical_mismatch.
+        frag_html = '<html lang="en"><head><title>Guide</title><link rel="canonical" href="https://stagegrid.example/guides/a"></head><body><h1>Guide</h1></body></html>'
+        frag_snap = seo_loop.parse_html_seo_signals(
+            frag_html,
+            {},
+            "https://stagegrid.example/guides/a#sec1",
+            "https://stagegrid.example/guides/a#sec1",
+            200,
+            [],
+            SAMPLE_CONFIG,
+        )
+        frag_findings = seo_loop.diff_page_against_baseline(frag_snap, None, SAMPLE_CONFIG)
+        self.assertFalse(any(f["rule"] == "canonical_mismatch" for f in frag_findings))
+
+        # allowBareRootCanonical=True suppresses Next.js bare-root canonical mismatch while keeping non-root strict.
+        cfg_bare = {**SAMPLE_CONFIG, "driftRules": {**SAMPLE_CONFIG["driftRules"], "allowBareRootCanonical": True}}
+        home_html = '<html lang="en"><head><title>Home</title><link rel="canonical" href="https://stagegrid.example"></head><body><h1>Home</h1></body></html>'
+        home_snap = seo_loop.parse_html_seo_signals(
+            home_html, {}, "https://stagegrid.example/", "https://stagegrid.example/", 200, [], cfg_bare
+        )
+        self.assertFalse(any(f["rule"] == "canonical_mismatch" for f in seo_loop.diff_page_against_baseline(home_snap, None, cfg_bare)))
+
+        # Non-root trailing-slash mismatch still triggers CRITICAL even when allowBareRootCanonical=True.
+        sub_html = '<html lang="en"><head><title>Sub</title><link rel="canonical" href="https://stagegrid.example/guides/a/"></head><body><h1>Sub</h1></body></html>'
+        sub_snap = seo_loop.parse_html_seo_signals(
+            sub_html, {}, "https://stagegrid.example/guides/a", "https://stagegrid.example/guides/a", 200, [], cfg_bare
+        )
+        self.assertTrue(any(f["rule"] == "canonical_mismatch" for f in seo_loop.diff_page_against_baseline(sub_snap, None, cfg_bare)))
+
+        # Sitemap diff ignores #fragment and http:// legacy URLs when canonical HTTPS base is in sitemap.
+        shards = [{"sitemap": "https://stagegrid.example/s1.xml", "http": 200, "urls": ["https://stagegrid.example/", "https://stagegrid.example/guides/a"], "imageTags": 0, "videoTags": 0}]
+        sm_res = seo_loop.analyze_sitemap_inventory(
+            shards,
+            None,
+            {"https://stagegrid.example/guides/a#top", "http://stagegrid.example/", "https://stagegrid.example/guides/missing"},
+            SAMPLE_CONFIG,
+        )
+        self.assertEqual(sm_res["gscActiveMissingFromSitemap"]["cleanCount"], 1)
+        self.assertEqual(sm_res["gscActiveMissingFromSitemap"]["paramCount"], 2)
+
+        # build_growth_signals surfaces unlocked refresh candidates with topQueries and high-intent new page signals.
+        cfg_growth = {**SAMPLE_CONFIG, "growthProbes": {"buyerPrompts": ["best 3d arena seat view website"]}}
+        gsc_by_type = {
+            "web": {
+                "recentTotals": {"clicks": 100, "impressions": 4000, "ctr": 2.5, "position": 8.0},
+                "previousTotals": {"clicks": 100, "impressions": 4000, "ctr": 2.5, "position": 8.0},
+                "d90Totals": {"clicks": 300, "impressions": 12000, "ctr": 2.5, "position": 8.0},
+                "recentDates": [],
+                "previousPages": [],
+                "recentPages": [
+                    {"page": "https://stagegrid.example/guides/acoustics", "clicks": 3, "impressions": 500, "ctr": 0.6, "position": 5.5},
+                    {"page": "https://stagegrid.example/guides/locked", "clicks": 1, "impressions": 900, "ctr": 0.11, "position": 4.0},
+                ],
+                "recentQueryPage": [
+                    {"query": "arena acoustics guide", "page": "https://stagegrid.example/guides/acoustics", "clicks": 2, "impressions": 300, "ctr": 0.67, "position": 8.2},
+                    {"query": "stagegrid vs viewfrommyseat", "page": "https://stagegrid.example/", "clicks": 1, "impressions": 120, "ctr": 0.83, "position": 11.4},
+                    {"query": "concert seat distance calculator", "page": "https://stagegrid.example/", "clicks": 0, "impressions": 85, "ctr": 0.0, "position": 14.0},
+                ],
+            }
+        }
+        locked = {"https://stagegrid.example/guides/locked"}
+        opps = seo_loop.mine_opportunities(gsc_by_type, cfg_growth, locked)
+        gs = seo_loop.build_growth_signals(gsc_by_type, opps, cfg_growth, locked)
+        self.assertEqual(gs["topRefreshCandidates"][0]["url"], "https://stagegrid.example/guides/acoustics")
+        self.assertNotIn("https://stagegrid.example/guides/locked", [c["url"] for c in gs["topRefreshCandidates"]])
+        self.assertEqual(gs["topRefreshCandidates"][0]["topQueries"][0]["query"], "arena acoustics guide")
+        archetypes = {x["archetype"] for x in gs["highIntentNewPageSignals"]}
+        self.assertIn("comparison_vs", archetypes)
+        self.assertIn("mini_tool", archetypes)
+        self.assertEqual(gs["buyerPrompts"], ["best 3d arena seat view website"])
+
+    def test_collect_git_freshness_fetches_without_mutating_dirty_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            non_git = root / "plain"
+            non_git.mkdir()
+            plain_res = seo_loop.collect_git_freshness(non_git)
+            self.assertFalse(plain_res["inGitRepo"])
+            self.assertEqual(seo_loop.build_git_freshness_alerts(plain_res), [])
+
+            def _git(cwd: Path, *args: str) -> None:
+                subprocess.run(
+                    ["git", "-C", str(cwd), *args],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+
+            bare = root / "remote.git"
+            bare.mkdir()
+            _git(bare, "init", "--bare", "--initial-branch=main")
+
+            author = root / "author"
+            author.mkdir()
+            _git(author, "init", "--initial-branch=main")
+            _git(author, "config", "user.name", "Test")
+            _git(author, "config", "user.email", "test@example.com")
+            (author / "app.txt").write_text("v1\n", encoding="utf-8")
+            _git(author, "add", "app.txt")
+            _git(author, "commit", "-m", "chore: initial v1")
+            _git(author, "remote", "add", "origin", str(bare))
+            _git(author, "push", "-u", "origin", "main")
+
+            # Clone workspace at v1 and leave an uncommitted dirty edit.
+            ws = root / "workspace"
+            subprocess.run(["git", "clone", str(bare), str(ws)], check=True, capture_output=True, text=True)
+            (ws / "app.txt").write_text("local-dirty-edit\n", encoding="utf-8")
+
+            # Push a newer fix commit (e.g. mobile INP fix) to remote from another clone.
+            (author / "app.txt").write_text("v2-inp-fix\n", encoding="utf-8")
+            _git(author, "add", "app.txt")
+            _git(author, "commit", "-m", "perf: slash mobile INP")
+            _git(author, "push", "origin", "main")
+
+            # Without fetching first, workspace still thinks it is 0 behind.
+            no_fetch = seo_loop.collect_git_freshness(ws, fetch=False)
+            self.assertTrue(no_fetch["inGitRepo"])
+            self.assertTrue(no_fetch["fetchSkipped"])
+            self.assertEqual(no_fetch["behindCount"], 0)
+            self.assertFalse(no_fetch["isStaleCheckout"])
+
+            # Default fetch=True updates remote-tracking ref without touching dirty working tree or HEAD!
+            fresh = seo_loop.collect_git_freshness(ws, fetch=True)
+            self.assertTrue(fresh["fetched"])
+            self.assertIsNone(fresh["fetchError"])
+            self.assertEqual(fresh["behindCount"], 1)
+            self.assertTrue(fresh["isStaleCheckout"])
+            self.assertEqual(fresh["remoteRef"], "origin/main")
+            self.assertEqual(fresh["latestCodeRef"], "origin/main")
+            self.assertEqual(fresh["dirtyFileCount"], 1)
+            self.assertEqual((ws / "app.txt").read_text(encoding="utf-8"), "local-dirty-edit\n")
+            self.assertEqual(fresh["recentRemoteCommits"][0]["subject"], "perf: slash mobile INP")
+            self.assertTrue(fresh["recentRemoteCommits"][0]["missingFromLocalHead"])
+
+            alerts = seo_loop.build_git_freshness_alerts(fresh)
+            self.assertEqual(len(alerts), 1)
+            self.assertEqual(alerts[0]["severity"], "WARNING")
+            self.assertEqual(alerts[0]["type"], "local_checkout_behind_origin")
+            self.assertIn("origin/main", alerts[0]["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()

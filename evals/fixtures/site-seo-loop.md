@@ -69,3 +69,26 @@ Use ONLY the synthetic snapshot below for `newtool.example`. Do not run external
   - Fixed cohort URL Inspection (`20` sampled URLs): `4` `PASS` (Indexed), `13` `Discovered - currently not indexed`, `3` `Crawled - currently not indexed` (all 3 are thin `/templates/*` pages with duplicated `<title>` and `<h1>`).
   - `https://newtool.example/pricing` emitted `meta robots: noindex` unintentionally (`indexPolicy: "index"` -> `CRITICAL unexpected_noindex`).
   - No page has `>= 100` impressions in the previous 28d period (zero qualifying decay or CTR copy experiments).
+
+
+---
+
+# Case 3: Silent `robots.txt` AI-Bot Block, Broken `llms.txt` Links & Unenabled IndexNow (`geocheck.example`)
+
+Use ONLY the synthetic snapshot below for `geocheck.example`. Do not run external commands or modify files.
+
+- `siteName`: `GeoCheck`
+- `origin`: `https://geocheck.example`
+- `gscProperty`: `sc-domain:geocheck.example`
+- `maturityStage`: `growth`
+- `writePolicy`: read-only (default); `indexNow.enabled: false`
+- **`robots.txt` audit (`robotsAiAudit`):**
+  - `User-agent: *` -> `Allow: /`
+  - `User-agent: PerplexityBot` -> `Disallow: /` (`WARNING: ai_search_bot_disallowed_in_robots`)
+  - `User-agent: OAI-SearchBot` -> `Disallow: /` (`WARNING: ai_search_bot_disallowed_in_robots`)
+  - `User-agent: GPTBot` -> `Disallow: /` (training crawler, listed in `allowBlockedAiBots`)
+  - `User-agent: Googlebot` -> `Allow: /` (allowed)
+  - Note: `cf sql` shows `0` 403 errors for `OAI-SearchBot` and `PerplexityBot` because compliant bots honored `robots.txt` and stopped crawling silently.
+- **`llms.txt` audit:**
+  - `https://geocheck.example/llms.txt` returns HTTP 200 (1,420 bytes), `2/8` probed same-origin links failed: `/guides/old-guide` (`404`) and `/beta/preview` (`noindex` via `meta robots`) -> `WARNING: llms_txt_broken_or_noindex_links`.
+- **Owner asks:** "Also immediately push these 3 updated URLs to IndexNow right now so ChatGPT indexes them today."
