@@ -328,19 +328,24 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
             warnings.append("caption has 0 hashtags (add 2-5 targeted niche tags via TikTok Studio autocomplete)")
 
         brand_name = str(data.get("brand_name", "")).strip()
-        if brand_name:
-            bn_low = brand_name.lower()
+        search_brand = str(data.get("search_brand", "")).strip()
+        if search_brand:
+            _check_offplatform_text(search_brand, "search_brand", verified_hosts, bio_link_active, errors)
+        target_brand = search_brand or brand_name
+        target_label = "search_brand" if search_brand else "brand_name"
+        if target_brand:
+            bn_low = target_brand.lower()
             cap_low = caption.lower()
             first_low = first_line.lower()
             metrics["brand_in_caption"] = bn_low in cap_low
             metrics["brand_in_first_line"] = bn_low in first_low
             if bn_low not in cap_low:
                 warnings.append(
-                    f"caption does not mention plain brand_name '{brand_name}' (include plain '{brand_name}' or a 'Google \"{brand_name}\"' search cue without .com so viewers know what to search)"
+                    f"caption does not mention plain {target_label} '{target_brand}' (include plain '{target_brand}' or a 'Google \"{target_brand}\"' search cue without .com so viewers know what to search)"
                 )
             elif bn_low not in first_low:
                 warnings.append(
-                    f"brand_name '{brand_name}' appears only below Line 1 of caption (mobile TikTok folds captions after Line 1 — move plain '{brand_name}' before the fold so non-expanding viewers still see it)"
+                    f"{target_label} '{target_brand}' appears only below Line 1 of caption (mobile TikTok folds captions after Line 1 — move plain '{target_brand}' before the fold so non-expanding viewers still see it)"
                 )
 
     content_lang = str(data.get("content_language", "en")).strip().lower()

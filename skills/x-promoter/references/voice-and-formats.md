@@ -7,7 +7,7 @@ Load this reference during **clean-context creative drafting** (no browser DOM o
 ## 1. Hard Bounds Box (Keep in Mind While Writing)
 
 - **Length:** `≤ 280` weighted chars per tweet (ASCII=1, CJK/emoji=2, URL=23); `native-video` / `visual-card` main tweets read best at **15–45 words** (`2–3` plain lines).
-- **Links & Brand:** keep `main_post` / `tweets[0]` **free of raw URLs and `.com` domains** while **naming `BrandName` naturally once**; put the clickable `?utm_source=x` URL in `self_reply` (`link_in_reply: true` default on product posts).
+- **Links & Brand:** keep `main_post` / `tweets[0]` **tweet text** free of raw URLs and `.com` domains while **naming `BrandName` naturally once**; put the clickable `?utm_source=x` URL in `self_reply` (`link_in_reply: true` default on product posts). Inside the attached `native-video` or `visual-card` pixels, clean **`BrandDomain`** wordmarks and closing credits are allowed and encouraged so scrollers immediately recognize it as a website.
 - **Hashtags & Formatting:** `0` hashtags default in English (`1–2` max only for live events; `2–3` for `ja`/`ko`; hard cap `≤ 3`). Zero Markdown (`#`, `**bold**`).
 - **Fact Ceiling:** every number cited must come from `pack.json`'s `key_facts` — use **0–2 everyday numbers naturally**, never dump all bullets or paste legal disclaimers into tweets.
 

@@ -2503,6 +2503,188 @@ class ThreadsPromoterTest(unittest.TestCase):
             self.assertIn("expects 1 video file", bv_err)
             self.assertIn("duplicates post copy verbatim", bv_err)
 
+    def test_platform_split_branding_dual_overlay_and_search_brand(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "ws"
+            pack_dir = root / "pack"
+            pack_dir.mkdir()
+            dummy_vid = pack_dir / "vid.png"
+            make_tiny_png(dummy_vid, 1080, 1920)
+
+            run_py(PROMO_HUB, "init", "--workspace", str(ws), "--project", "stagevp", "--origin", "https://stagevp.example")
+            for ch, handle in (("x", "@maker"), ("tiktok", "@stage_tt"), ("instagram", "@stage_ig")):
+                run_py(
+                    PROMO_HUB,
+                    "account-set", ch,
+                    "--workspace", str(ws),
+                    "--login-account", handle,
+                    "--target-handle", handle,
+                    "--channel-mode", "dedicated-account",
+                )
+
+            # 1. pack.json validates search_brand must be domain-free
+            pack = run_py(PROMO_HUB, "schema")
+            pack["brand_name"] = "Stage Viewpoint"
+            pack["search_brand"] = "stagevp.example"
+            pack["primary_url"] = "https://stagevp.example/arena"
+            pack["verified_urls"] = {"https://stagevp.example/arena": 200}
+            pack["media"] = {
+                "assets": [
+                    {
+                        "id": "v9-web",
+                        "role": "primary_video",
+                        "tier": "video_9x16",
+                        "path": str(dummy_vid),
+                        "has_audio": True,
+                        "ocr_domain_free": False,
+                        "qa_passed": True,
+                    }
+                ],
+                "shotlist": [],
+            }
+            pf = pack_dir / "pack.json"
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            bad_sb = run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media", expect_ok=False)
+            self.assertIn("domain-free searchable token", "\n".join(bad_sb["errors"]))
+
+            # Valid domain-free search_brand passes validate-pack
+            pack["search_brand"] = "StageVP"
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            self.assertTrue(run_py(PROMO_HUB, "validate-pack", "--file", str(pf), "--strict-media")["ok"])
+
+            # 2. Split 9:16 gate: domain-visible variant passes X, fails closed on TikTok until domain-free twin exists
+            x_ok = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-17-x-web",
+                "--topic-key", "arena-split",
+                "--channel", "x",
+                "--format", "native-video",
+                "--canonical-url", "https://stagevp.example/arena",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+            )
+            self.assertEqual(x_ok["dispatch"]["status"], "send-pending")
+
+            tt_blocked = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-17-tt-nodomain",
+                "--topic-key", "arena-split",
+                "--channel", "tiktok",
+                "--format", "video",
+                "--canonical-url", "https://stagevp.example/arena",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+                expect_ok=False,
+            )
+            self.assertIn("Fail-closed media gate", tt_blocked["error"])
+
+            pack["media"]["assets"].append(
+                {
+                    "id": "v9-social",
+                    "role": "primary_video",
+                    "tier": "video_9x16",
+                    "path": str(dummy_vid),
+                    "has_audio": True,
+                    "ocr_domain_free": True,
+                    "qa_passed": True,
+                }
+            )
+            pf.write_text(json.dumps(pack), encoding="utf-8")
+            tt_ok = run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "2026-12-17-tt-nodomain",
+                "--topic-key", "arena-split",
+                "--channel", "tiktok",
+                "--format", "video",
+                "--canonical-url", "https://stagevp.example/arena",
+                "--status", "send-pending",
+                "--pack-dir", str(pack_dir),
+            )
+            self.assertEqual(tt_ok["dispatch"]["status"], "send-pending")
+
+            # 3. check_tiktok.py honors search_brand in Line 1, warns below Line 1, and blocks .com in search_brand
+            tt_base = {
+                "synthetic": True,
+                "format": "video",
+                "content_language": "en",
+                "brand_name": "Stage Viewpoint",
+                "search_brand": "StageVP",
+                "brand_domain": "stagevp.example",
+                "verified_urls": {"https://stagevp.example/arena": 200},
+                "bio_link_active": False,
+                "has_audio": True,
+                "duration_sec": 24,
+                "media_paths": ["assets/demo-9x16-social.mp4"],
+                "media_qa_passed": True,
+                "ai_modified": False,
+                "ai_realistic_media": False,
+                "caption": "Upper U7 is 20m closer than Lower Sec 1 (Google \"StageVP\")\n\n#concertseats #seatview",
+            }
+            ttf = root / "tt.json"
+            ttf.write_text(json.dumps(tt_base), encoding="utf-8")
+            tt_pass = run_py(CHECK_TT, "--file", str(ttf), "--for-publish")
+            self.assertTrue(tt_pass["ok"])
+            self.assertEqual(tt_pass["warnings"], [])
+            self.assertTrue(tt_pass["metrics"]["brand_in_first_line"])
+
+            tt_below = dict(tt_base, caption="Upper U7 is 20m closer than Lower Sec 1\n\nGoogle \"StageVP\" free.\n\n#concertseats")
+            ttf.write_text(json.dumps(tt_below), encoding="utf-8")
+            tt_warn = run_py(CHECK_TT, "--file", str(ttf), "--for-publish")
+            self.assertTrue(tt_warn["ok"])
+            self.assertTrue(any("search_brand 'StageVP' appears only below Line 1" in w for w in tt_warn["warnings"]))
+
+            tt_bad_sb = dict(tt_base, search_brand="stagevp.com")
+            ttf.write_text(json.dumps(tt_bad_sb), encoding="utf-8")
+            tt_err = run_py(CHECK_TT, "--file", str(ttf), "--for-publish", expect_ok=False)
+            self.assertIn("search_brand: contains bare domain", "\n".join(tt_err["errors"]))
+
+            # 4. check_instagram.py enforces search_brand domain-free, combined spam cap, and first_comment block
+            ig_base = {
+                "synthetic": True,
+                "format": "carousel",
+                "content_language": "en",
+                "brand_name": "Stage Viewpoint",
+                "search_brand": "StageVP",
+                "brand_domain": "stagevp.example",
+                "account_tier": "cold",
+                "bio_link_active": False,
+                "has_third_party_watermark": False,
+                "media_paths": ["assets/s1.png", "assets/s2.png"],
+                "media_qa_passed": True,
+                "ai_modified": False,
+                "ai_realistic_media": False,
+                "caption": "Upper U7 beats Lower Sec 1 by 20m — Google \"StageVP\" free.\n\n#concertseats #seatview",
+                "alt_texts": ["3D arena comparison slide 1.", "3D arena comparison slide 2."],
+            }
+            igf = root / "ig.json"
+            igf.write_text(json.dumps(ig_base), encoding="utf-8")
+            ig_ok = run_py(CHECK_IG, "--file", str(igf), "--for-publish")
+            self.assertTrue(ig_ok["ok"])
+            self.assertEqual(ig_ok["warnings"], [])
+
+            ig_bad_sb = dict(ig_base, search_brand="stagevp.com")
+            igf.write_text(json.dumps(ig_bad_sb), encoding="utf-8")
+            ig_sb_err = run_py(CHECK_IG, "--file", str(igf), "--for-publish", expect_ok=False)
+            self.assertIn("search_brand: contains bare domain", "\n".join(ig_sb_err["errors"]))
+
+            ig_spam = dict(
+                ig_base,
+                caption="Stage Viewpoint beats guesses. Try StageVP free on Stage Viewpoint!\n\n#seatview",
+                first_comment="Google StageVP!",
+            )
+            igf.write_text(json.dumps(ig_spam), encoding="utf-8")
+            ig_err = run_py(CHECK_IG, "--file", str(igf), "--for-publish", expect_ok=False)
+            ig_err_text = "\n".join(ig_err["errors"])
+            self.assertIn("repeats brand_name", ig_err_text)
+            self.assertIn("first_comment repeats brand_name", ig_err_text)
+
 
 if __name__ == "__main__":
     unittest.main()

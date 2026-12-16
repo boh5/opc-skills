@@ -3,7 +3,7 @@ name: youtube-promoter
 description: >-
   Plan, script, package, lint, upload when authorized, and verify YouTube product promotion across Shorts (9:16), long-form 16:9 videos, long-to-Shorts clips, and Community Posts from opc-promo-pack/v1 or standalone (Google login/Brand Account binding, Line-1 GEO URLs, realistic-only AI disclosure, exact PUBLIC selector). Do not use for cross-channel orchestration/locks (promo-studio), other social platforms, or Douyin explainers.
 metadata:
-  version: "0.9.1"
+  version: "0.10.0"
 ---
 
 # YouTube Promoter
@@ -22,8 +22,8 @@ Operate YouTube as a discovery, search, and GEO (Google AI Overviews / Perplexit
 
 ## 2. Link, brand & disclosure contract
 
-- **Description Line 1 MUST carry 1 verified `?utm_source=youtube` URL** + crisp label (GEO + desktop clickable). Keep Shorts descriptions lean (`1` external URL on Line 1, **no forced chapter lists on `< 60s` Shorts**). On `16:9` `video`, include a **bulleted plain-text key-takeaways summary**, `>= 3` sub-question chapters starting at `0:00`, a **legible persistent top-right borderless `BrandName` wordmark** (`30–36px`) throughout footage, and **external `.srt` soft captions** (`captions_path` or `transcript_verified: true` — do NOT burn hardcoded captions onto `16:9` frames so YouTube `CC` auto-translation works cleanly for international viewers without double-caption overlap).
-- **Pinned comment & Related Video bridge:** long-form `video` MUST include a concise numbered summary + clickable `?utm_source=youtube` URL in `pinned_comment` (indexed as an extra liftable text block); for `shorts` (where mobile comment URLs are non-clickable), keep `pinned_comment` link-free or omit it, and rely on **mobile-legible safe-zone (`y ≥ 220px`, `36–44px`) persistent borderless `BrandName` wordmark + mid-video spoken mention + unrushed `3–4s` `Search "<BrandName>" on Google` close** + Line-1 URL + **`Related Video` (`related_video_url`) linking to a matching `16:9` GEO video on the channel**.
+- **Description Line 1 MUST carry 1 verified `?utm_source=youtube` URL** + crisp label (GEO + desktop clickable). Keep Shorts descriptions lean (`1` external URL on Line 1, **no forced chapter lists on `< 60s` Shorts**). On `16:9` `video`, include a **bulleted plain-text key-takeaways summary**, `>= 3` sub-question chapters starting at `0:00`, a **legible persistent top-corner borderless `BrandDomain` wordmark** (`30–36px`, clean domain without `https://` — YouTube is a domain-allowed visual surface) throughout footage + `BrandDomain` on the closing card/thumbnail, and **external `.srt` soft captions** (`captions_path` or `transcript_verified: true` — do NOT burn hardcoded captions onto `16:9` frames so YouTube `CC` auto-translation works cleanly for international viewers without double-caption overlap).
+- **Pinned comment & Related Video bridge:** long-form `video` MUST include a concise numbered summary + clickable `?utm_source=youtube` URL in `pinned_comment` (indexed as an extra liftable text block); for `shorts` (where mobile comment URLs are non-clickable), keep `pinned_comment` link-free or omit it, and rely on **mobile-legible safe-zone (`y ≥ 220px`, `36–44px`) persistent borderless `BrandDomain` wordmark (domain-allowed variant; or Google-unique `SearchBrand` if sharing an OCR-strict cut) + mid-video spoken mention + unrushed `3–4s` closing hold** + Line-1 URL + **`Related Video` (`related_video_url`) linking to a matching `16:9` GEO video on the channel**.
 - **Disclosures quarantine:** YouTube Description bottom is the ONE social surface where honest 1-line independence/limitation disclosures belong cleanly (never cluttering titles or Shorts hooks).
 - **Lint gate:** save `youtube.json` and pass `python3 scripts/check_youtube.py --file <json> [--for-publish]`.
 

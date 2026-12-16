@@ -219,11 +219,23 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
             verified_hosts.add(brand_domain[4:])
 
     brand_name = str(data.get("brand_name", "")).strip()
+    search_brand = str(data.get("search_brand", "")).strip()
+    brand_tokens: list[str] = []
+    for tok in (brand_name, search_brand):
+        if tok and tok.lower() not in {t.lower() for t in brand_tokens}:
+            brand_tokens.append(tok)
+    brand_token_re = (
+        re.compile("|".join(re.escape(t) for t in sorted(brand_tokens, key=len, reverse=True)), re.I)
+        if brand_tokens
+        else None
+    )
     account_tier = str(data.get("account_tier", "")).strip().lower()
     if account_tier and account_tier not in ("cold", "warming", "established"):
         errors.append(f"account_tier must be one of ('cold', 'warming', 'established'), got '{account_tier}'")
 
     bio_link_active = bool(data.get("bio_link_active", False))
+    if search_brand:
+        _check_non_clickable_text(search_brand, "search_brand", verified_hosts, bio_link_active, errors)
     if account_tier == "cold" and bio_link_active:
         warnings.append(
             "account_tier is 'cold' with bio_link_active=true: keep the first 2-3 posts bio-link-free on newly active/repurposed accounts before pushing external bio clicks"
@@ -324,12 +336,13 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
             errors.append(f"caption has too many hashtags ({len(tags)} > 8); keep Instagram to 3-5 targeted tags")
         elif len(tags) > 5:
             warnings.append(f"caption has {len(tags)} hashtags (Instagram recommends 3-5 targeted tags)")
-        if brand_name:
-            bm_count = len(re.findall(re.escape(brand_name), caption, re.I))
+        if brand_token_re:
+            bm_count = len(brand_token_re.findall(caption))
             metrics["brand_mentions"] = bm_count
             if bm_count > 2:
+                label = search_brand or brand_name
                 errors.append(
-                    f"caption repeats brand_name '{brand_name}' {bm_count} times (> 2); over-promotional repetition triggers Instagram spam suppression — mention naturally once"
+                    f"caption repeats brand_name '{label}' {bm_count} times (> 2); over-promotional repetition triggers Instagram spam suppression — mention naturally once"
                 )
 
     hook_0_3s = str(data.get("hook_0_3s", "")).strip()
@@ -381,9 +394,10 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
     if first_comment:
         _check_text_hygiene(first_comment, "first_comment", errors, warnings, allow_synthetic)
         _check_non_clickable_text(first_comment, "first_comment", verified_hosts, bio_link_active, errors)
-        if brand_name and re.search(re.escape(brand_name), first_comment, re.I):
+        if brand_token_re and brand_token_re.search(first_comment):
+            matched_tok = next((t for t in brand_tokens if re.search(re.escape(t), first_comment, re.I)), brand_name or search_brand)
             errors.append(
-                f"first_comment repeats brand_name '{brand_name}': never self-comment brand promotions right after publishing on Instagram (automated self-commenting triggers Meta spam/automated-behavior flags)"
+                f"first_comment repeats brand_name '{matched_tok}': never self-comment brand promotions right after publishing on Instagram (automated self-commenting triggers Meta spam/automated-behavior flags)"
             )
         if account_tier == "cold":
             warnings.append(

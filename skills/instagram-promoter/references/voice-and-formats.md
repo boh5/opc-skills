@@ -7,7 +7,7 @@ Load this reference during **clean-context creative drafting** (no Instagram Web
 ## 1. Hard Bounds Box (Keep in Mind While Writing)
 
 - **Caption:** `≤ 2,200` chars (`≤ 125` chars on Line 1 before `...more`); **1–3 crisp human lines** (`40–180` chars) outperform mini-essays when visuals carry the story.
-- **Brand & Links:** **0** raw `https://` URLs and **0** `.com`/TLD domains in captions, overlays, slides, alt text, or comments; **mention plain `BrandName` (or a natural `Google "<BrandName>"` cue) naturally 1×** (ideally on Line 1 before `...more`, max `≤ 2`, never in `first_comment`); mention `"link in bio"` ONLY when `bio_link_active: true`.
+- **Brand & Links:** **0** raw `https://` URLs and **0** `.com`/TLD domains in captions, overlays, slides, alt text, or comments (`ocr_domain_free: true`); use a **Google-unique `SearchBrand` token** (`search_brand`, defaulting to `brand_name` when already unique, or the unambiguous short brand / domain-stem token without `.com` when `brand_name` is a descriptive multi-word phrase). Mention `SearchBrand` (or `Google "<SearchBrand>"`) naturally 1× (ideally on Line 1 before `...more`, max `≤ 2`, never in `first_comment`); mention `"link in bio"` ONLY when `bio_link_active: true`.
 - **Hashtags & Alt Text:** `2–5` focused tags (hard cap `8`, zero `##`). Supply concrete descriptive `alt_texts` (`≤ 1,000` chars/slide, describing what's visually shown — never duplicating caption).
 - **Fact Ceiling:** every number cited must come from `pack.json`'s `key_facts` — use `0–2` everyday numbers naturally, zero spec-sheet bullet walls, zero legal disclaimers.
 
@@ -18,9 +18,9 @@ Load this reference during **clean-context creative drafting** (no Instagram Web
 - **Carousels (`4:5` `1080×1350`, `2–6` uniform slides):**
   - Let real visuals/screenshots/collages fill `≥ 85%` of Slide 1 (no dark center modal box, no fake `1/5` corner badge, no dark Tailwind SaaS bento grids, no legal footers).
   - Make Slide 2 strong too (Instagram resurfaces Slide 2 to scrollers who passed Slide 1).
-  - Put a clean, legible borderless plain **`BrandName`** wordmark (`≥ 28–34px` on `1080×1350`) on **Slide 1** (so scrollers who stop or save Slide 1 clearly read the brand) AND a clean **`Search "<BrandName>" on Google`** credit on the final slide corner (no `.com`, no QR, no dark box).
-- **Reels (`9:16` `1080×1920`, `18–28s`, `has_audio: true`, `has_third_party_watermark: false`):**
-  - Frame-0 motion, hero centered inside the middle `4:5` grid crop, safe zone `y: 220–1500px`, mobile-legible (`36–44px`, `y ≥ 220px`) borderless persistent `BrandName` wordmark, natural mid-video (`~4–10s`) spoken mention, and an unrushed **`3–4s`** **`Search "<BrandName>" on Google`** close.
+  - Put a clean, legible borderless plain **`SearchBrand`** wordmark (`≥ 28–34px` on `1080×1350`) on **Slide 1** (so scrollers who stop or save Slide 1 clearly read the brand) AND a clean **`Search "<SearchBrand>" on Google`** credit on the final slide corner (no `.com`, no QR, no dark box).
+- **Reels (`9:16` `1080×1920`, `18–28s`, `has_audio: true`, `has_third_party_watermark: false`, `ocr_domain_free: true`):**
+  - Frame-0 motion, hero centered inside the middle `4:5` grid crop, safe zone `y: 220–1500px`, mobile-legible (`36–44px`, `y ≥ 220px`) borderless persistent **`SearchBrand`** wordmark, natural mid-video (`~4–10s`) spoken mention, and an unrushed **`3–4s`** **`Search "<SearchBrand>" on Google`** close.
 - **Keep `first_comment` omitted on `cold` accounts** (no automated self-comments).
 
 ---

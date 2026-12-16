@@ -3,7 +3,7 @@ name: x-promoter
 description: >-
   Plan, adapt, lint, publish when authorized, and verify overseas X (Twitter) product promotion and high-intent listening replies from opc-promo-pack/v1 or standalone (native-video default, self-reply clickable UTM links, visual-cards, threads, DraftJS paste hygiene, Search Ban checks). Do not use for cross-channel orchestration/locks (promo-studio), personal Chinese X commentary (x-post-writer), or other social platforms.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # X Promoter
@@ -18,7 +18,7 @@ Operate X (Twitter) as a direct-traffic and maker discovery channel for an exist
 
 ## 2. Format, link & brand contract
 
-- **Primary post (`native-video` default, `18–28s` MP4; or 2-panel `visual-card`):** keep `main_post` linkless (protects reach), **name `BrandName` naturally 1×** in plain speech, and let the attached video/image carry 90% of the proof.
+- **Primary post (`native-video` default, `18–28s` MP4; or 2-panel `visual-card`):** keep `main_post` **tweet text** free of raw URLs and bare domains (protects reach), **name `BrandName` naturally 1×** in plain speech, and let the attached video/image carry 90% of the proof. Because X does **not** penalize domains rendered inside video or image pixels, attach the domain-visible `9:16` variant (`ocr_domain_free: false`, displaying clean **`BrandDomain`** in the safe-zone corner wordmark + closing card) whenever produced alongside an OCR-strict TikTok/IG cut.
 - **Clickable link in self-reply (`link_in_reply: true` default on product posts):** place the verified `?utm_source=x` URL right underneath in `self_reply` with 1 casual human line (pause reply links only if Search Ban / Reply Deboost occurs). Also keep `?utm_source=x` on Profile Bio and Pinned Tweet.
 - **`listening-reply` (`1–2` fresh replies/run):** answer real live questions (`1–6h`, up to `24h` in sparse niches) with direct help + optional custom screenshot. Keep unsolicited replies linkless; include a verified `?utm_source=x` URL only when `link_requested: true`.
 - **Lint gate:** save `x.json` (and optional `x_replies.json`) and pass `python3 scripts/check_x.py --file <json> [--for-publish]` before handoff or posting.

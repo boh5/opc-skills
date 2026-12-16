@@ -130,6 +130,7 @@ PACK_SCHEMA_EXAMPLE = {
     "schema": "opc-promo-pack/v1",
     "project": "my-product",
     "brand_name": "My Product",
+    "search_brand": "MyProduct",
     "topic_key": "feature-or-event-slug",
     "title": "Human-readable campaign title",
     "content_language": "en",
@@ -207,6 +208,13 @@ SOFT_404_TITLE_RE = re.compile(r"\b(?:404|page\s+not\s+found|not\s+found|error\s
 SOFT_ERROR_PATH_RE = re.compile(r"/(?:404|not-found|login|signin|sign-in|auth/login)(?:/|$)", re.I)
 PLACEHOLDER_RE = re.compile(
     r"\b(?:TODO|TBD|FIXME|INSERT_URL|YOUR_URL)\b|\{\{[^}]+\}\}|<(?:url|link|slug|handle|domain)>",
+    re.I,
+)
+DOMAIN_TOKEN_RE = re.compile(
+    r"https?://|(?<![@\w/])(?:www\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\."
+    r"(?:co\.uk|com\.au|com\.sg|co\.jp|com\.tw|com\.hk|org\.uk|"
+    r"com|org|net|io|app|dev|ai|co|gg|me|tools|site|xyz|so|page|test|example|studio|pro|online|live|store|info|tv|cc|"
+    r"sg|jp|ca|uk|de|au|fr|kr|tw|cn|hk|eu|nl|se|ch|us|tech|club|design|build|works|cloud)(?:/|\b)",
     re.I,
 )
 
@@ -1541,6 +1549,27 @@ def validate_pack_data(pack: dict, pack_path: Path | None = None, strict_media: 
     for req in ("project", "brand_name", "topic_key", "title", "content_language", "primary_url", "key_facts", "media"):
         if not pack.get(req):
             errors.append(f"Missing required field: '{req}'")
+
+    if "search_brand" in pack and pack.get("search_brand") is not None:
+        sb = pack.get("search_brand")
+        if not isinstance(sb, str) or not sb.strip():
+            errors.append("search_brand must be a non-empty string when provided")
+        else:
+            sb_clean = sb.strip()
+            sb_low = sb_clean.lower()
+            known_hosts = set()
+            for u in [pack.get("primary_url", ""), *(_parse_verified_urls(pack.get("verified_urls")).keys())]:
+                h = urllib.parse.urlparse(str(u)).netloc.lower()
+                if h:
+                    known_hosts.add(h)
+                    if h.startswith("www."):
+                        known_hosts.add(h[4:])
+            if DOMAIN_TOKEN_RE.search(sb_clean) or any(
+                h and "." in h and re.search(rf"(?<![@\w/]){re.escape(h)}(?![\w-])", sb_low) for h in known_hosts
+            ):
+                errors.append(
+                    f"search_brand '{sb_clean}' must be a domain-free searchable token (no URLs or .com/TLD domains)"
+                )
 
     raw_text = json.dumps(pack, ensure_ascii=False)
     if PLACEHOLDER_RE.search(raw_text):
