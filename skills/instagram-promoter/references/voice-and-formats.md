@@ -18,9 +18,9 @@ Load this reference during **clean-context creative drafting** (no Instagram Web
 - **Carousels (`4:5` `1080×1350`, `2–6` uniform slides):**
   - Let real visuals/screenshots/collages fill `≥ 85%` of Slide 1 (no dark center modal box, no fake `1/5` corner badge, no dark Tailwind SaaS bento grids, no legal footers).
   - Make Slide 2 strong too (Instagram resurfaces Slide 2 to scrollers who passed Slide 1).
-  - Put a subtle, borderless plain **`BrandName`** micro-wordmark on **Slide 1** (so scrollers who stop or save Slide 1 still see the brand) AND a clean **`Search "<BrandName>" on Google`** credit on the final slide corner (no `.com`, no QR, no dark box).
+  - Put a clean, legible borderless plain **`BrandName`** wordmark (`≥ 28–34px` on `1080×1350`) on **Slide 1** (so scrollers who stop or save Slide 1 clearly read the brand) AND a clean **`Search "<BrandName>" on Google`** credit on the final slide corner (no `.com`, no QR, no dark box).
 - **Reels (`9:16` `1080×1920`, `18–28s`, `has_audio: true`, `has_third_party_watermark: false`):**
-  - Frame-0 motion, hero centered inside the middle `4:5` grid crop, safe zone `y: 220–1500px`, subtle borderless persistent `BrandName` wordmark, natural mid-video (`~4–10s`) spoken mention, and an unrushed **`3–4s`** **`Search "<BrandName>" on Google`** close.
+  - Frame-0 motion, hero centered inside the middle `4:5` grid crop, safe zone `y: 220–1500px`, mobile-legible (`36–44px`, `y ≥ 220px`) borderless persistent `BrandName` wordmark, natural mid-video (`~4–10s`) spoken mention, and an unrushed **`3–4s`** **`Search "<BrandName>" on Google`** close.
 - **Keep `first_comment` omitted on `cold` accounts** (no automated self-comments).
 
 ---
