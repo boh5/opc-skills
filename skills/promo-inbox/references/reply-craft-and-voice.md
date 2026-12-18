@@ -18,26 +18,31 @@ Load this reference during **clean-context reply drafting** (keep browser DOM sc
 
 ## 2. Scenario-by-Scenario Playbook (What Works vs. What Dies)
 
-### A. Specific Item / Utility Request (Highest-Converting Opportunity)
+### A. Specific Item / Utility Request (Highest-Converting Opportunity — 100% Conversion Exit)
 *Example: `"Cat 1, pd8, row 7 seat 9 please"` or `"Can you make a 29x29 Pikachu pattern?"`*
-- **Play:** Verify on the live site/catalog first so you give **one concrete, real answer** (e.g., actual sightline angle/distance, whether that pattern/size exists, or honest gap if missing), then casually point them to how to inspect it on `BrandName` (respecting platform link rules).
-- **Good (TikTok — zero URL/domain):**
-  > `PD8 row 7 is way cleaner than back of GA since you're right up near the stage edge. If you search Seat Viewpoint and open the Singapore show, you can tap straight into that lower block in 3D.`
-- **Good (YouTube / X when they want the exact page):**
-  > `Just checked it — Section 113 clears the floor crowd nicely without feeling too high. Dropped the direct 3D view here if you want to compare rows: https://example.test/...`
+- **Play:** Verify on the live site/catalog first so you give **one concrete, real answer** (e.g., actual sightline angle/distance, whether that pattern/size exists, or honest gap if missing), then **always include 1 natural exit to the site** (comment sections are read by hundreds of silent scrollers with the same question — rotate phrasing so no two replies repeat):
+  - **Clickable-link surfaces (`YouTube long-form`, `X`, `Threads`):** attach the exact verified `?utm_source=<channel>` page URL directly (`--category specific_request`).
+  - **Zero-link surfaces (`TikTok`, `Instagram`, `YouTube Shorts`, `Xiaohongshu`):** check the **Google SERP Gate** first — ONLY say `"search <Brand>"` when `<Brand>` already ranks top-3 on Google for the official domain. If `<Brand>` is NOT yet top-3 on Google, point to your profile instead (`"check the tool on my profile"` / `"on my profile"`, avoiding banned `"link in bio"` unless `bio_link_active: true`) so viewers hit the profile bio domain rather than leaking to competitors.
+- **Good (TikTok — zero URL/domain, when `<Brand>` IS top-3 on Google):**
+  > `29x29 drops the ears on that sprite — 52x52 keeps it crisp. Search CraftGrid if you want to print the exact 1:1 grid free.`
+- **Good (TikTok — zero URL/domain, when `<Brand>` is NOT yet top-3 on Google):**
+  > `PD8 row 7 is way cleaner than back of GA since you're right up near the stage edge. You can spin around that exact row in 3D on my profile.`
+- **Good (YouTube long-form / X / Threads — direct verified link):**
+  > `Just checked it — Section 113 clears the floor crowd nicely without feeling too high. Direct 3D view if you want to compare rows: https://example.test/...?utm_source=x`
 - **Bad (robotic / useless / risky):**
   > `Thanks for commenting! Check out our website example.test to view every seat! 🔥` *(useless non-answer + raw domain triggers TikTok shadowban)*
 
-### B. "What tool / app / website is this?" or "Is it free?"
-- **Play:** Answer plainly in 1–2 sentences as the maker (`"built it myself"`, `"free in the browser, no signup"`). Never paste a feature checklist or pricing table.
-- **Good (TikTok / Instagram — zero URL, 1× plain BrandName):**
+### B. "What tool / app / website is this?" or "Is it free?" (100% Conversion Exit)
+- **Play:** Answer plainly in 1–2 sentences as the maker (`"built it myself"`, `"free in the browser, no signup"`). Never paste a feature checklist or pricing table. Always give the cleanest platform-safe way to open the site.
+- **Good (TikTok / Instagram — zero URL; use plain search cue ONLY if top-3 on Google, else point to profile):**
   > `It's called CraftGrid — free browser tool I put together, no login needed. Just search CraftGrid and it'll pop right up.`
+  > *(If brand is not yet top-3 on Google)*: `It's called StageVP — free in the browser, no login needed. Dropped the site on my profile so you can pull up your section right away.`
 - **Good (Xiaohongshu — zero URL / zero 微信 / zero 私信引流词):**
   > `是我自己写的一个免费网页小工具叫 CraftGrid，不用注册直接就能用，直接搜名字就能找到～`
-- **Good (X — `link_requested: true`):**
+- **Good (X / Threads — direct URL allowed on `product_question`):**
   > `It's CraftGrid — free in the browser, no account needed: https://example.test/tool?utm_source=x`
-- **Good (YouTube Shorts — mobile comment links aren't clickable):**
-  > `It's CraftGrid — free in the browser with no signup. Link is right at the top of the description (or just search CraftGrid).`
+- **Good (YouTube Shorts — comment links aren't clickable; Channel Profile links ARE):**
+  > `It's CraftGrid — free in the browser with no signup. Clickable link is right on my channel profile (or search CraftGrid).`
 
 ### C. Warm Praise / Personal Story (Community Momentum — Zero Pitch!)
 *Example: `"Oh yay! I re-inherited my childhood bead collection, still need to sort all of it. Very inspiring!"`*
@@ -81,10 +86,10 @@ Load this reference during **clean-context reply drafting** (keep browser DOM sc
 
 | Platform | URLs / `.com` in Reply | Plain `BrandName` | Length & Tone Target | Special Rules |
 |---|---|---|---|---|
-| **YouTube** (`comments`) | Allowed only if helpful (`?utm_source=youtube`); on Shorts prefer pointing to Description Line 1 | 0–1× natural | 1–3 sentences (`≤ 450` chars) | Heart (`❤️`) genuine comments optionally; never spam identical replies; naturally weave topic keywords where organic |
-| **X** (`mentions` / `replies` / `dm`) | **0 URLs by default**; verified `?utm_source=x` ONLY when `link_requested: true` | 0–1× natural | `≤ 280` weighted chars; casual lowercase/conversational ok | Use `ClipboardEvent('paste')` when posting a URL; watch for Reply Deboost |
-| **TikTok** (`comments` / `dm`) | **STRICT 0 URLs, 0 `.com`/TLD, 0 `"DM me"`, 0 `"link in bio"` (unless active)** | 0–1× plain search cue (`"search BrandName"`) | Ultra-punchy 1–2 lines (`≤ 220` chars) | Flag great specific questions in `feedback-note` as **"Reply with Video" candidates** (TikTok's strongest growth lever!) |
-| **Instagram** (`comments` / `dm`) | **STRICT 0 URLs, 0 `.com`/TLD**; `"link in bio"` only if `bio_link_active` | 0–1× plain search cue | 1–2 warm conversational sentences (`≤ 300` chars) | Cold personal accounts (`< 100` followers / `< 21` days) default to **`draft-only`** for manual phone reply |
-| **Threads** (`comments` / `mentions` / `dm`) | **0 URLs by default**; verified `?utm_source=threads` ONLY when `link_requested: true` | 0–1× natural | `≤ 500` chars (`≤ 1` topic tag, zero multi-hashtag walls); casual peer conversation | Shares Meta enforcement with Instagram; cold personal accounts default to **`draft-only`** for manual phone reply |
+| **YouTube** (`comments`) | **Long-form:** direct `?utm_source=youtube` URL encouraged on high-intent replies (`specific_request` / `product_question` / fixed bug). **Shorts:** comment & description URLs are non-clickable — point to **Channel Profile link** (or SERP-verified `BrandName`) | 0–1× natural | 1–3 sentences (`≤ 450` chars) | Heart (`❤️`) genuine comments optionally; never spam identical replies; naturally weave topic keywords where organic |
+| **X** (`mentions` / `replies` / `dm`) | **Direct `?utm_source=x` URL allowed on high-intent replies** (`specific_request` / `product_question` / `bug_or_feature_request` or `link_requested: true`); **0 URLs** on pure praise/banter | 0–1× natural | `≤ 280` weighted chars; casual lowercase/conversational ok | Use `ClipboardEvent('paste')` when posting a URL; watch for Reply Deboost |
+| **TikTok** (`comments` / `dm`) | **STRICT 0 URLs, 0 `.com`/TLD, 0 `"DM me"`, 0 `"link in bio"` (unless active)** | 1× on high-intent (`"search Brand"` ONLY if top-3 on Google; else `"on my profile"`) | Ultra-punchy 1–2 lines (**comments `≤ 150` chars** — TikTok Studio hard `maxlength=150`; DM `≤ 300` chars) | Flag great specific questions in `feedback-note` as **"Reply with Video" candidates** (TikTok's strongest growth lever!) |
+| **Instagram** (`comments` / `dm`) | **STRICT 0 URLs, 0 `.com`/TLD**; `"link in bio"` only if `bio_link_active` | 1× on high-intent (`"search Brand"` ONLY if top-3 on Google; else `"on my profile"`) | 1–2 warm conversational sentences (`≤ 300` chars) | Cold personal accounts (`< 100` followers / `< 21` days) default to **`draft-only`** for manual phone reply |
+| **Threads** (`comments` / `mentions` / `dm`) | **Direct `?utm_source=threads` URL allowed on high-intent replies** (`specific_request` / `product_question` / `bug_or_feature_request` or `link_requested: true`); **0 URLs** on pure praise/banter | 0–1× natural | `≤ 500` chars (`≤ 1` topic tag, zero multi-hashtag walls); casual peer conversation | Shares Meta enforcement with Instagram; cold personal accounts default to **`draft-only`** for manual phone reply |
 | **Xiaohongshu** (`comments` / `dm`) | **STRICT 0 URLs, 0 `.com`/TLD, 0 微信/V/私信/加我/扣1/二维码/极限词** | 0–1× plain name only when asked | 1–3 natural peer sentences (`≤ 200` Chinese chars) | Avoid high-risk `私信`/`链接`/`多少钱` words in public comments to prevent silent comment hiding (吞评); cold accounts default to **`draft-only`** |
 | **Pinterest** (`comments` / `dm`) | Keep clean; verified domain URL only if domain claim is healthy & requested | 0–1× natural | 1–2 concise sentences | Skip completely while domain/channel lock is `paused` |

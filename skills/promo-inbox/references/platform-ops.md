@@ -46,7 +46,7 @@ Load this reference **only** when executing live browser scans or authorized rep
 - **DMs:** **`https://www.tiktok.com/messages`**
   - Wait via `waitForFunction` until `"Loading..."` clears and the conversation pane mounts (up to 10–12s). Check both main inbox and Message Requests if present.
 - **Sending a reply:**
-  - Confirm text passed `check-reply` with **0 URLs, 0 `.com`, 0 off-platform cues**.
+  - Confirm text passed `check-reply` with **0 URLs, 0 `.com`, 0 off-platform cues**, and **`≤ 150` chars** on `comments` (TikTok Studio web reply input enforces a hard `maxlength=150` truncation).
   - Click `Reply` (`回复`) on the exact target comment row, fill the inline reply box, submit once, wait 3s, and verify the reply persists (refresh or inspect expanded thread).
   - Circuit breaker: immediately pause `tiktok` on CAPTCHA puzzle, `"Commenting too fast"`, or login challenge.
 

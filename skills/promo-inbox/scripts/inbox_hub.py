@@ -42,6 +42,7 @@ VALID_STATUSES = (
 
 COLD_SENSITIVE_CHANNELS = {"instagram", "threads", "xiaohongshu"}
 ZERO_LINK_CHANNELS = {"tiktok", "instagram", "xiaohongshu"}
+HIGH_INTENT_CATEGORIES = {"specific_request", "product_question", "bug_or_feature_request"}
 URL_SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "ow.ly", "goo.gl", "rb.gy", "is.gd", "buff.ly")
 
 DEFAULT_CHANNEL_POLICIES: dict[str, dict[str, Any]] = {
@@ -251,6 +252,10 @@ THREADS_DOUBLE_HASH_RE = re.compile(
     re.U,
 )
 BIO_LINK_RE = re.compile(r"\b(?:link\s+in\s+(?:my\s+)?bio|bio\s+link|check\s+(?:my\s+)?bio\s+link)\b", re.I)
+PROFILE_POINTER_RE = re.compile(
+    r"\b(?:(?:on|in|check|see)\s+(?:my|our|the)\s+(?:channel\s+)?(?:profile|bio)|channel\s+profile)\b|主页|简介",
+    re.I,
+)
 XHS_REDIRECT_RE = re.compile(
     r"(?:微信|微信号|加\s*[vV]|[\+＋]\s*[vV]|[vV][xX]|私信|私聊|加我|扣\s*1|评论区?扣|主页链接|简介链接|二维码|扫码|QQ群|拉群|加群|搬运自|外链)",
     re.I,
@@ -634,12 +639,17 @@ def run_check_reply(
     text: str,
     brand_name: str | None = None,
     domain: str | None = None,
+    category: str | None = None,
     link_requested: bool = False,
     bio_link_active: bool = False,
     conn: sqlite3.Connection | None = None,
 ) -> dict[str, Any]:
     ch = validate_channel(channel)
     surf = validate_surface(surface)
+    cat = category.strip().lower() if isinstance(category, str) and category.strip() else None
+    if cat is not None and cat not in VALID_CATEGORIES:
+        raise ValueError(f"invalid category '{category}'; expected one of {', '.join(VALID_CATEGORIES)}")
+    high_intent = cat in HIGH_INTENT_CATEGORIES
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -722,21 +732,26 @@ def run_check_reply(
             elif len(stripped) > 200:
                 warnings.append("xiaohongshu_reply_verbose_gt_200")
         if ch == "tiktok":
-            if len(stripped) > 300:
-                errors.append("tiktok_reply_too_long_gt_300")
-            elif len(stripped) > 220:
-                warnings.append("tiktok_reply_verbose_gt_220")
+            if surf == "comments":
+                if len(stripped) > 150:
+                    errors.append(f"tiktok_comment_reply_exceeds_150_char_studio_limit:{len(stripped)}")
+            else:
+                if len(stripped) > 300:
+                    errors.append("tiktok_reply_too_long_gt_300")
+                elif len(stripped) > 220:
+                    warnings.append("tiktok_reply_verbose_gt_220")
         if ch == "instagram":
             if len(stripped) > 450:
                 errors.append("instagram_reply_too_long_gt_450")
             elif len(stripped) > 300:
                 warnings.append("instagram_reply_verbose_gt_300")
     elif ch == "x":
+        allow_x_url = link_requested or high_intent
         if weighted_len > 280 and surf != "dm":
             errors.append(f"x_weighted_length_exceeds_280:{weighted_len}")
-        if urls and not link_requested:
+        if urls and not allow_x_url:
             errors.append("x_unsolicited_url_blocked_set_link_requested_only_when_asked")
-        if (has_www or bare_domains or explicit_domain_hit) and not urls and not link_requested:
+        if (has_www or bare_domains or explicit_domain_hit) and not urls and not allow_x_url:
             errors.append("x_unsolicited_bare_domain_blocked")
         if urls and domain:
             clean_dom = domain.strip().lower().removeprefix("https://").removeprefix("http://").removeprefix("www.").rstrip("/")
@@ -745,14 +760,15 @@ def run_check_reply(
                     warnings.append("x_own_domain_url_missing_utm_source_x")
     elif ch == "threads":
         is_private = surf in ("dm", "requests")
+        allow_threads_url = link_requested or high_intent
         prose_no_urls = URL_RE.sub(" ", stripped)
         if not is_private and weighted_len > 500:
             errors.append(f"threads_length_exceeds_500:{weighted_len}")
         elif is_private and len(stripped) > 1000:
             errors.append("threads_dm_too_long_gt_1000")
-        if urls and not link_requested:
+        if urls and not allow_threads_url:
             errors.append("threads_unsolicited_url_blocked_set_link_requested_only_when_asked")
-        if (has_www or bare_domains or explicit_domain_hit) and not urls and not link_requested:
+        if (has_www or bare_domains or explicit_domain_hit) and not urls and not allow_threads_url:
             errors.append("threads_unsolicited_bare_domain_blocked")
         if THREADS_BAIT_RE.search(stripped):
             errors.append("threads_spam_bait_banned")
@@ -775,7 +791,7 @@ def run_check_reply(
             errors.append("youtube_reply_too_long_gt_800")
         elif len(stripped) > 450:
             warnings.append("youtube_reply_verbose_gt_450")
-        if urls and not link_requested:
+        if urls and not (link_requested or high_intent):
             warnings.append("youtube_url_in_comment_unrequested_consider_description_pointer")
         if urls and domain:
             clean_dom = domain.strip().lower().removeprefix("https://").removeprefix("http://").removeprefix("www.").rstrip("/")
@@ -795,6 +811,11 @@ def run_check_reply(
             errors.append(f"brand_name_stuffed:{brand_mentions}")
         elif brand_mentions > 1:
             warnings.append(f"brand_name_repeated:{brand_mentions}")
+
+    # High-intent conversion exit reminder (warn if a specific_request/product_question/bug reply drops brand/URL/profile cue)
+    has_profile_pointer = bool(PROFILE_POINTER_RE.search(stripped))
+    if high_intent and not urls and brand_mentions == 0 and not has_profile_pointer:
+        warnings.append("high_intent_reply_missing_website_or_profile_cue")
 
     # Anti-copy-paste similarity check against recent sent replies on same channel
     reply_hash, shingles = compute_reply_fingerprint(stripped)
@@ -1351,6 +1372,7 @@ def cmd_check_reply(args: argparse.Namespace) -> dict[str, Any]:
             text=args.text,
             brand_name=args.brand_name,
             domain=args.domain,
+            category=args.category,
             link_requested=bool(args.link_requested),
             bio_link_active=bio_active,
             conn=conn,
@@ -1432,6 +1454,7 @@ def cmd_reserve_send(args: argparse.Namespace) -> dict[str, Any]:
             text=reply_text,
             brand_name=brand_name,
             domain=domain,
+            category=args.category or cur["category"],
             link_requested=bool(args.link_requested),
             bio_link_active=bool(args.bio_link_active or ch_state["bio_link_active"]),
             conn=conn,
@@ -1655,6 +1678,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp_chk.add_argument("--text", required=True)
     sp_chk.add_argument("--brand-name")
     sp_chk.add_argument("--domain")
+    sp_chk.add_argument("--category", choices=VALID_CATEGORIES)
     sp_chk.add_argument("--link-requested", action="store_true")
     sp_chk.add_argument("--bio-link-active", action="store_true")
 

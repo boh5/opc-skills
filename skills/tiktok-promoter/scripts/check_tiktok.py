@@ -33,6 +33,10 @@ BARE_LINK_RE = re.compile(
 HASHTAG_RE = re.compile(r"(?:^|[\s(])#([\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+)", re.U)
 DOUBLE_HASH_RE = re.compile(r"(?:^|[\s(])##+[\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+", re.U)
 BIO_LINK_CUE_RE = re.compile(r"\b(?:link\s+in\s+(?:my\s+|our\s+|the\s+)?bio|bio\s+link)\b", re.I)
+GOOGLE_SEARCH_CTA_RE = re.compile(
+    r"\b(?:google\s+[\"']?[a-z0-9][a-z0-9\s-]{1,28}|search\s+[\"']?[a-z0-9][a-z0-9\s-]{1,28}[\"']?\s+on\s+google)\b",
+    re.I,
+)
 PLACEHOLDER_RE = re.compile(
     r"\b(?:TODO|TBD|FIXME|INSERT_URL|YOUR_URL)\b|\{\{[^}]+\}\}|<(?:url|link|slug|handle|domain)>",
     re.I,
@@ -141,6 +145,8 @@ def _check_offplatform_text(
     verified_hosts: set[str],
     bio_link_active: bool,
     errors: list[str],
+    *,
+    serp_unverified: bool = False,
 ) -> None:
     if not text:
         return
@@ -156,6 +162,10 @@ def _check_offplatform_text(
     if BIO_LINK_CUE_RE.search(text) and not bio_link_active:
         errors.append(
             f"{field}: mentions 'link in bio' while bio_link_active is not true; omit until a clickable bio link is active and use plain brand name only"
+        )
+    if serp_unverified and GOOGLE_SEARCH_CTA_RE.search(text):
+        errors.append(
+            f"{field}: directs viewers to Google the brand while search_brand_serp_verified is false (verify official site ranks top-3 on Google first; until then route viewers to your profile instead)"
         )
 
 
@@ -190,6 +200,7 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
             verified_hosts.add(brand_domain[4:])
 
     bio_link_active = bool(data.get("bio_link_active", False))
+    serp_unverified = data.get("search_brand_serp_verified") is False
     bio_url = str(data.get("bio_url", "")).strip()
     if bio_url:
         parsed_bio = urllib.parse.urlparse(bio_url)
@@ -259,7 +270,7 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
                 errors.append(f"photo-mode slide_texts must have at least 2 slides (got {len(slide_texts)})")
             for idx, st in enumerate(slide_texts):
                 _check_text_hygiene(st, f"slide_texts[{idx}]", errors, warnings, allow_synthetic)
-                _check_offplatform_text(st, f"slide_texts[{idx}]", verified_hosts, bio_link_active, errors)
+                _check_offplatform_text(st, f"slide_texts[{idx}]", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
             if media_paths and len(media_paths) != len(slide_texts):
                 warnings.append(f"photo-mode media_paths ({len(media_paths)}) and slide_texts ({len(slide_texts)}) counts differ")
         elif not media_paths:
@@ -276,19 +287,19 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
         hook = str(data.get("hook_0_3s", "")).strip()
         if hook:
             _check_text_hygiene(hook, "hook_0_3s", errors, warnings, allow_synthetic)
-            _check_offplatform_text(hook, "hook_0_3s", verified_hosts, bio_link_active, errors)
+            _check_offplatform_text(hook, "hook_0_3s", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
         ost = data.get("on_screen_text")
         if isinstance(ost, list):
             for idx, item in enumerate(ost):
                 txt = item.get("text", "") if isinstance(item, dict) else str(item)
                 _check_text_hygiene(str(txt), f"on_screen_text[{idx}]", errors, warnings, allow_synthetic)
-                _check_offplatform_text(str(txt), f"on_screen_text[{idx}]", verified_hosts, bio_link_active, errors)
+                _check_offplatform_text(str(txt), f"on_screen_text[{idx}]", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
 
     for comment_key in ("first_comment", "author_comment", "pinned_comment"):
         c_val = str(data.get(comment_key, "")).strip()
         if c_val:
             _check_text_hygiene(c_val, comment_key, errors, warnings, allow_synthetic)
-            _check_offplatform_text(c_val, comment_key, verified_hosts, bio_link_active, errors)
+            _check_offplatform_text(c_val, comment_key, verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
 
     caption = str(data.get("caption", "")).strip()
     if not caption:
@@ -318,6 +329,10 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
         if BIO_LINK_CUE_RE.search(caption) and not bio_link_active:
             errors.append(
                 "caption mentions 'link in bio' while bio_link_active is not true (clickable bio links require >= 1,000 followers or verified Business Account; omit 'link in bio' and use plain brand name only)"
+            )
+        if serp_unverified and GOOGLE_SEARCH_CTA_RE.search(caption):
+            errors.append(
+                "caption directs viewers to Google the brand while search_brand_serp_verified is false (verify official site ranks top-3 on Google first; until then route viewers to your profile instead)"
             )
 
         tags = HASHTAG_RE.findall(caption)

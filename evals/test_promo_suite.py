@@ -2685,6 +2685,44 @@ class ThreadsPromoterTest(unittest.TestCase):
             self.assertIn("repeats brand_name", ig_err_text)
             self.assertIn("first_comment repeats brand_name", ig_err_text)
 
+            # 5. Live Google SERP gate blocks Google-search CTAs when search_brand_serp_verified is false and allows profile pointers
+            tt_serp_bad = dict(
+                tt_base,
+                search_brand_serp_verified=False,
+                on_screen_text=["StageVP", 'Search "StageVP" on Google'],
+            )
+            ttf.write_text(json.dumps(tt_serp_bad), encoding="utf-8")
+            tt_serp_err = run_py(CHECK_TT, "--file", str(ttf), "--for-publish", expect_ok=False)
+            tt_serp_text = "\n".join(tt_serp_err["errors"])
+            self.assertIn("caption directs viewers to Google the brand", tt_serp_text)
+            self.assertIn("on_screen_text[1]: directs viewers to Google the brand", tt_serp_text)
+
+            tt_serp_ok = dict(
+                tt_base,
+                search_brand_serp_verified=False,
+                on_screen_text=["StageVP", "StageVP · Tool on my profile"],
+                caption="Upper U7 is 20m closer than Lower Sec 1 — check StageVP on my profile\n\n#concertseats #seatview",
+            )
+            ttf.write_text(json.dumps(tt_serp_ok), encoding="utf-8")
+            tt_serp_pass = run_py(CHECK_TT, "--file", str(ttf), "--for-publish")
+            self.assertTrue(tt_serp_pass["ok"])
+            self.assertEqual(tt_serp_pass["warnings"], [])
+
+            ig_serp_bad = dict(ig_base, search_brand_serp_verified=False)
+            igf.write_text(json.dumps(ig_serp_bad), encoding="utf-8")
+            ig_serp_err = run_py(CHECK_IG, "--file", str(igf), "--for-publish", expect_ok=False)
+            self.assertIn("caption: directs viewers to Google the brand", "\n".join(ig_serp_err["errors"]))
+
+            ig_serp_ok = dict(
+                ig_base,
+                search_brand_serp_verified=False,
+                caption="Upper U7 beats Lower Sec 1 by 20m — try StageVP free on my profile.\n\n#concertseats #seatview",
+            )
+            igf.write_text(json.dumps(ig_serp_ok), encoding="utf-8")
+            ig_serp_pass = run_py(CHECK_IG, "--file", str(igf), "--for-publish")
+            self.assertTrue(ig_serp_pass["ok"])
+            self.assertEqual(ig_serp_pass["warnings"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -35,6 +35,10 @@ BARE_LINK_RE = re.compile(
 HASHTAG_RE = re.compile(r"(?:^|[\s(])#([\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+)", re.U)
 DOUBLE_HASH_RE = re.compile(r"(?:^|[\s(])##+[\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+", re.U)
 BIO_LINK_CUE_RE = re.compile(r"\b(?:link\s+in\s+(?:my\s+|our\s+|the\s+)?bio|bio\s+link)\b", re.I)
+GOOGLE_SEARCH_CTA_RE = re.compile(
+    r"\b(?:google\s+[\"']?[a-z0-9][a-z0-9\s-]{1,28}|search\s+[\"']?[a-z0-9][a-z0-9\s-]{1,28}[\"']?\s+on\s+google)\b",
+    re.I,
+)
 PLACEHOLDER_RE = re.compile(
     r"\b(?:TODO|TBD|FIXME|INSERT_URL|YOUR_URL)\b|\{\{[^}]+\}\}|<(?:url|link|slug|handle|domain)>",
     re.I,
@@ -142,6 +146,8 @@ def _check_non_clickable_text(
     verified_hosts: set[str],
     bio_link_active: bool,
     errors: list[str],
+    *,
+    serp_unverified: bool = False,
 ) -> None:
     if not text:
         return
@@ -157,6 +163,10 @@ def _check_non_clickable_text(
     if BIO_LINK_CUE_RE.search(text) and not bio_link_active:
         errors.append(
             f"{field}: mentions 'link in bio' while bio_link_active is not true; confirm clickable profile bio link first or use plain brand name"
+        )
+    if serp_unverified and GOOGLE_SEARCH_CTA_RE.search(text):
+        errors.append(
+            f"{field}: directs viewers to Google the brand while search_brand_serp_verified is false (verify official site ranks top-3 on Google first; until then route viewers to your profile instead)"
         )
 
 
@@ -234,8 +244,9 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
         errors.append(f"account_tier must be one of ('cold', 'warming', 'established'), got '{account_tier}'")
 
     bio_link_active = bool(data.get("bio_link_active", False))
+    serp_unverified = data.get("search_brand_serp_verified") is False
     if search_brand:
-        _check_non_clickable_text(search_brand, "search_brand", verified_hosts, bio_link_active, errors)
+        _check_non_clickable_text(search_brand, "search_brand", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
     if account_tier == "cold" and bio_link_active:
         warnings.append(
             "account_tier is 'cold' with bio_link_active=true: keep the first 2-3 posts bio-link-free on newly active/repurposed accounts before pushing external bio clicks"
@@ -324,7 +335,7 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
         if len(first_line) > 125:
             warnings.append(f"caption first line is {len(first_line)} chars (> 125 chars gets folded before '...more')")
         _check_text_hygiene(caption, "caption", errors, warnings, allow_synthetic)
-        _check_non_clickable_text(caption, "caption", verified_hosts, bio_link_active, errors)
+        _check_non_clickable_text(caption, "caption", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
 
         double_tags = DOUBLE_HASH_RE.findall(caption)
         if double_tags:
@@ -348,24 +359,24 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
     hook_0_3s = str(data.get("hook_0_3s", "")).strip()
     if hook_0_3s:
         _check_text_hygiene(hook_0_3s, "hook_0_3s", errors, warnings, allow_synthetic)
-        _check_non_clickable_text(hook_0_3s, "hook_0_3s", verified_hosts, bio_link_active, errors)
+        _check_non_clickable_text(hook_0_3s, "hook_0_3s", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
 
     on_screen_text = data.get("on_screen_text")
     if isinstance(on_screen_text, str) and on_screen_text.strip():
         _check_text_hygiene(on_screen_text.strip(), "on_screen_text", errors, warnings, allow_synthetic)
-        _check_non_clickable_text(on_screen_text.strip(), "on_screen_text", verified_hosts, bio_link_active, errors)
+        _check_non_clickable_text(on_screen_text.strip(), "on_screen_text", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
     elif isinstance(on_screen_text, list):
         for idx, line in enumerate(on_screen_text):
             s = str(line).strip()
             if not s:
                 continue
             _check_text_hygiene(s, f"on_screen_text[{idx}]", errors, warnings, allow_synthetic)
-            _check_non_clickable_text(s, f"on_screen_text[{idx}]", verified_hosts, bio_link_active, errors)
+            _check_non_clickable_text(s, f"on_screen_text[{idx}]", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
 
     slide_texts = [str(s).strip() for s in data.get("slide_texts", []) if str(s).strip()] if isinstance(data.get("slide_texts"), list) else []
     for idx, stext in enumerate(slide_texts):
         _check_text_hygiene(stext, f"slide_texts[{idx}]", errors, warnings, allow_synthetic)
-        _check_non_clickable_text(stext, f"slide_texts[{idx}]", verified_hosts, bio_link_active, errors)
+        _check_non_clickable_text(stext, f"slide_texts[{idx}]", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
 
     # Alt text validation (important for carousel accessibility and Instagram SEO)
     alt_items: list[tuple[str, str]] = []
@@ -393,7 +404,7 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
     first_comment = str(data.get("first_comment") or data.get("author_comment") or "").strip()
     if first_comment:
         _check_text_hygiene(first_comment, "first_comment", errors, warnings, allow_synthetic)
-        _check_non_clickable_text(first_comment, "first_comment", verified_hosts, bio_link_active, errors)
+        _check_non_clickable_text(first_comment, "first_comment", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
         if brand_token_re and brand_token_re.search(first_comment):
             matched_tok = next((t for t in brand_tokens if re.search(re.escape(t), first_comment, re.I)), brand_name or search_brand)
             errors.append(

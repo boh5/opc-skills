@@ -789,6 +789,116 @@ class PromoInboxTests(unittest.TestCase):
         self.assertEqual(code, 0, paused)
         self.assertTrue(paused["channel"]["circuit_breaker_active"])
 
+    def test_high_intent_url_policy_and_conversion_cue_warning(self) -> None:
+        # X & Threads allow verified UTM URLs on high-intent categories (specific_request / product_question) without requiring --link-requested
+        for ch in ("x", "threads"):
+            code, res = run_cli(
+                "check-reply",
+                "--channel",
+                ch,
+                "--surface",
+                "comments",
+                "--category",
+                "specific_request",
+                "--brand-name",
+                "StageVP",
+                "--domain",
+                "stagevp.example",
+                "--text",
+                f"Sec 122 Row R sits ~9m up over heads. Compare rows in 3D: https://stagevp.example/arena?utm_source={ch}",
+            )
+            self.assertEqual(code, 0, res)
+            self.assertEqual(res["warnings"], [])
+
+            # Pure praise_or_story still blocks unsolicited URLs
+            code, blocked = run_cli(
+                "check-reply",
+                "--channel",
+                ch,
+                "--surface",
+                "comments",
+                "--category",
+                "praise_or_story",
+                "--domain",
+                "stagevp.example",
+                "--text",
+                f"Appreciate it! Try https://stagevp.example/?utm_source={ch}",
+            )
+            self.assertEqual(code, 1, blocked)
+
+        # High-intent reply missing brand/URL/profile cue emits conversion-cue warning
+        code, warn_res = run_cli(
+            "check-reply",
+            "--channel",
+            "tiktok",
+            "--surface",
+            "comments",
+            "--category",
+            "specific_request",
+            "--brand-name",
+            "StageVP",
+            "--domain",
+            "stagevp.example",
+            "--text",
+            "PA14 Row 6 sits ~7m off the NW runway tip, super close though flat floor can get blocked by tall heads.",
+        )
+        self.assertEqual(code, 0, warn_res)
+        self.assertIn("high_intent_reply_missing_website_or_profile_cue", warn_res["warnings"])
+
+        # Profile pointer on TikTok clears high-intent warning cleanly even when bio_link_active is false
+        code, prof_ok = run_cli(
+            "check-reply",
+            "--channel",
+            "tiktok",
+            "--surface",
+            "comments",
+            "--category",
+            "specific_request",
+            "--brand-name",
+            "StageVP",
+            "--domain",
+            "stagevp.example",
+            "--text",
+            "PA14 Row 6 sits ~7m off the NW runway tip! You can check that exact 3D angle free on my profile.",
+        )
+        self.assertEqual(code, 0, prof_ok)
+        self.assertEqual(prof_ok["warnings"], [])
+
+        # TikTok Studio comments enforce hard 150-char maxlength, while DMs still allow up to 300 chars
+        code, tt_151 = run_cli(
+            "check-reply",
+            "--channel",
+            "tiktok",
+            "--surface",
+            "comments",
+            "--text",
+            "a" * 151,
+        )
+        self.assertEqual(code, 1, tt_151)
+        self.assertTrue(any(e.startswith("tiktok_comment_reply_exceeds_150_char_studio_limit") for e in tt_151["errors"]))
+
+        code, tt_150 = run_cli(
+            "check-reply",
+            "--channel",
+            "tiktok",
+            "--surface",
+            "comments",
+            "--text",
+            "a" * 150,
+        )
+        self.assertEqual(code, 0, tt_150)
+
+        code, tt_dm_200 = run_cli(
+            "check-reply",
+            "--channel",
+            "tiktok",
+            "--surface",
+            "dm",
+            "--text",
+            "a" * 200,
+        )
+        self.assertEqual(code, 0, tt_dm_200)
+
 
 if __name__ == "__main__":
     unittest.main()

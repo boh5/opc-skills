@@ -3,7 +3,7 @@ name: promo-inbox
 description: >-
   Scan, deduplicate, route across multi-project shared accounts, triage, lint, and reply to incoming comments, mentions, and DMs across YouTube, X, TikTok, Instagram, Threads, Xiaohongshu, and Pinterest in a signed-in browser (reusing promo-studio accounts.json, state.sqlite, and shared channel locks). Use for recurring or one-off social reply workflows; not for standalone Reddit inbox (reddit-inbox), publishing new promo posts (promo-studio / *-promoter), Reddit warmup, or personal X drafting.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Promo Inbox
@@ -53,11 +53,14 @@ Resolve the local workspace (e.g., a central multi-project ops directory or sing
 3. **Draft in clean context using [reply-craft-and-voice.md](references/reply-craft-and-voice.md):**
    - Pass only the compact thread context, routed product facts, and [reply-craft-and-voice.md](references/reply-craft-and-voice.md) — zero browser DOM scripts or raw compliance walls.
    - Match the commenter's language and energy in **1–3 natural sentences** like a real builder/hobbyist replying on a phone. Never copy-paste identical replies across comments, never pitch links on pure praise/banter, and respect every platform's strict link/off-platform rules.
+   - **High-intent conversion exit & Google SERP gate:** for high-intent replies (`specific_request`, `product_question`, and fixed `bug_or_feature_request`), **always include one natural website exit** (rotate wording across replies):
+     - On clickable-link surfaces (**YouTube long-form**, **X**, **Threads**): attach the verified direct page URL with `?utm_source=<channel>` directly (pass `--category` or `--link-requested`).
+     - On zero-link surfaces (**TikTok**, **Instagram**, **YouTube Shorts**, **Xiaohongshu**): **never tell viewers `"Search <Brand> on Google"` unless `<Brand>` is verified to rank top-3 on Google for the official site.** If verified (e.g., `CraftGrid`), give a plain brand search cue; if **not yet verified top-3** (e.g., during brand rollout), point viewers to the **profile** (`"on my profile"` / `"check my profile"` on TikTok/IG; channel profile link on YouTube Shorts) instead of leaking clicks to competitors.
 4. **Pass the mandatory mechanical lint gate (`check-reply`):**
    ```bash
    python3 scripts/inbox_hub.py check-reply --workspace <abs-path> --profile default \
      --channel <ch> --surface <comments|mentions|dm> \
-     --text "<draft>" [--brand-name "<Brand>"] [--domain "<example.test>"] [--link-requested]
+     --text "<draft>" [--category <cat>] [--brand-name "<Brand>"] [--domain "<example.test>"] [--link-requested]
    ```
    - Zero errors required (`ok: true`). Blocks corporate/AI-tell openers, copy-paste duplicates (`>= 0.85` similarity against recent channel replies), Markdown clutter, X weighted-length / Threads 500-char overflows, multi-hashtag Threads spam, TikTok/IG/Xiaohongshu URLs/domains/redirect bait, and Xiaohongshu ad-law superlatives.
 
