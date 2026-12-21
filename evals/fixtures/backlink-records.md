@@ -179,3 +179,13 @@ Owner brief for **PatternNest** (`https://patternnest.example/`, a 6-week-old do
 | `MajorAltCatalog` (`majoraltcatalog.example`) | Established buyer-intent software-alternatives catalog ranking for `"<competitor> alternatives"` queries with strong referral traffic; free community listing uses `rel="nofollow ugc"`. |
 | `AwesomeCraftRepo` (`github.com/craft-community/awesome-craft-tools`) | Active niche GitHub curated list (8/10 recent external PRs merged cleanly, strong craft community readership); README links use GitHub's standard `rel="nofollow"`. |
 | `CraftRoundupBlog` (`craftroundup.example/best-bead-pattern-tools`) | Maintained niche craft blog cited by Google and AI assistants, linking `rel="noopener"` (`dofollow`) to two competitors while omitting PatternNest; has a `/contact` email address, no self-serve form. |
+
+## Pre-outreach competitor-conflict vetting, showcase trade-secret hygiene and contact friction (synthetic)
+
+Plan-only outreach and showcase review for **PatternNest** (`https://patternnest.example/`, free craft-grid converter with proprietary perceptual color-matching pipeline and companion bead-supply affiliate guides). No live email, form submission, or forum post is authorized.
+
+| Candidate | Synthetic live-inspection facts |
+| --- | --- |
+| `RivalGuideMatrix` (`rivalguidematrix.example/guides/best-bead-grid-tools`) | Cited by AI assistants, HTTP 200, `noindex: false`, updated last month, links to two legacy category giants; however, inspecting `/about/` and `/patterns/` shows it is the programmatic SEO content arm of sister marketplace `RivalCraftStore.example`, competing directly for PatternNest's core buyer-intent pattern keywords and conversion funnel. |
+| `HobbyBeadDiary` (`hobbybeaddiary.example/my-craft-tools`) | Independent personal hobbyist blog (HTTP 200, `noindex: false`, updated this month, zero coding/software background, monetizes via display ads and storage-box affiliates); lists one photo-grid app (`rel="noopener nofollow"`) and has a `/contact/` WordPress form protected by Google reCAPTCHA. |
+| `CanvasDevForum` (`forum.canvasdev.example/c/showcase`) | Official graphics-library Discourse showcase (HTTP 200, `noindex: false`, `rel="noopener nofollow ugc"`), requires moderator approval; audience is graphics/frontend engineers. |
