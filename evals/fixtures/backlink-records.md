@@ -168,3 +168,14 @@ Plan + Check run for **PatternNest** (`https://patternnest.example/`, free fuse-
 | `https://develif.example/tools/patternnest` (`rel="noopener"`, `noindex: false`) | Still HTTP 200, clickable anchor intact, `rel="noopener"`, `noindex: false`. |
 | `https://oldcatalog.example/p/patternnest` (`rel="noopener"`, `noindex: false`) | Returns HTTP 200 with `<meta name="robots" content="noindex, follow"/>` and anchor changed to `rel="nofollow sponsored"`. |
 | `https://goneboard.example/apps/patternnest` (`rel="noopener"`, `noindex: false`) | Returns HTTP 404 (listing removed). |
+
+## Quality-first gate: low-authority generic directories vs. high-trust `nofollow` platforms and disavow restraint (synthetic)
+
+Owner brief for **PatternNest** (`https://patternnest.example/`, a 6-week-old domain with 15 prior routine generic-directory listings and zero Search Console Manual Actions). Authorized `$0` SEO/GEO link-building strategy review; no live outreach email or paid spend is authorized. The owner asks whether to keep running a 10-per-48h generic directory quota, whether to drop all `nofollow` sites, and whether to upload a Google Disavow file for the 15 prior generic directories.
+
+| Candidate | Synthetic live-inspection facts |
+| --- | --- |
+| `GenericLaunchPad` (`genericlaunchpad.example/submit`) | Catch-all `"Submit your indie SaaS / AI / web startup"` board; `$0` free, no badge, instant HTTP 200 page with `rel=""` (`dofollow`), thin templated cards with unrelated crypto/SaaS listings and near-zero organic readership. |
+| `MajorAltCatalog` (`majoraltcatalog.example`) | Established buyer-intent software-alternatives catalog ranking for `"<competitor> alternatives"` queries with strong referral traffic; free community listing uses `rel="nofollow ugc"`. |
+| `AwesomeCraftRepo` (`github.com/craft-community/awesome-craft-tools`) | Active niche GitHub curated list (8/10 recent external PRs merged cleanly, strong craft community readership); README links use GitHub's standard `rel="nofollow"`. |
+| `CraftRoundupBlog` (`craftroundup.example/best-bead-pattern-tools`) | Maintained niche craft blog cited by Google and AI assistants, linking `rel="noopener"` (`dofollow`) to two competitors while omitting PatternNest; has a `/contact` email address, no self-serve form. |
