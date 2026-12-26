@@ -35,6 +35,10 @@ BARE_LINK_RE = re.compile(
 HASHTAG_RE = re.compile(r"(?:^|[\s(])#([\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+)", re.U)
 DOUBLE_HASH_RE = re.compile(r"(?:^|[\s(])##+[\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+", re.U)
 BIO_LINK_CUE_RE = re.compile(r"\b(?:link\s+in\s+(?:my\s+|our\s+|the\s+)?bio|bio\s+link)\b", re.I)
+LINE1_PROFILE_AD_CUE_RE = re.compile(
+    r"\b(?:tool\s+on\s+(?:my|our)\s+profile|(?:on|check|see)\s+(?:my|our)\s+profile)\b",
+    re.I,
+)
 GOOGLE_SEARCH_CTA_RE = re.compile(
     r"\b(?:google\s+[\"']?[a-z0-9][a-z0-9\s-]{1,28}|search\s+[\"']?[a-z0-9][a-z0-9\s-]{1,28}[\"']?\s+on\s+google)\b",
     re.I,
@@ -334,6 +338,10 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
         metrics["first_line_chars"] = len(first_line)
         if len(first_line) > 125:
             warnings.append(f"caption first line is {len(first_line)} chars (> 125 chars gets folded before '...more')")
+        if LINE1_PROFILE_AD_CUE_RE.search(first_line):
+            warnings.append(
+                "caption Line 1 includes a profile-pointer promo cue ('on my profile' / 'tool on my profile'): keep Line 1 a pure peer hook and place plain brand credit naturally in Line 2 or at the end of the caption"
+            )
         _check_text_hygiene(caption, "caption", errors, warnings, allow_synthetic)
         _check_non_clickable_text(caption, "caption", verified_hosts, bio_link_active, errors, serp_unverified=serp_unverified)
 

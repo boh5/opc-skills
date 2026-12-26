@@ -1203,22 +1203,31 @@ class PlatformLintersTest(unittest.TestCase):
             tvg = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
             self.assertTrue(tvg["ok"])
 
-            # Optional brand_name warns if buried below Line 1 (folded behind mobile ...more) and passes cleanly on Line 1
-            tt_folded_brand = dict(
+            # Optional brand_name allows organic Line-2 placement cleanly (no forced Line-1 ad-speak), and warns on Line-1 profile-pointer promo clutter
+            tt_line2_brand = dict(
                 tt_vid_good,
                 brand_name="CraftDemo",
                 ai_modified=False,
                 ai_realistic_media=False,
             )
-            tf.write_text(json.dumps(tt_folded_brand, ensure_ascii=False), encoding="utf-8")
-            tf_warn = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
-            self.assertTrue(tf_warn["ok"])
-            self.assertTrue(tf_warn["metrics"]["brand_in_caption"])
-            self.assertFalse(tf_warn["metrics"]["brand_in_first_line"])
-            self.assertTrue(any("below Line 1" in w for w in tf_warn["warnings"]))
+            tf.write_text(json.dumps(tt_line2_brand, ensure_ascii=False), encoding="utf-8")
+            tl2_ok = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
+            self.assertTrue(tl2_ok["ok"])
+            self.assertTrue(tl2_ok["metrics"]["brand_in_caption"])
+            self.assertFalse(tl2_ok["metrics"]["brand_in_first_line"])
+            self.assertEqual(tl2_ok["warnings"], [])
+
+            tt_line1_ad = dict(
+                tt_line2_brand,
+                caption="CraftDemo (on my profile) turns pet photos into 1:1 craft grids\n\n#CraftPatterns #DIYProjects #GridArt",
+            )
+            tf.write_text(json.dumps(tt_line1_ad, ensure_ascii=False), encoding="utf-8")
+            tl1_ad = run_py(CHECK_TT, "--file", str(tf), "--for-publish")
+            self.assertTrue(tl1_ad["ok"])
+            self.assertTrue(any("profile-pointer promo cue" in w for w in tl1_ad["warnings"]))
 
             tt_line1_brand = dict(
-                tt_folded_brand,
+                tt_line2_brand,
                 caption='Turn a pet photo into a 1:1 craft grid (Google "CraftDemo" free)\n\n#CraftPatterns #DIYProjects #GridArt',
             )
             tf.write_text(json.dumps(tt_line1_brand, ensure_ascii=False), encoding="utf-8")
@@ -2609,7 +2618,7 @@ class ThreadsPromoterTest(unittest.TestCase):
             )
             self.assertEqual(tt_ok["dispatch"]["status"], "send-pending")
 
-            # 3. check_tiktok.py honors search_brand in Line 1, warns below Line 1, and blocks .com in search_brand
+            # 3. check_tiktok.py honors search_brand organically on Line 1 or Line 2, warns on missing brand or Line-1 profile-pointer clutter, and blocks .com in search_brand
             tt_base = {
                 "synthetic": True,
                 "format": "video",
@@ -2634,11 +2643,18 @@ class ThreadsPromoterTest(unittest.TestCase):
             self.assertEqual(tt_pass["warnings"], [])
             self.assertTrue(tt_pass["metrics"]["brand_in_first_line"])
 
-            tt_below = dict(tt_base, caption="Upper U7 is 20m closer than Lower Sec 1\n\nGoogle \"StageVP\" free.\n\n#concertseats")
+            tt_below = dict(tt_base, caption="Upper U7 is 20m closer than Lower Sec 1\n\n3D view: StageVP\n\n#concertseats")
             ttf.write_text(json.dumps(tt_below), encoding="utf-8")
+            tt_l2_ok = run_py(CHECK_TT, "--file", str(ttf), "--for-publish")
+            self.assertTrue(tt_l2_ok["ok"])
+            self.assertTrue(tt_l2_ok["metrics"]["brand_in_caption"])
+            self.assertEqual(tt_l2_ok["warnings"], [])
+
+            tt_missing_brand = dict(tt_base, caption="Upper U7 is 20m closer than Lower Sec 1\n\n#concertseats")
+            ttf.write_text(json.dumps(tt_missing_brand), encoding="utf-8")
             tt_warn = run_py(CHECK_TT, "--file", str(ttf), "--for-publish")
             self.assertTrue(tt_warn["ok"])
-            self.assertTrue(any("search_brand 'StageVP' appears only below Line 1" in w for w in tt_warn["warnings"]))
+            self.assertTrue(any("does not mention plain search_brand 'StageVP'" in w for w in tt_warn["warnings"]))
 
             tt_bad_sb = dict(tt_base, search_brand="stagevp.com")
             ttf.write_text(json.dumps(tt_bad_sb), encoding="utf-8")
@@ -2701,7 +2717,7 @@ class ThreadsPromoterTest(unittest.TestCase):
                 tt_base,
                 search_brand_serp_verified=False,
                 on_screen_text=["StageVP", "StageVP · Tool on my profile"],
-                caption="Upper U7 is 20m closer than Lower Sec 1 — check StageVP on my profile\n\n#concertseats #seatview",
+                caption="Upper U7 is 20m closer than Lower Sec 1 👀 (3D view: StageVP)\n\n#concertseats #seatview",
             )
             ttf.write_text(json.dumps(tt_serp_ok), encoding="utf-8")
             tt_serp_pass = run_py(CHECK_TT, "--file", str(ttf), "--for-publish")
@@ -2716,12 +2732,22 @@ class ThreadsPromoterTest(unittest.TestCase):
             ig_serp_ok = dict(
                 ig_base,
                 search_brand_serp_verified=False,
-                caption="Upper U7 beats Lower Sec 1 by 20m — try StageVP free on my profile.\n\n#concertseats #seatview",
+                caption="Upper U7 beats Lower Sec 1 by 20m — swipe for the 3D view.\n\nChecked free on StageVP.\n\n#concertseats #seatview",
             )
             igf.write_text(json.dumps(ig_serp_ok), encoding="utf-8")
             ig_serp_pass = run_py(CHECK_IG, "--file", str(igf), "--for-publish")
             self.assertTrue(ig_serp_pass["ok"])
             self.assertEqual(ig_serp_pass["warnings"], [])
+
+            ig_line1_ad = dict(
+                ig_base,
+                search_brand_serp_verified=False,
+                caption="Upper U7 beats Lower Sec 1 on StageVP (tool on my profile).\n\n#concertseats #seatview",
+            )
+            igf.write_text(json.dumps(ig_line1_ad), encoding="utf-8")
+            ig_l1_warn = run_py(CHECK_IG, "--file", str(igf), "--for-publish")
+            self.assertTrue(ig_l1_warn["ok"])
+            self.assertTrue(any("profile-pointer promo cue" in w for w in ig_l1_warn["warnings"]))
 
 
 if __name__ == "__main__":

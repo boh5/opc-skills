@@ -33,6 +33,10 @@ BARE_LINK_RE = re.compile(
 HASHTAG_RE = re.compile(r"(?:^|[\s(])#([\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+)", re.U)
 DOUBLE_HASH_RE = re.compile(r"(?:^|[\s(])##+[\w\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+", re.U)
 BIO_LINK_CUE_RE = re.compile(r"\b(?:link\s+in\s+(?:my\s+|our\s+|the\s+)?bio|bio\s+link)\b", re.I)
+LINE1_PROFILE_AD_CUE_RE = re.compile(
+    r"\b(?:tool\s+on\s+(?:my|our)\s+profile|(?:on|check|see)\s+(?:my|our)\s+profile)\b",
+    re.I,
+)
 GOOGLE_SEARCH_CTA_RE = re.compile(
     r"\b(?:google\s+[\"']?[a-z0-9][a-z0-9\s-]{1,28}|search\s+[\"']?[a-z0-9][a-z0-9\s-]{1,28}[\"']?\s+on\s+google)\b",
     re.I,
@@ -335,6 +339,11 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
                 "caption directs viewers to Google the brand while search_brand_serp_verified is false (verify official site ranks top-3 on Google first; until then route viewers to your profile instead)"
             )
 
+        if LINE1_PROFILE_AD_CUE_RE.search(first_line):
+            warnings.append(
+                "caption Line 1 includes a profile-pointer promo cue ('on my profile' / 'check my profile'): keep Line 1 a pure peer hook and place plain brand credit naturally at the end of the caption or on Line 2 so viewers do not swipe away on ad-speak"
+            )
+
         tags = HASHTAG_RE.findall(caption)
         metrics["hashtag_count"] = len(tags)
         if len(tags) > 8:
@@ -356,11 +365,7 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
             metrics["brand_in_first_line"] = bn_low in first_low
             if bn_low not in cap_low:
                 warnings.append(
-                    f"caption does not mention plain {target_label} '{target_brand}' (include plain '{target_brand}' or a 'Google \"{target_brand}\"' search cue without .com so viewers know what to search)"
-                )
-            elif bn_low not in first_low:
-                warnings.append(
-                    f"{target_label} '{target_brand}' appears only below Line 1 of caption (mobile TikTok folds captions after Line 1 — move plain '{target_brand}' before the fold so non-expanding viewers still see it)"
+                    f"caption does not mention plain {target_label} '{target_brand}' (include plain '{target_brand}' naturally at the end of the caption or on Line 2 without .com so interested viewers recognize the tool)"
                 )
 
     content_lang = str(data.get("content_language", "en")).strip().lower()
