@@ -3,7 +3,7 @@ name: promo-studio
 description: >-
   Orchestrate cross-platform product promotion: toggle channel switches (enabled/paused/disabled), manage per-project account bindings and shared-account pacing, verify live URLs, and build/QA non-duplicate master packs (opc-promo-pack/v1) for the 8 platform promoter Skills. Do not use for standalone platform copy/posting, personal X drafting (x-post-writer), Douyin explainers, or backlink submissions.
 metadata:
-  version: "0.16.0"
+  version: "0.17.0"
 ---
 
 # Promo Studio
@@ -55,7 +55,8 @@ Load [organic-short-video-production.md](references/organic-short-video-producti
     - **Cold-start channels (`< 100` subscribers, once `≥ 1` live `16:9` video exists):** **lead with `shorts` (`9:16`, `18–28s`, bridged via `Related Video`)** as the primary discovery engine to build real browse reach, subscribers, and channel history (unlocking Studio Advanced Features: clickable description links, `Related Video`, and pinned comments). Reserve `16:9` GEO explainers selectively (`≤ 1×/week`) for flagship imminent-demand or high-search evergreen guides.
     - **Established / search-traction channels (`≥ 100` subscribers or proven `16:9` search impressions):** scale **`16:9` GEO `video` (`60–180s`)** back to the majority (`≥ 2×/week` on 3×/week schedules) with question-shaped titles, complete spoken Q&A + external `.srt` soft captions (do NOT burn hardcoded captions onto `16:9`), a **legible persistent top-corner borderless `BrandDomain` wordmark (`30–36px`)** + `BrandDomain` closing card, `≥ 3` sub-question chapters, structured description summary, and clickable pinned-comment summary + `?utm_source=youtube` link.
   - Keep vertical clips tight (`video_9x16`, `18–28s`, `≤ 70` spoken words, local TTS + real capture, 1 sharp contrast, Frame-0 motion, clean BGM, banning bulky SaaS HUD pills, monospace telemetry boxes, dark SaaS bento cards, and white modal popup end-cards). When a run enables **both** domain-allowed vertical channels (`X native-video`, `YouTube Shorts`) and OCR-strict channels (`TikTok`, `Instagram Reels`), capture & mix audio **once** (domain-free VO) and export two lightweight overlay variants: a **domain-visible variant** (`ocr_domain_free: false`, bringing in the safe-zone `BrandDomain` wordmark from `~2.5–3s` onward + crisp `2.2–2.8s` closing card for X / YouTube Shorts) and a **domain-free variant** (`ocr_domain_free: true`, bringing in the safe-zone `SearchBrand` wordmark from `~2.5–3s` onward + crisp `2.2–2.8s` closing card for TikTok / IG Reels).
-  - Probe every rendered asset with `promo_hub.py probe-media --extract-frames ... --extract-audio ...`, inspect frames + audio via `read_file`, and fail closed (`qa_passed: false`) on any defect.
+  - **True `1:1` `24–30 fps` capture (zero fake-30fps stretching or blend ghosting):** capture real `24–30 fps` source frames for every moving shot (e.g., deterministic `duration × 30` stepped high-quality JPEG captures or verified zero-drop recordings). Never stretch `5–15 fps` sparse screenshots into `30 fps` via `ffmpeg`'s `framerate` linear alpha-blending filter or ping-pong reversing, and avoid tight `-maxrate` caps that starve detailed `1080p` motion footage.
+  - Probe every rendered asset with `promo_hub.py probe-media --extract-frames ... --extract-audio ...` (confirming `warnings: []`, including clean `motion_qa` cadence with zero dropped-frame stutter or blend-ghosting warnings), inspect frames + audio via `read_file`, and fail closed (`qa_passed: false`) on any defect.
 
 ## Stage 3 — Assembly, deterministic lint, and lazy-loaded publishing
 

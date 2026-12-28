@@ -2749,6 +2749,94 @@ class ThreadsPromoterTest(unittest.TestCase):
             self.assertTrue(ig_l1_warn["ok"])
             self.assertTrue(any("profile-pointer promo cue" in w for w in ig_l1_warn["warnings"]))
 
+    def test_probe_media_detects_stutter_and_blend_ghosting(self):
+        import shutil
+        ffmpeg_bin = shutil.which("ffmpeg")
+        if not ffmpeg_bin:
+            self.skipTest("ffmpeg is required to test probe-media motion QA")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Generate a detailed textured pattern panning smoothly at true 30fps with silent AAC audio (6s)
+            true30 = root / "true30.mp4"
+            subprocess.run(
+                [
+                    ffmpeg_bin, "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "mandelbrot=size=640x360:rate=30:maxiter=40",
+                    "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+                    "-t", "5.5",
+                    "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-shortest",
+                    str(true30),
+                ],
+                check=True,
+            )
+            # 1. True smooth 30fps passes cleanly with zero motion warnings
+            p_ok = run_py(PROMO_HUB, "probe-media", "--file", str(true30))
+            self.assertTrue(p_ok["ok"])
+            self.assertEqual(p_ok["warnings"], [], f"Unexpected warnings on smooth 30fps clip: {p_ok['warnings']}")
+            self.assertIsNotNone(p_ok["video_bitrate_kbps"])
+            self.assertIsNotNone(p_ok["motion_qa"])
+            self.assertGreaterEqual(p_ok["motion_qa"]["active_windows"], 1)
+            self.assertGreaterEqual(p_ok["motion_qa"]["effective_active_fps"], 24.0)
+
+            # 2. 6fps duplicated to 30fps triggers interleaved duplicate/dropped frame warning
+            dup6 = root / "dup6.mp4"
+            subprocess.run(
+                [
+                    ffmpeg_bin, "-y", "-v", "error",
+                    "-i", str(true30),
+                    "-vf", "fps=6,fps=30",
+                    "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+                    "-c:a", "copy",
+                    str(dup6),
+                ],
+                check=True,
+            )
+            p_dup = run_py(PROMO_HUB, "probe-media", "--file", str(dup6))
+            self.assertTrue(p_dup["ok"])
+            self.assertTrue(
+                any("duplicate/dropped frames" in w for w in p_dup["warnings"]),
+                f"Expected duplicate-frame warning, got: {p_dup['warnings']}",
+            )
+
+            # 3. 6fps upsampled via ffmpeg 'framerate' linear alpha-blending triggers blend-ghosting warning
+            blend6 = root / "blend6.mp4"
+            subprocess.run(
+                [
+                    ffmpeg_bin, "-y", "-v", "error",
+                    "-i", str(true30),
+                    "-vf", "fps=6,framerate=fps=30:interp_start=0:interp_end=255:scene=100",
+                    "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+                    "-c:a", "copy",
+                    str(blend6),
+                ],
+                check=True,
+            )
+            p_blend = run_py(PROMO_HUB, "probe-media", "--file", str(blend6))
+            self.assertTrue(p_blend["ok"])
+            self.assertTrue(
+                any("frame-blending ghosting/judder" in w for w in p_blend["warnings"]),
+                f"Expected frame-blending ghosting warning, got: {p_blend['warnings']}",
+            )
+
+            # 4. Smooth 30fps followed by an intentional 2.0s static end-card hold must NOT false-positive
+            hold_end = root / "smooth_then_hold.mp4"
+            subprocess.run(
+                [
+                    ffmpeg_bin, "-y", "-v", "error",
+                    "-i", str(true30),
+                    "-vf", "trim=0:3.5,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2.0",
+                    "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+                    "-c:a", "copy", "-t", "5.5",
+                    str(hold_end),
+                ],
+                check=True,
+            )
+            p_hold = run_py(PROMO_HUB, "probe-media", "--file", str(hold_end))
+            self.assertTrue(p_hold["ok"])
+            self.assertEqual(p_hold["warnings"], [], f"False-positive warning on smooth+static-hold clip: {p_hold['warnings']}")
+
 
 if __name__ == "__main__":
     unittest.main()

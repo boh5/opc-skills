@@ -100,7 +100,7 @@ python3 scripts/build_video_timeline.py \
 ```
 Keep captions `2–4` words/chunk inside safe bounds (`left: 110, right: 110, bottom: 370–430px`), `gap: "6px 22px"`, `scale(1.05)` active word, dark stroke `2.5px rgba(0,0,0,0.9)` (`paintOrder: "stroke fill"`), and **offline local system fonts only** (never remote `@remotion/google-fonts` fetches). Use `--end-hold 1.0`–`1.5` so the closing hold (`BrandDomain` on X/YouTube; `SearchBrand` + `Search "<SearchBrand>" on Google` or `Tool on my profile` on TikTok/IG) stays cleanly readable for **`2.2–2.8s`** total without feeling like a sluggish 4-second billboard that kills replay/loop completion.
 
-### Step C — Clean Royalty-Free BGM & Standardized H.264 Export
+### Step C — True 24–30 fps Capture, Clean BGM & Standardized H.264 Export
 ```bash
 node scripts/generate_audio_bed.mjs \
   --timeline ./public/audio/timeline.json \
@@ -108,7 +108,13 @@ node scripts/generate_audio_bed.mjs \
   --out-sfx ./public/audio/sfx.wav \
   --mood chill-lofi   # chill-lofi | cozy-craft | upbeat-clean
 ```
-Duck music smoothly under speech (`0.20` → `0.10`). Always block analytics beacons (`google-analytics`, `googletagmanager`, `umami`, etc.) during headless Playwright/CDP captures and hide distracting UI chrome. Finalize every MP4 to strict BT.709 `yuv420p` + AAC `+faststart`:
+Duck music smoothly under speech (`0.20` → `0.10`). Always block analytics beacons (`google-analytics`, `googletagmanager`, `umami`, etc.) during headless Playwright/CDP captures and hide distracting UI chrome.
+
+**True `24–30 fps` motion capture hygiene (zero stutter / zero frame-blend ghosting):**
+- **Capture `1:1` real frames (`duration_sec × 30` frames for `30 fps`, or `≥ 24 fps` native) for every moving shot.** Never capture sparse `5–15 fps` screenshots (e.g., `50–80` PNGs stretched across `8–12s`) and rely on `ffmpeg` to stretch them to `30 fps`.
+- **Ban `ffmpeg`'s `framerate` filter for upsampling low-FPS captures:** `framerate=fps=30:interp_start=0:interp_end=255` performs linear pixel alpha-blending (cross-dissolving), which creates double-exposure ghosting and stepped motion judder rather than real motion. Avoid ping-pong reversing a short shot mid-clip just to fill narration duration.
+- **Fast deterministic capture vs. real-time recording:** for deterministic headless browser motion (3D WebGL, canvas, SVG, or interactive web apps), capture `duration_sec × 30` stepped frames using high-quality JPEG (`format: "jpeg", quality: 92–95`, ~4–5× faster than lossless PNG per frame with zero dropped frames) and verify the browser renders every step cleanly before shooting. If using real-time `captureStream` / `MediaRecorder` / `recordVideo`, always verify actual unique frame count in `probe-media` — software VP9/WebM encoding under headless GPU load frequently drops to `15–20 fps`. For slow pans/zooms on static stills or vector maps, supersample `≥ 4×` before `zoompan` to eliminate integer pixel jitter.
+- **CRF-first encoding without bitrate starvation:** finalize every MP4 to strict BT.709 `yuv420p` + AAC `+faststart` with CRF-first quality (`-crf 18`–`20`, avoiding overly tight `-maxrate` caps like `3100k` on detailed `1080p` motion footage):
 ```bash
 ffmpeg -y -i raw.mp4 \
   -vf "format=yuv420p" -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
@@ -122,7 +128,7 @@ ffmpeg -y -i raw.mp4 \
 ## 5. Mandatory Dual-Sensory QA Gate
 
 Before setting `qa_passed: true`:
-1. Run `promo_hub.py probe-media --file <mp4> --extract-frames <qa-dir> --count 6 --extract-audio <qa-dir>/final-mix.wav` (require `warnings: []`, `h264`, `yuv420p`, `aac`, `has_audio: true`).
+1. Run `promo_hub.py probe-media --file <mp4> --extract-frames <qa-dir> --count 6 --extract-audio <qa-dir>/final-mix.wav` (require `warnings: []`, `h264`, `yuv420p`, `aac`, `has_audio: true`, and clean `motion_qa` with zero duplicate-frame stutter or frame-blending ghosting warnings).
 2. Inspect every still PNG and extracted QA frame with `read_file`: zero spinners/blank frames, zero colliding captions, zero stray HUD pills/watermark clutter, zero `.com`/QR leaks on OCR-strict assets (`TikTok`, `Instagram`, `Xiaohongshu`), clear safe-zone `BrandDomain` (YouTube/X) or `SearchBrand` + `Search "<SearchBrand>" on Google` (TikTok/IG) legibility from Frame 0 through the close, and every cited number grounded in `key_facts`.
 3. Listen to `final-mix.wav` with `read_file`: natural casual delivery, accurate pronunciation, clean ducking, zero buzz/clipping.
 4. Fail closed (`qa_passed: false`) on any unfixed defect.

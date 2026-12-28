@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import shutil
 import sqlite3
+import statistics
 import struct
 import subprocess
 import sys
@@ -1730,6 +1731,126 @@ def _parse_fps(rate_str: str | None) -> float | None:
         return None
 
 
+def _analyze_video_motion(
+    ffmpeg_bin: str,
+    media_path: Path,
+    duration: float,
+    fps: float | None,
+) -> dict | None:
+    """Detect interleaved frame-drop stutter and linear-blend ghosting (e.g. ffmpeg 'framerate' upsampling)."""
+    if duration < 1.2:
+        return None
+
+    w, h = 320, 180
+    fsz = w * h
+    stride = 7  # prime stride avoids row alignment artifacts (~8,200 px/frame)
+
+    if duration <= 6.0:
+        starts = [max(0.0, duration * 0.12)]
+        win_sec = min(2.5, max(1.0, duration * 0.76))
+    else:
+        win_sec = 2.0
+        n_win = min(6, max(3, int(duration // 8)))
+        starts = [duration * (0.08 + 0.76 * i / (n_win - 1)) for i in range(n_win)]
+
+    dup_ratios: list[float] = []
+    osc_ratios: list[float] = []
+    low_d2_fracs: list[float] = []
+
+    for st in starts:
+        proc = subprocess.run(
+            [
+                ffmpeg_bin,
+                "-v",
+                "error",
+                "-ss",
+                f"{st:.2f}",
+                "-t",
+                f"{win_sec:.2f}",
+                "-i",
+                str(media_path),
+                "-vf",
+                f"scale={w}:{h}:flags=area,format=gray",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "gray",
+                "-",
+            ],
+            capture_output=True,
+        )
+        if proc.returncode != 0:
+            continue
+        buf = proc.stdout
+        n = len(buf) // fsz
+        if n < 12:
+            continue
+        fs = [buf[i * fsz : (i + 1) * fsz : stride] for i in range(n)]
+        d1 = [sum(abs(a - b) for a, b in zip(fs[i], fs[i + 1])) / len(fs[i]) for i in range(n - 1)]
+        moving_indices = [i for i, v in enumerate(d1) if v >= 0.18]
+        if len(moving_indices) < max(6, int(0.15 * len(d1))):
+            continue
+
+        # Exclude intentional static holds (>= 10 consecutive near-identical frames) and leading/trailing pauses
+        first_m, last_m = moving_indices[0], moving_indices[-1]
+        is_hold = [False] * len(d1)
+        idx = first_m
+        while idx <= last_m:
+            if d1[idx] < 0.08:
+                run_start = idx
+                while idx <= last_m and d1[idx] < 0.08:
+                    idx += 1
+                if idx - run_start >= 10:
+                    for k in range(run_start, idx):
+                        is_hold[k] = True
+            else:
+                idx += 1
+
+        active_span = [d1[k] for k in range(first_m, last_m + 1) if not is_hold[k]]
+        if len(active_span) >= 10:
+            near_dup = sum(1 for v in active_span if v < 0.08)
+            dup_ratios.append(near_dup / len(active_span))
+
+        # Temporal 2nd-derivative oscillation ratio: linear alpha-blending yields near-zero d2 inside keyframe gaps and sharp spikes on keyframes
+        med_d1 = statistics.median(d1[i] for i in moving_indices)
+        ratios: list[float] = []
+        for i in range(1, n - 1):
+            if d1[i - 1] < 0.18 or d1[i] < 0.18:
+                continue
+            if d1[i - 1] > 3.0 * med_d1 or d1[i] > 3.0 * med_d1:
+                continue
+            m1 = 0.5 * (d1[i - 1] + d1[i])
+            d2 = sum(abs(a + c - 2 * b) for a, b, c in zip(fs[i - 1], fs[i], fs[i + 1])) / len(fs[i])
+            ratios.append(d2 / m1)
+
+        if len(ratios) >= 12:
+            sr = sorted(ratios)
+            p15 = sr[int(0.15 * len(sr))]
+            p85 = sr[int(0.85 * len(sr))]
+            osc_ratios.append(p85 / max(p15, 0.01))
+            low_d2_fracs.append(sum(1 for r in ratios if r < 0.45) / len(ratios))
+
+    if not dup_ratios and not osc_ratios:
+        return {"sampled_windows": len(starts), "active_windows": 0}
+
+    med_dup = round(statistics.median(dup_ratios), 3) if dup_ratios else 0.0
+    max_dup = round(max(dup_ratios), 3) if dup_ratios else 0.0
+    eff_fps = round(fps * (1.0 - med_dup), 2) if (fps and dup_ratios) else None
+    med_osc = round(statistics.median(osc_ratios), 2) if osc_ratios else None
+    max_osc = round(max(osc_ratios), 2) if osc_ratios else None
+    max_low_d2 = round(max(low_d2_fracs), 3) if low_d2_fracs else None
+    return {
+        "sampled_windows": len(starts),
+        "active_windows": max(len(dup_ratios), len(osc_ratios)),
+        "median_dup_ratio": med_dup,
+        "max_dup_ratio": max_dup,
+        "effective_active_fps": eff_fps,
+        "median_blend_oscillation": med_osc,
+        "max_blend_oscillation": max_osc,
+        "max_low_d2_frac": max_low_d2,
+    }
+
+
 def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
     media_path = Path(args.file).expanduser().resolve()
     if not media_path.is_file():
@@ -1779,7 +1900,7 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
             "-v",
             "error",
             "-show_entries",
-            "format=duration,size:stream=codec_type,codec_name,width,height,pix_fmt,avg_frame_rate,r_frame_rate",
+            "format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,pix_fmt,avg_frame_rate,r_frame_rate,bit_rate",
             "-of",
             "json",
             str(media_path),
@@ -1803,6 +1924,13 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
     pix_fmt = vstream.get("pix_fmt")
     fps = _parse_fps(vstream.get("avg_frame_rate")) or _parse_fps(vstream.get("r_frame_rate"))
     duration = float(data.get("format", {}).get("duration") or 0.0)
+    raw_br = vstream.get("bit_rate") or data.get("format", {}).get("bit_rate")
+    video_bitrate_kbps: int | None = None
+    if raw_br is not None:
+        try:
+            video_bitrate_kbps = int(round(float(raw_br) / 1000.0))
+        except (TypeError, ValueError):
+            video_bitrate_kbps = None
     is_image = suffix in (".jpg", ".jpeg", ".webp")
     ratio = width / height if height else 0
     aspect = (
@@ -1824,6 +1952,7 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
     )
 
     warnings = []
+    motion_qa: dict | None = None
     if not is_image:
         if codec != "h264":
             warnings.append(f"Video codec is '{codec}' (recommend 'h264')")
@@ -1833,6 +1962,34 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
             warnings.append("Video has no audio stream (recommend voiceover or royalty-free audio bed)")
         if duration < 5.0:
             warnings.append(f"Video duration is very short ({duration:.2f}s)")
+        if fps is not None and fps < 23.9:
+            warnings.append(f"Video frame rate is {fps} fps (recommend true 24–30+ fps capture)")
+        ffmpeg_bin_qa = shutil.which("ffmpeg")
+        if ffmpeg_bin_qa and duration >= 1.2:
+            motion_qa = _analyze_video_motion(ffmpeg_bin_qa, media_path, duration, fps)
+            if motion_qa and motion_qa.get("active_windows", 0) > 0:
+                med_dup = float(motion_qa.get("median_dup_ratio") or 0.0)
+                max_dup = float(motion_qa.get("max_dup_ratio") or 0.0)
+                eff_fps = motion_qa.get("effective_active_fps")
+                if med_dup >= 0.30 or max_dup >= 0.45:
+                    warnings.append(
+                        f"Interleaved duplicate/dropped frames detected during active motion "
+                        f"(effective ~{eff_fps} fps vs {fps} fps container; median dup {med_dup:.0%}, max {max_dup:.0%}) "
+                        "— capture true 1:1 24–30 fps frames instead of stretching low-FPS captures"
+                    )
+                med_osc = motion_qa.get("median_blend_oscillation")
+                max_osc = motion_qa.get("max_blend_oscillation")
+                max_low_d2 = float(motion_qa.get("max_low_d2_frac") or 0.0)
+                if med_osc is not None and (med_osc >= 1.95 or (max_osc is not None and max_osc >= 2.35 and max_low_d2 >= 0.10)):
+                    warnings.append(
+                        f"Periodic frame-blending ghosting/judder detected "
+                        f"(temporal oscillation median={med_osc:.2f}, max={max_osc:.2f}) "
+                        "— remove ffmpeg 'framerate' linear alpha-blending and capture true 1:1 24–30 fps source frames"
+                    )
+                if video_bitrate_kbps is not None and width * height >= 1280 * 720 and video_bitrate_kbps < 400:
+                    warnings.append(
+                        f"Video bitrate is critically low ({video_bitrate_kbps} kbps for {width}x{height} motion footage)"
+                    )
 
     extracted: list[str] = []
     if args.extract_frames and not is_image and duration > 0:
@@ -1886,8 +2043,10 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
         "duration_sec": round(duration, 2) if not is_image else None,
         "video_codec": codec,
         "pix_fmt": pix_fmt,
+        "video_bitrate_kbps": video_bitrate_kbps if not is_image else None,
         "has_audio": astream is not None,
         "audio_codec": astream.get("codec_name") if astream else None,
+        "motion_qa": motion_qa,
         "warnings": warnings,
         "extracted_frames": extracted,
         "extracted_audio": extracted_audio,
