@@ -74,6 +74,21 @@ Evaluate every candidate by **real audience/organic presence, topical fit, and p
 - Prefer low-frequency quality schedules (e.g., weekly `2–4` high-signal editorial, AI-cited, competitor-intersect, or vertical ecosystem targets) over rapid bulk directory quotas (e.g., `10` generic directories every 48 hours).
 - Do **not** advise submitting a Google Disavow file for a modest backlog of historical low-authority generic directory links unless Search Console reports a Manual Action or there is evidence of a large-scale paid/manipulative link attack. Per Google's disavow guidance, SpamBrain ignores routine low-quality directory links and unnecessary disavow files risk unintended harm—simply stop submitting to generic directories.
 
+## Striking-distance deep-page targeting & email-free lane routing
+
+Early link building naturally concentrates on the root homepage (`/`). Once a domain accumulates Page-1 impressions on specific entity, comparison, tool, or guide pages—especially in less contested local-language markets—pushing those pages into the top 3 requires contextual **deep links** rather than more homepage directory entries:
+
+1. **Select verified striking-distance targets before prospecting:** When authorized first-party Search Console data, an SEO audit ledger, or an owner shortlist is available, pull high-impression pages ranking roughly `#4–15` and filter them strictly:
+   - Keep only live, canonical, indexable HTTP `200` URLs (`noindex: false`), stripped of `?utm_*` or non-indexable query states.
+   - Respect any explicit owner exclusions (such as pages the owner does not want pitched externally). Note that acquiring external links pointing *to* a canonical URL does not modify on-site copy of an active on-site SEO experiment, though you should still honor any explicit owner hold on promoting a URL.
+   - Match target URL language/locale and topic to the destination audience (e.g., link a Japanese guide to the Japanese canonical landing page rather than forcing an English root link).
+2. **Match target scope to lane:**
+   - **Homepage-only directories / alternative hubs:** submit the canonical root URL when the platform only accepts one site-level homepage.
+   - **Contextual deep-link lanes:** route priority striking-distance deep URLs into vertical blog pitches, `self_published` technical/how-to articles (typically 2–5 natural contextual anchors inside genuinely useful original material, labeled transparently as `self_published`), open-source/MCP `README.md` + `i18n/` deep-link matrices (which auto-crawling registries refresh downstream), and value-first `community_deep_link` drafts.
+3. **Honor `skip_email_outreach` (email-free) owner boundaries early:**
+   - If the owner declines cold emailing, do **not** spend batch budget drafting email outreach packets for email-only publishers (`mailto:` links, `<form action="mailto:...">`, or sites whose only contribution path is emailing an editor). Mark them `skipped` (`owner_declined_email_outreach`) immediately during qualification.
+   - Redirect effort toward zero-email deep-link lanes: (a) authorized, CAPTCHA-free server-side blog/editor contact forms (after passing competitor-conflict, honeypot, async-CAPTCHA, and post-submit verification checks); (b) high-trust vertical `self_published` deep-link articles (saving fact-checked drafts for 1-click owner publication whenever `human_review_attestation_required` applies); (c) open-source/MCP ecosystem README & registry deep-link refreshes; and (d) finding fresh, unanswered high-intent forum/community threads and preparing concise, non-spammy, owner-reviewable 1-click reply drafts pointing to the exact helpful deep page (never automated forum or comment blasting).
+
 ## Directories and launches
 
 Use the platform's current public rules and final submission route. Check:
