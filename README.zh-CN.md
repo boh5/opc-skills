@@ -2,7 +2,7 @@
 
 OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Agent Skills 集合。它包含产品机会研究、SEO 专项研究、零文档产品交互体验与 SEO/AI 双受众内容架构设计、深度研究先出方案（`deep-proposal`）与端到端工程交付闭环（`ship-flow`）、独立站 GA4 + 自托管 Umami 数据看板与归因标准化配置、外链获取、有来源依据的 AI/科技选题与 X 文案制作、两层模块化多平台推广套件（`promo-studio` + YouTube / X / Reddit / TikTok / Pinterest / Instagram / Threads / 小红书八个平级平台 Skill）、Reddit 账号养号、Reddit 消息处理，以及简笔插画解说视频制作。热度不等于商业机会，吸睛的标题也不等于事实已经得到证实。
 
-## 三十一个平级 Skill
+## 三十二个平级 Skill
 
 | Skill | 职责 |
 | --- | --- |
@@ -15,6 +15,7 @@ OPC Skills 是一个面向一人公司、独立开发者和小团队的开源 Ag
 | `product-ux-design` | 设计并审计零文档、低摩擦的 Web 产品交互与双受众内容结构：交互面（Surface A）首屏直达可用工具、首次价值 `<= 3` 步且不强制前置登录、默认值与一键示例、精简正常路径文案、渐进式披露、补齐真实边界态，并保留密码/付款/隐私/报错四大高注意力例外；内容面（Surface B）将文档、FAQ、指南、JSON-LD 与 `/llms.txt` 隔离到折下或独立可收录路由，兼顾 SEO、AI/GEO 检索与搜索空降真人。 |
 | `deep-proposal` | 先深研出方案再动手（不改生产代码）：检查真实代码现状、研究竞品与官方最佳实践、对复杂方案拉 2–3 个独立子 Agent 多角度评审并内部消化（不输出角色分栏长文）、UI/数据选型先附隔离 Demo 或对比图，输出 1-2-3 精简拍板方案。 |
 | `ship-flow` | 端到端工程交付闭环：按需独立 worktree 隔离、从架构层面根治实现（不留废 fallback/兼容壳/墓碑测试）并同步必要数据与项目自有 Skill（禁改第三方已安装 Skill）、独立新子 Agent Review + Fix 闭环、真实浏览器 Desktop + Mobile UI/UX QA + Fix 闭环，按需以本地预览（`preview`，默认）或 PR 发版 + 线上验收（`release`）收尾。 |
+| `skill-optimizer` | Agent Skills 与仓库指导文档（`AGENTS.md`、`CLAUDE.md`、`DESIGN.md` 等）的确定性审计、去重与渐进式瘦身工具（内置零依赖 `scripts/audit_skills.py`）：体检常驻与按需上下文体积、锁文件归属、失效孤立目录与死链接/坏锚点、第三方重叠技能，在不丢任何硬契约且不手改外部锁定 Skill 的前提下拆成“薄骨架 + `references/`”并输出改前/改后对比验收。 |
 | `site-analytics-setup` | 审计、标准化配置并可视化/数据双验收独立站的 GA4 与自托管 Umami（v3+）后台（14 个月事件保留、低日活关闭 Google Signals 防数据阈值隐藏、Search Console 关联、带顶部折线图的 11 卡 GA4 报告概况、Umami 漏斗/目标/ChatGPT 细分、可扩展双站 Dashboard 与单站转化 Board），并排查双端流量与归因口径差异。 |
 | `site-bug-patrol` | 基于 `Dokploy + Cloudflare` 架构的跨站只读线上找 Bug 巡检（内置零依赖脚本 `scripts/patrol.mjs`）：动态枚举 Dokploy 线上应用/域名并自动匹配 Cloudflare Zone（以后新上线站点零配置自动覆盖），区分正常发版与静默崩溃/健康检查超时（自动关联崩溃前 5 分钟 CF 流量）、聚类容器报错日志并脱敏、用 `cf sql` 查 5xx/剔除扫描噪声后的真实 404 分组/缓存命中率退化/慢回源路径、双请求探测公网缓存头回归，维护本地去重台账，并只读映射本机源码定位新增 Bug 根因。 |
 | `server-perf-patrol` | 通用 Linux 服务器只读 SSH 性能与容量巡检（内置零依赖脚本 `scripts/patrol.mjs`，服务器零脚本改动）：自动检测 24 小时 `sysstat`/`sar` CPU/负载/steal/iowait（缺失时回退实时 `/proc/stat`）、cgroup 容器或宿主机进程 CPU 与内存、区分正常发版与 OOM/健康检查超时重启、磁盘/inode 与大日志增长、自动发现 PostgreSQL/Redis 体积与热表写入/膨胀突增、可选内存态聚合 Traefik/Caddy/Nginx JSON 慢路由与高频冲击路由，并以本地 30 天趋势台账捕捉慢退化并去重告警。 |
@@ -136,13 +137,13 @@ npx skills add . --skill server-perf-patrol --agent antigravity --yes
 npx skills add . --skill site-seo-loop seo-page-refresh --agent codex --yes
 ```
 
-安装先出方案与端到端工程交付工作流 Skill：
+安装先出方案、端到端工程交付与 Skill 优化工作流 Skill：
 
 ```bash
-npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
+npx skills add . --skill deep-proposal ship-flow skill-optimizer --agent antigravity --global --yes
 ```
 
-安装全部三十一个 Skill：
+安装全部三十二个 Skill：
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes

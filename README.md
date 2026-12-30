@@ -17,6 +17,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `product-ux-design` | Designs and audits zero-doc web UX (working entry above the fold, `<= 3`-step first value without forced upfront signup, defaults/examples, concise happy-path UI copy, progressive disclosure, real edge states, and explicit auth/payment/privacy/error exceptions) alongside below-the-fold or dedicated docs/FAQs/JSON-LD/`llms.txt` structured for SEO, AI retrieval (GEO/agents), and search-landing humans. |
 | `deep-proposal` | Research-first architecture and product proposal workflow before coding: inspects actual repo state, studies real competitors and official best practices, stress-tests complex plans via 2–3 independent multi-angle subagents (synthesized without raw role-play transcripts), attaches isolated visual demos or comparison charts when applicable, and returns a concise 1-2-3 decision plan without modifying production code. |
 | `ship-flow` | End-to-end engineering delivery workflow from approved plan to verified handover: optional isolated worktree setup, root-cause implementation with build/test/data steps and self-authored project-skill sync (never editing third-party installed skills), independent fresh-subagent code review and fix loop, real-browser desktop and mobile UI/UX QA and fix loop, and final handover via local preview (`preview`, default) or PR release with live production verification (`release`). |
+| `skill-optimizer` | Deterministic auditing, deduplication, progressive-disclosure slimming, and link/lockfile verification for Agent Skills and repository guidance docs (`AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, etc.) via zero-dependency `scripts/audit_skills.py`, splitting fat local skills into thin skeletons + `references/` and separating durable principles from historical case logs without dropping hard contracts or patching external locked skills. |
 | `site-analytics-setup` | Audits, standardizes, and visually/data-verifies GA4 and self-hosted Umami (v3+) setups (14-month retention, low-DAU thresholding guardrails, Search Console linkage, chart-first 11-card GA4 Reports Snapshot, Umami funnels/goals/ChatGPT-UTM segments, scalable multi-site Dashboard, single-site Boards) and diagnoses GA4-vs-Umami traffic/attribution discrepancies. |
 | `site-bug-patrol` | Read-only multi-site production bug discovery across a Dokploy + Cloudflare fleet (`scripts/patrol.mjs`): auto-discovers live Dokploy apps, domains, and matching Cloudflare zones so newly launched sites are covered automatically; catches silent container crashes/healthcheck timeouts (separated from normal deploys), runtime log error clusters, Cloudflare `events.httpRequests` 5xx/grouped real-404/cache-hit/slow-origin regressions, and public HTTP `Set-Cookie`/`no-store` regressions; deduplicates via a local ledger and maps new bugs to local repos read-only. |
 | `server-perf-patrol` | Generic read-only Linux server performance and capacity patrol over SSH (`scripts/patrol.mjs`, zero server-side scripts): auto-detects 24h `sysstat`/`sar` CPU/load/steal/iowait (with live `/proc/stat` fallback), cgroup container or top-process CPU/RAM, OOM vs. healthcheck-timeout container exits, disk/inode and watched log-file growth, auto-discovered PostgreSQL/Redis size and hot-table insert/bloat spikes, and Traefik/Caddy/Nginx JSON slow/flood route hotspots; compares against a 30-day local trend ledger to catch slow creep and deduplicate alerts. |
@@ -40,7 +41,7 @@ OPC Skills is an open-source collection of agent Skills for one-person companies
 | `reddit-inbox` | Uses Computer Use to review Reddit notifications and chats, draft replies, and verify authorized replies on Reddit. Keeps processing history and user feedback in a local workspace. |
 | `everyday-human-explainer` | Finds strong existing articles, podcasts and videos, prioritizes English sources, and translates and adapts them into Chinese explainers about everyday human problems with fixed Atai artwork, F2 voice and audio-led Remotion timing. |
 
-The thirty-one directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
+The thirty-two directories under `skills/` are separately installable Skills. Files under a Skill's `references/` directory are supporting material loaded only when needed; they are not additional Skills. The writer depends on sourced information: it can edit supplied evidence alone, while an end-to-end discovery-to-draft run uses both editorial Skills. Likewise, each platform promoter works standalone or consumes an upstream `opc-promo-pack/v1` bundle from `promo-studio`, and `backlink-builder` and `open-mcp-asset` work standalone or hand off between competitor-gap discovery, asset publishing, and downstream directory verification.
 
 The suite has no runtime dependency on Marketing Skills or another Skill collection. Its methodology can learn from public projects, but every installed Skill carries the instructions it needs to perform its own task.
 
@@ -138,13 +139,13 @@ Install the API-first first-party SEO/GEO loop and page-refresh Skills:
 npx skills add . --skill site-seo-loop seo-page-refresh --agent codex --yes
 ```
 
-Install the research-first proposal and end-to-end delivery workflow Skills:
+Install the research-first proposal, end-to-end delivery, and skill-optimization workflow Skills:
 
 ```bash
-npx skills add . --skill deep-proposal ship-flow --agent antigravity --global --yes
+npx skills add . --skill deep-proposal ship-flow skill-optimizer --agent antigravity --global --yes
 ```
 
-Install all thirty-one Skills:
+Install all thirty-two Skills:
 
 ```bash
 npx skills add . --skill '*' --agent codex --global --yes
@@ -410,6 +411,7 @@ opc-skills/
 │   ├── product-ux-design/
 │   ├── deep-proposal/
 │   ├── ship-flow/
+│   ├── skill-optimizer/
 │   ├── site-analytics-setup/
 │   ├── site-bug-patrol/
 │   ├── server-perf-patrol/

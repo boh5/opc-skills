@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skill Optimizer"
+  short_description: "Audit, deduplicate, and slim Agent Skills and repo guidance docs"
+  default_prompt: "Use $skill-optimizer to run scripts/audit_skills.py on this workspace, inspect root guidance docs, skill sizes, lockfile ownership, broken links, dead caches, and third-party overlaps, and return a prioritized zero-loss optimization plan."

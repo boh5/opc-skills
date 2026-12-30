@@ -3,7 +3,7 @@ name: deep-proposal
 description: >-
   Research-first architecture, product, and optimization proposal workflow without mutating production code: inspects the codebase, benchmarks real competitors, stress-tests complex plans via multi-angle subagents, builds isolated visual demos/charts for UI or data trade-offs, and returns a 1-2-3 decision plan (e.g. "用 deep-proposal", "先给方案再动手"). Not for idea discovery, UX-only audits, or implementation (ship-flow).
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # Deep Proposal
@@ -13,14 +13,15 @@ Deliver a verified, first-principles proposal ready for one-line approval. **Do 
 ## Boundaries and evidence discipline
 
 - Stay strictly read-only on production code and live systems. The only permitted artifact edits are isolated, non-production visual mockups/demos or inline preview charts when visual or data choices require visual inspection.
-- Separate observed codebase facts, verified competitor/doc observations, and inferences. Never invent benchmark numbers, competitor capabilities, or guaranteed traffic/conversion/performance outcomes.
+- Separate observed codebase facts, verified first-party measurements, competitor/doc observations, and inferences. Never invent benchmark numbers, competitor capabilities, or guaranteed traffic/conversion/performance outcomes.
 - Aim for structural root-cause solutions rather than symptom patches, dead fallbacks, compatibility shims, or over-engineered abstractions.
 
 ## 1. Evidence gathering (parallelize independent checks)
 
-1. **Codebase and current state:** Inspect the actual files, data schemas, configs, build/deploy constraints, and existing project skills relevant to the problem. Ground every constraint in verified files.
-2. **Competitors and best practices:** Inspect real benchmark products, official documentation, or proven architectural patterns relevant to the problem—do not guess how competitors or platforms behave.
-3. **Problem reframing:** Distinguish surface symptoms from the underlying structural cause and user goal.
+1. **Codebase, project principles, and current state:** Inspect the actual files, data schemas, configs, build/deploy constraints, durable project principles (`AGENTS.md`, `DESIGN.md`, etc.), and existing project skills relevant to the problem. Explicitly flag any conflict between the requested idea and durable project invariants.
+2. **First-party empirical data (when accessible):** Pull real first-party observations before guessing—such as web analytics funnels/events (Umami/GA4), Search Console metrics, production logs, or live catalog coverage—to verify whether the problem is real and size its impact.
+3. **Competitors and best practices:** Inspect real benchmark products, official documentation, or proven architectural patterns relevant to the problem—do not guess how competitors or platforms behave.
+4. **Problem reframing:** Distinguish surface symptoms from the underlying structural cause and user goal.
 
 ## 2. Multi-angle subagent stress-test (for complex proposals)
 
