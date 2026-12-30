@@ -3,7 +3,7 @@ name: promo-inbox
 description: >-
   Scan, deduplicate, route across multi-project shared accounts, triage, lint, and reply to incoming comments, mentions, and DMs across YouTube, X, TikTok, Instagram, Threads, Xiaohongshu, and Pinterest in a signed-in browser (reusing promo-studio accounts.json, state.sqlite, and shared channel locks). Use for recurring or one-off social reply workflows; not for standalone Reddit inbox (reddit-inbox), publishing new promo posts (promo-studio / *-promoter), Reddit warmup, or personal X drafting.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Promo Inbox
@@ -56,6 +56,7 @@ Resolve the local workspace (e.g., a central multi-project ops directory or sing
    - **High-intent conversion exit & Google SERP gate:** for high-intent replies (`specific_request`, `product_question`, and fixed `bug_or_feature_request`), **always include one natural website exit** (rotate wording across replies):
      - On clickable-link surfaces (**YouTube long-form**, **X**, **Threads**): attach the verified direct page URL with `?utm_source=<channel>` directly (pass `--category` or `--link-requested`).
      - On zero-link surfaces (**TikTok**, **Instagram**, **YouTube Shorts**, **Xiaohongshu**): **never tell viewers `"Search <Brand> on Google"` unless `<Brand>` is verified to rank top-3 on Google for the official site.** If verified (e.g., `CraftGrid`), give a plain brand search cue; if **not yet verified top-3** (e.g., during brand rollout), point viewers to the **profile** (`"on my profile"` / `"check my profile"` on TikTok/IG; channel profile link on YouTube Shorts) instead of leaking clicks to competitors.
+   - **Viral Spike "Fast-Pin 1 Canonical Q&A Reply" & Reply-with-Video Loop (peak hours 1–6):** because viral `promo-studio` discovery shorts omit floating logos and ad billboards to maximize reach, viral posts naturally trigger waves of *"what site/app is this?"* or *"check Sec X!"* comments. Do NOT blast 30 duplicate replies (respect anti-spam `max_per_run` caps): instead, reply casually to **1–2** top high-intent questions during peak hours 1–6 and **pin ONE concise human Q&A reply** answering where to check it (obeying the live Google SERP gate above), while tagging recurring concrete visual requests as `TikTok Reply-with-Video` candidates (`feedback-note`) for the next `promo-studio` run.
 4. **Pass the mandatory mechanical lint gate (`check-reply`):**
    ```bash
    python3 scripts/inbox_hub.py check-reply --workspace <abs-path> --profile default \

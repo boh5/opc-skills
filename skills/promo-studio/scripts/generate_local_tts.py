@@ -3,21 +3,22 @@
 
 Zero hardcoded machine paths or usernames. Discovers:
   - ffmpeg / ffprobe / node
-  - Remotion CLI (via PATH or PROMO_REMOTION_DIR)
   - Local MLX Python interpreter (current python3, PROMO_MLX_PYTHON, or mlx_audio import)
+  - Optional local Whisper verifier (mlx_whisper / whisper) for proper-noun pronunciation checks
   - Locally cached HuggingFace Qwen3-TTS VoiceDesign models (~/.cache/huggingface/hub)
 
 Usage:
   1. Check local host capabilities:
      python3 scripts/generate_local_tts.py --check-env
 
-  2. Generate single-pass natural voiceover takes (run with the MLX-enabled Python):
+  2. Generate tight, jump-cut voiceover takes (single script OR multi-beat JSON for energy contrast):
      <mlx-python> scripts/generate_local_tts.py \
-       --text "Going to the show? ..." \
-       --instruct "A relaxed, authentic 25-year-old American creator talking casually to a friend..." \
+       --text "Paid floor prices for this? Watch what happens..." \
+       --instruct "A sharp, casual 24-year-old concert fan reacting to a friend..." \
        --language English \
        --out-dir ./audio \
-       --seeds 42,88
+       --seeds 42,88 \
+       --max-internal-silence 0.18
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -59,12 +61,12 @@ def check_env(model_id: str) -> dict:
         )
         mlx_in_env_py = probe.returncode == 0
 
-    remotion_dir = os.environ.get("PROMO_REMOTION_DIR")
-    remotion_bin = shutil.which("remotion")
-    if not remotion_bin and remotion_dir:
-        cand = Path(remotion_dir) / "node_modules" / ".bin" / "remotion"
-        if cand.is_file():
-            remotion_bin = str(cand)
+    whisper_avail = (
+        importlib.util.find_spec("mlx_whisper") is not None
+        or importlib.util.find_spec("whisper") is not None
+        or shutil.which("mlx_whisper") is not None
+        or shutil.which("whisper") is not None
+    )
 
     return {
         "ok": True,
@@ -72,7 +74,6 @@ def check_env(model_id: str) -> dict:
             "ffmpeg": shutil.which("ffmpeg"),
             "ffprobe": shutil.which("ffprobe"),
             "node": shutil.which("node"),
-            "remotion": remotion_bin,
         },
         "tts": {
             "default_model": model_id,
@@ -80,17 +81,67 @@ def check_env(model_id: str) -> dict:
             "mlx_audio_in_current_python": mlx_in_current,
             "promo_mlx_python_env": mlx_python_env,
             "mlx_audio_in_env_python": mlx_in_env_py,
+            "whisper_verifier_available": whisper_avail,
             "cached_qwen3_tts_models": cached_qwen,
             "ready": bool((mlx_in_current or mlx_in_env_py) and shutil.which("ffmpeg")),
         },
     }
 
 
+def _verify_entities_with_whisper(wav_path: Path, entities: list[str]) -> dict | None:
+    if not entities:
+        return None
+    transcript = ""
+    if importlib.util.find_spec("mlx_whisper") is not None:
+        try:
+            import mlx_whisper  # type: ignore
+
+            res = mlx_whisper.transcribe(str(wav_path))
+            transcript = str(res.get("text", "")).strip()
+        except Exception:
+            transcript = ""
+    elif importlib.util.find_spec("whisper") is not None:
+        try:
+            import whisper  # type: ignore
+
+            mdl = whisper.load_model("base")
+            res = mdl.transcribe(str(wav_path))
+            transcript = str(res.get("text", "")).strip()
+        except Exception:
+            transcript = ""
+    if not transcript:
+        return {
+            "checked": False,
+            "reason": "Local Whisper unavailable; listen via read_file to verify proper-noun pronunciation",
+            "expected_entities": entities,
+        }
+    norm_tr = re.sub(r"[^\w]+", " ", transcript.lower(), flags=re.U).strip()
+    missing = []
+    for ent in entities:
+        norm_ent = re.sub(r"[^\w]+", " ", ent.lower(), flags=re.U).strip()
+        if not norm_ent:
+            continue
+        # Match whole word/phrase for Latin/alphanumeric entities; substring match for CJK scripts
+        if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", norm_ent):
+            found = norm_ent.replace(" ", "") in norm_tr.replace(" ", "")
+        else:
+            found = re.search(rf"(?<!\w){re.escape(norm_ent)}(?!\w)", norm_tr) is not None
+        if not found:
+            missing.append(ent)
+    return {
+        "checked": True,
+        "transcript": transcript,
+        "missing_entities": missing,
+        "ok": len(missing) == 0,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Local MLX Qwen3-TTS voiceover generator and host capability probe")
-    parser.add_argument("--check-env", action="store_true", help="Report local ffmpeg, node, Remotion, and MLX Qwen3-TTS readiness")
+    parser.add_argument("--check-env", action="store_true", help="Report local ffmpeg, node, MLX Qwen3-TTS, and Whisper readiness")
     parser.add_argument("--text", help="Inline TTS script text")
     parser.add_argument("--script-file", help="Path to plain-text TTS script file")
+    parser.add_argument("--beats-json", help="Optional JSON array of {text, instruct?, temperature?, pause_after_sec?} beats for expressive energy shifts")
     parser.add_argument("--instruct", help="Natural creator voice-design prompt (avoid commercial announcer tone)")
     parser.add_argument("--language", default="English", help="TTS language (default: English)")
     parser.add_argument("--out-dir", help="Output directory for take WAV files")
@@ -100,20 +151,52 @@ def main() -> None:
     parser.add_argument("--temperature", type=float, default=0.72)
     parser.add_argument("--top-p", type=float, default=0.92)
     parser.add_argument("--repetition-penalty", type=float, default=1.05)
+    parser.add_argument(
+        "--max-internal-silence",
+        type=float,
+        default=0.18,
+        help="Trim internal dead-air pauses longer than N seconds for jump-cut pacing (default: 0.18; set 0 to preserve natural pauses for 16:9 explainers)",
+    )
+    parser.add_argument(
+        "--skip-loudnorm",
+        action="store_true",
+        help="Skip loudnorm here (recommended when piping into mix_audio.py so loudness normalization happens once, avoiding double compression)",
+    )
+    parser.add_argument(
+        "--verify-entities",
+        default="",
+        help="Optional comma-separated proper nouns (artist/brand/venue) to verify via local Whisper if installed",
+    )
     args = parser.parse_args()
 
     if args.check_env:
         print(json.dumps(check_env(args.model), indent=2, ensure_ascii=False))
         return
 
-    text = args.text
-    if args.script_file:
-        sp = Path(args.script_file).expanduser().resolve()
-        if not sp.is_file():
-            fail(f"Script file not found: {sp}")
-        text = sp.read_text(encoding="utf-8").strip()
-    if not text or not args.instruct or not args.out_dir:
-        fail("--text (or --script-file), --instruct, and --out-dir are required")
+    beats: list[dict] = []
+    if args.beats_json:
+        bp = Path(args.beats_json).expanduser().resolve()
+        if not bp.is_file():
+            fail(f"Beats JSON not found: {bp}")
+        loaded = json.loads(bp.read_text(encoding="utf-8"))
+        if not isinstance(loaded, list) or not loaded:
+            fail("--beats-json must be a non-empty JSON array")
+        beats = loaded
+    else:
+        text = args.text
+        if args.script_file:
+            sp = Path(args.script_file).expanduser().resolve()
+            if not sp.is_file():
+                fail(f"Script file not found: {sp}")
+            text = sp.read_text(encoding="utf-8").strip()
+        if not text:
+            fail("--text, --script-file, or --beats-json is required")
+        beats = [{"text": text, "instruct": args.instruct}]
+
+    if not args.out_dir:
+        fail("--out-dir is required")
+    if any(not str(b.get("instruct") or args.instruct or "").strip() for b in beats):
+        fail("--instruct is required (globally or per beat)")
 
     ffmpeg_bin = shutil.which("ffmpeg")
     ffprobe_bin = shutil.which("ffprobe")
@@ -133,6 +216,7 @@ def main() -> None:
     seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
     if not seeds:
         fail("--seeds must contain at least one integer")
+    entities = [e.strip() for e in args.verify_entities.split(",") if e.strip()]
 
     out_dir = Path(args.out_dir).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -140,25 +224,62 @@ def main() -> None:
 
     takes = []
     for idx, seed in enumerate(seeds, start=1):
-        mx.random.seed(seed)
-        chunks = []
+        beat_arrays = []
         sr = None
-        for seg in model.generate_voice_design(
-            text=text,
-            instruct=args.instruct,
-            language=args.language,
-            temperature=args.temperature,
-            top_p=args.top_p,
-            repetition_penalty=args.repetition_penalty,
-        ):
-            chunks.append(seg.audio)
-            sr = int(seg.sample_rate)
-        if not chunks or not sr:
-            fail(f"TTS returned empty audio for seed={seed}")
-        combined = mx.concatenate(chunks, axis=0) if len(chunks) > 1 else chunks[0]
+        for b_idx, beat in enumerate(beats):
+            mx.random.seed(seed)
+            b_text = str(beat.get("text") or "").strip()
+            b_inst = str(beat.get("instruct") or args.instruct).strip()
+            b_temp = float(beat.get("temperature", args.temperature))
+            if not b_text:
+                continue
+            chunks = []
+            for seg in model.generate_voice_design(
+                text=b_text,
+                instruct=b_inst,
+                language=args.language,
+                temperature=b_temp,
+                top_p=args.top_p,
+                repetition_penalty=args.repetition_penalty,
+            ):
+                chunks.append(seg.audio)
+                sr = int(seg.sample_rate)
+            if not chunks or not sr:
+                fail(f"TTS returned empty audio for seed={seed} beat={b_idx}")
+            seg_audio = mx.concatenate(chunks, axis=0) if len(chunks) > 1 else chunks[0]
+            beat_arrays.append(seg_audio)
+            pause_sec = float(beat.get("pause_after_sec", 0.08 if b_idx < len(beats) - 1 else 0.0))
+            if pause_sec > 0 and b_idx < len(beats) - 1:
+                beat_arrays.append(mx.zeros((int(round(pause_sec * sr)),), dtype=seg_audio.dtype))
+
+        if not beat_arrays or not sr:
+            fail(f"No audio synthesized for seed={seed}")
+        combined = mx.concatenate(beat_arrays, axis=0) if len(beat_arrays) > 1 else beat_arrays[0]
         raw_wav = out_dir / f"{args.prefix}-take{idx}-raw.wav"
         clean_wav = out_dir / f"{args.prefix}-take{idx}.wav"
         audio_write(str(raw_wav), combined, sr, format="wav")
+
+        # Clean vocal conditioning: trim leading/internal dead air without chopping explicit --beats-json pauses
+        af_parts = [
+            "silenceremove=start_periods=1:start_silence=0.03:start_threshold=-45dB",
+        ]
+        max_explicit_pause = max((float(b.get("pause_after_sec") or 0.0) for b in beats), default=0.0)
+        eff_max_sil = args.max_internal_silence
+        if args.beats_json and max_explicit_pause > 0 and eff_max_sil and eff_max_sil <= max_explicit_pause:
+            eff_max_sil = round(max_explicit_pause + 0.05, 2)
+        if eff_max_sil and eff_max_sil > 0:
+            af_parts.append(
+                f"silenceremove=stop_periods=-1:stop_duration={eff_max_sil:.2f}:stop_threshold=-38dB"
+            )
+        af_parts.extend(
+            [
+                "highpass=f=85",
+                "equalizer=f=2900:t=q:w=1.2:g=1.5",
+            ]
+        )
+        if not args.skip_loudnorm:
+            af_parts.append("loudnorm=I=-14:TP=-1.5:LRA=9")
+
         subprocess.run(
             [
                 ffmpeg_bin,
@@ -169,13 +290,7 @@ def main() -> None:
                 "-i",
                 str(raw_wav),
                 "-af",
-                (
-                    "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-45dB,"
-                    "highpass=f=80,"
-                    "equalizer=f=2800:t=q:w=1.2:g=1.4,"
-                    "acompressor=threshold=-18dB:ratio=2.2:attack=12:release=130,"
-                    "loudnorm=I=-14:TP=-1.5:LRA=8"
-                ),
+                ",".join(af_parts),
                 "-ar",
                 "48000",
                 "-ac",
@@ -191,7 +306,16 @@ def main() -> None:
                 text=True,
             ).strip()
         )
-        takes.append({"take": idx, "seed": seed, "path": str(clean_wav), "duration_sec": round(dur, 2)})
+        ent_check = _verify_entities_with_whisper(clean_wav, entities)
+        takes.append(
+            {
+                "take": idx,
+                "seed": seed,
+                "path": str(clean_wav),
+                "duration_sec": round(dur, 2),
+                "entity_check": ent_check,
+            }
+        )
 
     print(json.dumps({"ok": True, "model": args.model, "takes": takes}, indent=2, ensure_ascii=False))
 

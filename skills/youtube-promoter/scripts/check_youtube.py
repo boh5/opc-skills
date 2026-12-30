@@ -221,8 +221,31 @@ def lint_youtube(data: dict, *, for_publish: bool = False) -> dict:
     elif media_qa is False and not media_path:
         warnings.append("media_qa_passed is false (dry-run plan_only; --for-publish blocks live upload)")
 
-    if data.get("has_audio") is False:
-        errors.append("has_audio is false; YouTube Shorts/videos must include clean voiceover or royalty-free music (never ship silent uploads)")
+    audio_mode = str(data.get("audio_mode") or "embedded").strip().lower()
+    sound_track = str(data.get("sound_track") or data.get("music_plan") or "").strip()
+    if fmt == "video":
+        if audio_mode != "embedded":
+            errors.append(f"YouTube long-form 16:9 'video' requires audio_mode='embedded', got '{audio_mode}'")
+        if data.get("has_audio") is False:
+            errors.append("has_audio is false (YouTube 16:9 'video' requires embedded audio)")
+        elif effective_publish and data.get("has_audio") is not True:
+            errors.append("has_audio=true is required for live YouTube 16:9 'video' publish")
+    else:
+        if audio_mode not in ("embedded", "platform-native"):
+            errors.append(f"audio_mode for YouTube {fmt} must be 'embedded' or 'platform-native', got '{audio_mode}'")
+        elif audio_mode == "platform-native":
+            if not sound_track or sound_track.lower() in ("none", "silent", "mute", "muted"):
+                errors.append(
+                    f"{fmt} with audio_mode='platform-native' requires a non-empty non-silent sound_track/music_plan"
+                )
+        elif data.get("has_audio") is False:
+            errors.append(
+                f"{fmt} with audio_mode='embedded' has_audio is false (require embedded audio, or switch to audio_mode='platform-native' + sound_track on mobile Shorts)"
+            )
+        elif effective_publish and data.get("has_audio") is not True:
+            errors.append(
+                f"{fmt} with audio_mode='embedded' requires has_audio=true for live publish (or switch to audio_mode='platform-native' + sound_track on mobile Shorts)"
+            )
     if data.get("ai_modified") is True and data.get("ai_realistic_media") is False:
         warnings.append(
             "ai_modified is true while ai_realistic_media is false: YouTube Studio's 'Altered or synthetic content' checkbox is only required for realistic synthetic scenes/people/cloned voices — do not over-flag authentic 3D/UI/craft renders with standard narration"

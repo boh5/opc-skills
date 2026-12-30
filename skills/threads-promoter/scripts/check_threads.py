@@ -346,8 +346,18 @@ def lint_threads(data: dict, *, for_publish: bool = False) -> dict:
         warnings.append("media_qa_passed is false (dry-run plan_only; --for-publish blocks live media upload)")
 
     if fmt == "native-video":
-        if data.get("has_audio") is False:
-            errors.append("native-video has has_audio=false (mix clean voiceover or royalty-free audio for retention)")
+        audio_mode = _clean_str(data.get("audio_mode") or "embedded").lower()
+        if audio_mode not in ("embedded", "muted-native"):
+            errors.append(f"audio_mode for Threads native-video must be 'embedded' or 'muted-native', got '{audio_mode}'")
+        if audio_mode == "embedded":
+            if data.get("has_audio") is False:
+                errors.append(
+                    "native-video with audio_mode='embedded' has has_audio=false (require embedded audio, or explicitly set audio_mode='muted-native' for muted-first visual demos)"
+                )
+            elif effective_publish and data.get("has_audio") is not True:
+                errors.append(
+                    "native-video with audio_mode='embedded' requires has_audio=true for live publish (or explicitly set audio_mode='muted-native' for muted-first visual demos)"
+                )
         if len(media_paths) > 1:
             errors.append(f"native-video expects 1 video file (got {len(media_paths)}; use format 'carousel' for multiple items)")
         dur = data.get("duration_sec")

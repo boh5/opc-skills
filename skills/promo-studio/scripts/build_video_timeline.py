@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generic voiceover-driven timeline, scene-cut, and mobile caption builder for promo-studio.
+"""Voiceover-driven timeline, scene-cut, and phrase-aware mobile caption builder for promo-studio.
 
 Uses Python 3 standard library + ffmpeg/ffprobe only (100% offline, zero remote model downloads).
 
@@ -8,10 +8,11 @@ Two modes:
      Prints detected silence gaps and speech islands from ffmpeg silencedetect as JSON.
 
   2. --vo <voice.wav> --phrases <phrases.json> --out-vo <paced.wav> --out-timeline <timeline.json>
-     Applies optional tempo pacing + -14 LUFS loudness normalization, aligns words with
-     syllable-weighted timing, builds balanced 2-4 word mobile captions (never crossing sentence
-     or pause boundaries, never leaving 1-word orphan tails), computes pause-aligned scene cuts,
-     and emits timeline.json for Remotion + generate_audio_bed.mjs.
+     Applies optional tempo pacing (and optional single-pass loudness normalization), aligns words
+     with syllable-weighted timing, builds phrase-aware 2-4 word mobile captions (never crossing
+     sentence/pause boundaries, never leaving 1-word orphan tails, and never stranding dangling
+     articles/prepositions like 'a', 'the', 'in', 'on', 'for', 'just' at chunk end), and emits
+     timeline.json for compose_short.py + mix_audio.py.
 
 Example phrases.json:
 {
@@ -41,6 +42,29 @@ import sys
 
 SILENCE_START_RE = re.compile(r"silence_start:\s*([0-9.]+)")
 SILENCE_END_RE = re.compile(r"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)")
+DANGLING_STOP_WORDS = {
+    "a",
+    "an",
+    "the",
+    "in",
+    "on",
+    "at",
+    "to",
+    "for",
+    "of",
+    "just",
+    "with",
+    "and",
+    "or",
+    "from",
+    "by",
+    "as",
+    "into",
+    "onto",
+    "about",
+    "that",
+    "this",
+}
 
 
 def fail(msg: str, code: int = 2) -> None:
@@ -195,6 +219,27 @@ def build_caption_chunks(words: list[dict], max_words: int = 4, pause_break_sec:
             nxt["start"] = nxt["words"][0]["start"]
             nxt["text"] = " ".join(x["word"] for x in nxt["words"])
 
+    # Push dangling trailing articles/prepositions forward into the next adjacent chunk (without shrinking cur to a 1-word stub)
+    for i in range(len(chunks) - 1):
+        cur, nxt = chunks[i], chunks[i + 1]
+        while (
+            len(cur["words"]) > 2
+            and len(nxt["words"]) < max_words + 1
+            and (nxt["start"] - cur["end"]) < 0.25
+        ):
+            last_w = cur["words"][-1]["word"]
+            if not last_w or last_w[-1] in ".?!,:;":
+                break
+            clean_last = re.sub(r"[^A-Za-z']", "", last_w).lower()
+            if clean_last not in DANGLING_STOP_WORDS:
+                break
+            moved = cur["words"].pop()
+            nxt["words"].insert(0, moved)
+            cur["end"] = cur["words"][-1]["end"]
+            cur["text"] = " ".join(x["word"] for x in cur["words"])
+            nxt["start"] = nxt["words"][0]["start"]
+            nxt["text"] = " ".join(x["word"] for x in nxt["words"])
+
     return chunks
 
 
@@ -257,14 +302,15 @@ def resolve_phrases(raw_phrases: list[dict], islands: list[dict], raw_dur: float
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build voiceover-driven Remotion timeline and balanced mobile captions")
+    parser = argparse.ArgumentParser(description="Build voiceover-driven timeline and phrase-aware mobile captions")
     parser.add_argument("--vo", required=True, help="Input voiceover WAV/MP3 path")
     parser.add_argument("--detect-only", action="store_true", help="Only print detected silence gaps and speech islands")
     parser.add_argument("--phrases", help="Path to phrases JSON spec")
     parser.add_argument("--out-vo", help="Output paced & normalized (-14 LUFS) 48kHz stereo WAV path")
     parser.add_argument("--out-timeline", help="Output timeline JSON path")
     parser.add_argument("--tempo", type=float, default=1.0, help="Tempo multiplier (e.g. 1.08 for snappy creator rhythm; 0.5-2.0)")
-    parser.add_argument("--end-hold", type=float, default=1.4, help="Seconds of visual hold after voiceover ends (default: 1.4)")
+    parser.add_argument("--end-hold", type=float, default=0.0, help="Seconds of visual hold after voiceover ends (default: 0.0 for seamless loops; use 1.0-1.8 for 16:9 explainers)")
+    parser.add_argument("--skip-loudnorm", action="store_true", help="Skip loudnorm when piping output to mix_audio.py (avoids double compression)")
     parser.add_argument("--fps", type=int, default=30, help="Target video FPS (default: 30)")
     parser.add_argument("--max-caption-words", type=int, default=4, help="Max words per caption chunk (default: 4)")
     parser.add_argument("--silence-db", type=float, default=-28.0, help="Silencedetect threshold in dB (default: -28)")
@@ -320,32 +366,27 @@ def main() -> None:
 
     resolved_phrases, alignment_mode = resolve_phrases(raw_phrases, islands, raw_dur, overrides)
 
-    # Render paced & loudness-normalized 48kHz stereo voiceover
+    # Render paced 48kHz stereo voiceover (single-pass loudnorm unless --skip-loudnorm is set)
     out_vo = Path(args.out_vo).expanduser().resolve()
     out_vo.parent.mkdir(parents=True, exist_ok=True)
     af_filters = []
     if abs(args.tempo - 1.0) > 1e-4:
         af_filters.append(f"atempo={args.tempo:.4f}")
-    af_filters.append("loudnorm=I=-14:TP=-1.5:LRA=8")
-    subprocess.run(
-        [
-            ffmpeg_bin,
-            "-y",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-i",
-            str(vo_path),
-            "-af",
-            ",".join(af_filters),
-            "-ar",
-            "48000",
-            "-ac",
-            "2",
-            str(out_vo),
-        ],
-        check=True,
-    )
+    if not args.skip_loudnorm:
+        af_filters.append("loudnorm=I=-14:TP=-1.5:LRA=9")
+    ff_cmd = [
+        ffmpeg_bin,
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(vo_path),
+    ]
+    if af_filters:
+        ff_cmd.extend(["-af", ",".join(af_filters)])
+    ff_cmd.extend(["-ar", "48000", "-ac", "2", str(out_vo)])
+    subprocess.run(ff_cmd, check=True)
     vo_dur = probe_duration(ffprobe_bin, out_vo)
 
     tempo = args.tempo
@@ -377,7 +418,7 @@ def main() -> None:
             cur += dur
 
     chunks = build_caption_chunks(words, max_words=max(2, args.max_caption_words))
-    total_dur = round(vo_dur + max(0.4, args.end_hold), 2)
+    total_dur = round(vo_dur + max(0.0, args.end_hold), 2)
     total_frames = int(round(total_dur * args.fps))
 
     # Place scene cuts cleanly at the midpoint of the natural silence pause between adjacent scenes

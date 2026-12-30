@@ -7,7 +7,7 @@ Load this reference **only** when explicitly authorized to upload via `https://w
 ## 1. Account Pre-Flight & Shared-Account Pacing
 
 1. Check `<workspace>/.promo-studio/<profile>/accounts.json` (`promo_hub.py accounts --channel instagram`) and `promo_hub.py channels --channel-locks <json>` (verifying shared `72h / ≤ 2-per-7d` pacing is clear). If unbound, read-only inspect the signed-in `@handle` on `instagram.com`, confirm with the user, and save via `promo_hub.py account-set instagram ...`.
-2. Require `check_instagram.py --for-publish` exit `0`, `media_qa_passed: true`, `has_third_party_watermark: false`, and `has_audio: true` (for `reels`) before reserving `send-pending`.
+2. Require `check_instagram.py --for-publish` exit `0`, `media_qa_passed: true`, `has_third_party_watermark: false`, and either `has_audio: true` (`audio_mode: "embedded"`) OR `audio_mode: "platform-native"` with `sound_track` (for mobile-app Reels native audio pairing) before reserving `send-pending`.
 3. **Never automate Instagram engagement actions** (zero automated self-comments, likes, follows, DMs, or rapid account switching).
 
 ---

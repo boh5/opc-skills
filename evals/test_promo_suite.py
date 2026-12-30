@@ -3,6 +3,7 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
@@ -15,7 +16,9 @@ import zlib
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PROMO_HUB = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "promo_hub.py"
 BUILD_TIMELINE = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "build_video_timeline.py"
-GEN_AUDIO_BED = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "generate_audio_bed.mjs"
+MIX_AUDIO = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "mix_audio.py"
+COMPOSE_SHORT = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "compose_short.py"
+RENDER_KINETIC = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "render_kinetic_video.mjs"
 GEN_LOCAL_TTS = REPO_ROOT / "skills" / "promo-studio" / "scripts" / "generate_local_tts.py"
 CHECK_YT = REPO_ROOT / "skills" / "youtube-promoter" / "scripts" / "check_youtube.py"
 CHECK_X = REPO_ROOT / "skills" / "x-promoter" / "scripts" / "check_x.py"
@@ -798,7 +801,7 @@ class PromoStudioHubTest(unittest.TestCase):
                 "--pack-dir", str(pack_dir),
                 expect_ok=False,
             )
-            self.assertIn("audio-backed channel-clean", muted_blocked["error"])
+            self.assertIn("audio-valid channel-clean", muted_blocked["error"])
 
             xhs_dirty_blocked = run_py(
                 PROMO_HUB,
@@ -1620,6 +1623,7 @@ class PlatformLintersTest(unittest.TestCase):
                         "verified_urls": {"https://craftdemo.test/cross-stitch": 200},
                         "media_path": "assets/demo-9x16.mp4",
                         "media_qa_passed": True,
+                        "has_audio": True,
                         "duration_sec": 22,
                         "ai_modified": False,
                         "title": "36 Colors vs 12 Colors Cross Stitch",
@@ -1643,6 +1647,7 @@ class PlatformLintersTest(unittest.TestCase):
                         "verified_urls": {"https://craftdemo.test/cross-stitch": 200},
                         "media_path": "assets/demo-16x9.mp4",
                         "media_qa_passed": True,
+                        "has_audio": True,
                         "duration_sec": 180,
                         "ai_modified": False,
                         "title": "How to Convert Any Photo to a 12-Color DMC Cross Stitch Chart",
@@ -1736,24 +1741,59 @@ class PlatformLintersTest(unittest.TestCase):
             for ch in tl["captionChunks"]:
                 for w in ch["words"][:-1]:
                     self.assertNotIn(w["word"][-1], ".?!", f"Sentence punctuation crossed inside chunk: {ch['text']}")
-            # 5-word first sentence ('Going to the big event?') should rebalance to 3+2 (no 1-word orphan)
-            self.assertEqual(tl["captionChunks"][0]["text"], "Going to the")
-            self.assertEqual(tl["captionChunks"][1]["text"], "big event?")
+            # 5-word first sentence ('Going to the big event?') avoids stranding trailing article 'the'
+            self.assertEqual(tl["captionChunks"][0]["text"], "Going to")
+            self.assertEqual(tl["captionChunks"][1]["text"], "the big event?")
 
-            # 4. Synthesize clean BGM + SFX across all 3 moods
-            for mood in ("chill-lofi", "cozy-craft", "upbeat-clean"):
-                m_out = root / f"music-{mood}.wav"
-                s_out = root / f"sfx-{mood}.wav"
-                proc = subprocess.run(
-                    [node_bin, str(GEN_AUDIO_BED), "--timeline", str(out_tl), "--out-music", str(m_out), "--out-sfx", str(s_out), "--mood", mood],
-                    capture_output=True,
-                    text=True,
-                )
-                self.assertEqual(proc.returncode, 0, f"generate_audio_bed failed for {mood}: {proc.stderr}")
-                bed = json.loads(proc.stdout.strip())
-                self.assertTrue(bed["ok"])
-                self.assertTrue(m_out.is_file() and m_out.stat().st_size > 10000)
-                self.assertTrue(s_out.is_file() and s_out.stat().st_size > 10000)
+            # 4. Mix zero-muzak audio across muted-native, platform-native, sfx-impact, and curated modes
+            ev_file = root / "sfx-events.json"
+            ev_file.write_text(
+                json.dumps(
+                    {
+                        "bpm": 124,
+                        "dropSec": 1.8,
+                        "events": [
+                            {"type": "riser", "timeSec": 1.15, "durationSec": 0.65, "amp": 0.45},
+                            {"type": "boom", "timeSec": 1.80, "amp": 0.85},
+                            {"type": "whip", "timeSec": 3.40, "amp": 0.60},
+                            {"type": "pop", "timeSec": 3.70, "amp": 0.50},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            muted_res = run_py(MIX_AUDIO, "--mode", "muted-native", "--duration", "5.0")
+            self.assertTrue(muted_res["ok"] and muted_res["has_audio"] is False)
+
+            pn_out = root / "platform-native-sfx.wav"
+            pn_res = run_py(MIX_AUDIO, "--mode", "platform-native", "--duration", "5.0", "--events", str(ev_file), "--out", str(pn_out))
+            self.assertTrue(pn_res["ok"] and pn_out.is_file() and pn_out.stat().st_size > 10000)
+
+            imp_out = root / "sfx-impact.wav"
+            imp_res = run_py(
+                MIX_AUDIO,
+                "--mode", "sfx-impact",
+                "--duration", "5.5",
+                "--events", str(ev_file),
+                "--vo", str(out_vo),
+                "--loop",
+                "--out", str(imp_out),
+            )
+            self.assertTrue(imp_res["ok"] and imp_out.is_file() and imp_out.stat().st_size > 10000)
+
+            cur_out = root / "curated-mix.wav"
+            cur_res = run_py(
+                MIX_AUDIO,
+                "--mode", "curated",
+                "--track", str(imp_out),
+                "--track-drop-sec", "1.8",
+                "--align-drop-to", "1.2",
+                "--duration", "5.0",
+                "--events", str(ev_file),
+                "--loop",
+                "--out", str(cur_out),
+            )
+            self.assertTrue(cur_res["ok"] and cur_out.is_file() and cur_out.stat().st_size > 10000)
 
             # 5. Probe a real H.264 yuv420p + AAC vertical MP4 with --extract-frames AND --extract-audio
             mp4 = root / "sample-9x16.mp4"
@@ -1768,7 +1808,7 @@ class PlatformLintersTest(unittest.TestCase):
                     "-i",
                     "color=c=#121826:s=1080x1920:r=30:d=5.5",
                     "-i",
-                    str(out_vo),
+                    str(imp_out),
                     "-shortest",
                     "-c:v",
                     "libx264",
@@ -1786,16 +1826,19 @@ class PlatformLintersTest(unittest.TestCase):
                 PROMO_HUB,
                 "probe-media",
                 "--file", str(mp4),
+                "--continuous-shot",
                 "--extract-frames", str(qa_dir),
-                "--count", "3",
+                "--count", "4",
                 "--extract-audio", str(qa_wav),
             )
             self.assertTrue(probe["ok"])
             self.assertEqual(probe["aspect"], "9:16")
             self.assertEqual(probe["pix_fmt"], "yuv420p")
+            self.assertEqual(len(probe["extracted_frames"]), 4)
+            self.assertIsNotNone(probe["pacing_qa"])
+            self.assertIsNotNone(probe["audio_qa"])
             self.assertTrue(probe["has_audio"])
             self.assertEqual(probe["warnings"], [])
-            self.assertEqual(len(probe["extracted_frames"]), 3)
             self.assertEqual(probe["extracted_audio"], str(qa_wav.resolve()))
             self.assertTrue(qa_wav.is_file() and qa_wav.stat().st_size > 10000)
 
@@ -2836,6 +2879,398 @@ class ThreadsPromoterTest(unittest.TestCase):
             p_hold = run_py(PROMO_HUB, "probe-media", "--file", str(hold_end))
             self.assertTrue(p_hold["ok"])
             self.assertEqual(p_hold["warnings"], [], f"False-positive warning on smooth+static-hold clip: {p_hold['warnings']}")
+
+    def test_viral_compose_audio_modes_format_cooldown_and_anti_slop_gates(self):
+        import shutil
+        ffmpeg_bin = shutil.which("ffmpeg")
+        if not ffmpeg_bin:
+            self.skipTest("ffmpeg is required for viral composer and anti-slop tests")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1. Generate two contrasting 30fps test video clips (reddish dark vs bright cyan motion)
+            clip_a = root / "clip_a.mp4"
+            clip_b = root / "clip_b.mp4"
+            subprocess.run(
+                [ffmpeg_bin, "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=540x960:rate=30:duration=3.0", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip_a)],
+                check=True,
+            )
+            subprocess.run(
+                [ffmpeg_bin, "-y", "-v", "error", "-f", "lavfi", "-i", "mandelbrot=size=540x960:rate=30:maxiter=30", "-t", "3.0", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip_b)],
+                check=True,
+            )
+
+            # 2. Anti-slop validator MUST fail closed on ALL-CAPS corporate headers & >1.0s closing billboards
+            slop_spec = root / "slop.json"
+            slop_spec.write_text(
+                json.dumps(
+                    {
+                        "width": 540,
+                        "height": 960,
+                        "fps": 30,
+                        "profile": "viral-short",
+                        "clips": [{"type": "shot", "video": str(clip_a), "duration_sec": 2.0}],
+                        "stickers": [
+                            {"text": "STOP LOSING YOUR PLACE ON BEAD GRIDS", "start": 0.0, "end": 1.5},
+                            {"text": "Brand", "role": "outro_card", "start": 0.5, "end": 2.0},
+                            {"text": "Pick one 👇", "start": 0.0, "end": 1.0},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            slop_res = run_py(COMPOSE_SHORT, "--spec", str(slop_spec), "--out", str(root / "slop.mp4"), expect_ok=False)
+            self.assertFalse(slop_res["ok"])
+            self.assertGreaterEqual(len(slop_res["anti_slop_errors"]), 3)
+            self.assertTrue(any("tofu box" in e for e in slop_res["anti_slop_errors"]))
+
+            # 3. Clean kinetic viral spec (shot + impact_punch + wipe_reveal + split_slam + flash transition + native pill stickers)
+            audio_wav = root / "viral-mix.wav"
+            ev_json = root / "events.json"
+            ev_json.write_text(
+                json.dumps(
+                    {
+                        "bpm": 124,
+                        "dropSec": 1.6,
+                        "events": [
+                            {"type": "riser", "timeSec": 1.0, "durationSec": 0.6, "amp": 0.5},
+                            {"type": "boom", "timeSec": 1.6, "amp": 0.85},
+                            {"type": "whip", "timeSec": 3.4, "amp": 0.6},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            run_py(MIX_AUDIO, "--mode", "sfx-impact", "--duration", "5.8", "--events", str(ev_json), "--loop", "--out", str(audio_wav))
+
+            good_spec = root / "viral.json"
+            good_spec.write_text(
+                json.dumps(
+                    {
+                        "width": 540,
+                        "height": 960,
+                        "fps": 30,
+                        "grade": "concert-hdr",
+                        "profile": "viral-short",
+                        "clips": [
+                            {"type": "shot", "video": str(clip_a), "duration_sec": 1.7, "impact_punch": 0.8, "crop_zoom": {"start": 1.0, "end": 1.12}},
+                            {"type": "wipe_reveal", "before": {"video": str(clip_a)}, "after": {"video": str(clip_b)}, "duration_sec": 2.0, "direction": "left_to_right", "hold_in_sec": 0.25, "sweep_dur_sec": 1.1},
+                            {"type": "split_slam", "top": {"video": str(clip_a), "crop_y": 0.6}, "bottom": {"video": str(clip_b), "crop_y": 0.55}, "duration_sec": 2.0, "slam_at_sec": 0.3},
+                        ],
+                        "transitions": [{"type": "hard"}, {"type": "flash", "duration_sec": 0.14}],
+                        "stickers": [
+                            {"style": "pill_light", "text": "Paid floor prices for THIS?", "accent_text": "THIS?", "accent_color": "#FB7185", "font_size": 52, "start": 0.0, "end": 1.5, "y": 240},
+                            {"style": "verdict_good", "text": "Sec 109 · 12m closer", "start": 2.2, "end": 3.6, "y": 240},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            viral_mp4 = root / "viral.mp4"
+            comp_res = run_py(COMPOSE_SHORT, "--spec", str(good_spec), "--audio", str(audio_wav), "--out", str(viral_mp4))
+            self.assertTrue(comp_res["ok"] and viral_mp4.is_file())
+
+            # Verify mix_audio.py accepts build_video_timeline.py's 'sfxEvents' / 'cut' schema AND platform-native foley passes probe-media cleanly
+            tl_compat = root / "tl-compat.json"
+            tl_compat.write_text(json.dumps({"sfxEvents": [{"type": "cut", "timeSec": 1.5, "amp": 0.3}]}), encoding="utf-8")
+            pn_foley = root / "pn-foley.wav"
+            pn_mix = run_py(MIX_AUDIO, "--mode", "platform-native", "--duration", "5.5", "--events", str(tl_compat), "--out", str(pn_foley))
+            self.assertTrue(pn_mix["ok"] and pn_mix["event_count"] == 1)
+            pn_mp4 = root / "pn-foley.mp4"
+            run_py(COMPOSE_SHORT, "--spec", str(good_spec), "--audio", str(pn_foley), "--out", str(pn_mp4))
+            probe_pn = run_py(PROMO_HUB, "probe-media", "--file", str(pn_mp4), "--audio-mode", "platform-native")
+            self.assertTrue(probe_pn["ok"])
+            self.assertEqual(probe_pn["warnings"], [], f"platform-native foley should not trigger dead-air warnings: {probe_pn['warnings']}")
+
+            # Verify strict cross-linter audio_mode gates (platform-native requires sound_track even when has_audio=true; youtube/video rejects platform-native)
+            tt_pn_nosound = root / "tt-pn-nosound.json"
+            tt_pn_nosound.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "video",
+                        "verified_urls": {"https://stagevp.example/tool": 200},
+                        "has_audio": True,
+                        "audio_mode": "platform-native",
+                        "media_paths": [str(pn_mp4)],
+                        "media_qa_passed": True,
+                        "ai_modified": False,
+                        "caption": "Floor vs Sec 109 #seatview",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            tt_bad = run_py(CHECK_TT, "--file", str(tt_pn_nosound), "--for-publish", expect_ok=False)
+            self.assertTrue(any("sound_track" in e for e in tt_bad["errors"]))
+
+            yt_16_pn = root / "yt-16-pn.json"
+            yt_16_pn.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "video",
+                        "verified_urls": {"https://stagevp.example/tool": 200},
+                        "duration_sec": 75,
+                        "has_audio": True,
+                        "audio_mode": "platform-native",
+                        "media_path": str(viral_mp4),
+                        "media_qa_passed": True,
+                        "title": "Metro Dome Floor vs Lower Bowl",
+                        "description": "Compare seats: https://stagevp.example/tool?utm_source=youtube\n\n0:00 Intro\n0:25 Floor\n0:50 Lower",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            yt_bad = run_py(CHECK_YT, "--file", str(yt_16_pn), "--for-publish", expect_ok=False)
+            self.assertTrue(any("audio_mode='embedded'" in e for e in yt_bad["errors"]))
+
+            qa_frames = root / "viral-qa"
+            probe_v = run_py(PROMO_HUB, "probe-media", "--file", str(viral_mp4), "--extract-frames", str(qa_frames), "--count", "6")
+            self.assertTrue(probe_v["ok"])
+            self.assertEqual(probe_v["warnings"], [], f"Unexpected warnings on kinetic viral short: {probe_v['warnings']}")
+            self.assertEqual(len(probe_v["extracted_frames"]), 6)
+            self.assertGreaterEqual(probe_v["pacing_qa"]["cut_count"], 1)
+
+            # 4. Muted-native X video & platform-native TikTok/IG/Shorts audio_mode gates
+            muted_mp4 = root / "x-muted.mp4"
+            run_py(COMPOSE_SHORT, "--spec", str(good_spec), "--out", str(muted_mp4))
+            probe_muted = run_py(PROMO_HUB, "probe-media", "--file", str(muted_mp4), "--audio-mode", "muted-native")
+            self.assertTrue(probe_muted["ok"] and not probe_muted["has_audio"])
+            self.assertEqual(probe_muted["warnings"], [], f"Muted-native probe should not warn on missing audio: {probe_muted['warnings']}")
+
+            # Platform linter checks for platform-native & comment-curiosity & muted-native
+            tt_pn = root / "tiktok-pn.json"
+            tt_pn.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "video",
+                        "brand_name": "Stage Viewpoint",
+                        "search_brand": "StageVP",
+                        "conversion_mode": "comment-curiosity",
+                        "verified_urls": {"https://stagevp.example/tool": 200},
+                        "has_audio": False,
+                        "audio_mode": "platform-native",
+                        "sound_track": "TikTok Commercial bass drop",
+                        "duration_sec": 12,
+                        "media_paths": [str(muted_mp4)],
+                        "media_qa_passed": True,
+                        "ai_modified": False,
+                        "ai_realistic_media": False,
+                        "caption": "Be honest — floor or Sec 109 after seeing this? 💀\n\n#concertseats #seatview",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            tt_res = run_py(CHECK_TT, "--file", str(tt_pn), "--for-publish")
+            self.assertTrue(tt_res["ok"])
+            self.assertEqual(tt_res["warnings"], [], f"comment-curiosity should not warn on missing brand_in_caption: {tt_res['warnings']}")
+
+            th_muted = root / "threads-muted.json"
+            th_muted.write_text(
+                json.dumps(
+                    {
+                        "synthetic": True,
+                        "format": "native-video",
+                        "brand_name": "StageVP",
+                        "verified_urls": {"https://stagevp.example/tool": 200},
+                        "has_audio": False,
+                        "audio_mode": "muted-native",
+                        "has_third_party_watermark": False,
+                        "media_path": str(muted_mp4),
+                        "media_qa_passed": True,
+                        "duration_sec": 12,
+                        "main_post": "Watched Back Floor 7 vs Lower 109 side by side on StageVP — wild how much closer lower bowl actually is.",
+                        "alt_text": "Animated split-wipe 3D comparison of Back Floor 7 behind standing heads versus elevated Lower Tier 109.",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            th_res = run_py(CHECK_THREADS, "--file", str(th_muted), "--for-publish")
+            self.assertTrue(th_res["ok"])
+
+            # 5. Format-scoped cooldown allows YouTube Shorts to bridge immediately to a newly published 16:9 video on the same URL
+            ws = root / "ws"
+            run_py(PROMO_HUB, "init", "--workspace", str(ws), "--project", "stagevp", "--origin", "https://stagevp.example")
+            run_py(
+                PROMO_HUB,
+                "account-set",
+                "youtube",
+                "--workspace", str(ws),
+                "--login-account", "owner@example.test",
+                "--target-handle", "@stagevp",
+                "--target-id", "UC123456",
+            )
+            run_py(
+                PROMO_HUB,
+                "record-dispatch",
+                "--workspace", str(ws),
+                "--dispatch-key", "yt-geo-1",
+                "--topic-key", "detroit-show",
+                "--channel", "youtube",
+                "--format", "video",
+                "--canonical-url", "https://stagevp.example/detroit",
+                "--status", "send-pending",
+            )
+            chk_same = run_py(
+                PROMO_HUB,
+                "check-candidate",
+                "--workspace", str(ws),
+                "--topic-key", "detroit-show",
+                "--url", "https://stagevp.example/detroit",
+                "--channel", "youtube",
+                "--format", "video",
+            )
+            self.assertFalse(chk_same["eligible"])
+            chk_bridge = run_py(
+                PROMO_HUB,
+                "check-candidate",
+                "--workspace", str(ws),
+                "--topic-key", "detroit-show",
+                "--url", "https://stagevp.example/detroit",
+                "--channel", "youtube",
+                "--format", "shorts",
+            )
+            self.assertTrue(chk_bridge["eligible"])
+
+            # 6. Studio-groove audio + HTML5/Chrome render_kinetic_video.mjs end-to-end & anti-slop gate
+            groove_ev = root / "groove-events.json"
+            groove_ev.write_text(
+                json.dumps(
+                    {
+                        "bpm": 124,
+                        "dropSec": 1.0,
+                        "events": [
+                            {"type": "stamp", "timeSec": 0.4, "amp": 0.9},
+                            {"type": "click", "timeSec": 1.2, "amp": 0.8},
+                            {"type": "boom", "timeSec": 2.0, "amp": 0.9},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            groove_wav = root / "studio-groove.wav"
+            g_res = run_py(
+                MIX_AUDIO,
+                "--mode", "studio-groove",
+                "--duration", "5.3",
+                "--events", str(groove_ev),
+                "--loop",
+                "--out", str(groove_wav),
+            )
+            self.assertTrue(g_res["ok"] and groove_wav.is_file())
+
+            node_bin = shutil.which("node")
+            chrome_bin = next(
+                (
+                    p
+                    for p in (
+                        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+                        shutil.which("google-chrome"),
+                        shutil.which("chromium"),
+                    )
+                    if p and Path(p).is_file()
+                ),
+                None,
+            )
+            if node_bin and chrome_bin:
+                # Anti-slop gate rejects 3+ word ALL-CAPS corporate headers and >2 concurrent overlay zones
+                bad_kin = root / "bad-kinetic.json"
+                bad_kin.write_text(
+                    json.dumps(
+                        {
+                            "width": 540,
+                            "height": 960,
+                            "fps": 30,
+                            "scenes": [
+                                {
+                                    "type": "callout_zoom",
+                                    "duration_sec": 1.8,
+                                    "bubble": "STOP LOSING PLACE",
+                                    "badge": "EXTRA BADGE HERE",
+                                    "brand_chip": "thirdzone.test",
+                                    "media": {"video": str(clip_a)},
+                                }
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                bad_proc = subprocess.run(
+                    [node_bin, str(RENDER_KINETIC), "--spec", str(bad_kin), "--out", str(root / "bad-k.mp4")],
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertNotEqual(bad_proc.returncode, 0)
+                self.assertIn("anti_slop_errors", bad_proc.stderr)
+                self.assertIn("overlay text zones", bad_proc.stderr)
+
+                # Clean 3-scene kinetic render (editorial_poster + ui_cursor_dive + split_verdict, >=5s, whip_left overlap)
+                ui_png = root / "ui-mock.png"
+                make_tiny_png(ui_png, 540, 960)
+                good_kin = root / "good-kinetic.json"
+                good_kin.write_text(
+                    json.dumps(
+                        {
+                            "width": 540,
+                            "height": 960,
+                            "fps": 30,
+                            "grade": "concert-hdr",
+                            "profile": "viral-short",
+                            "scenes": [
+                                {
+                                    "type": "editorial_poster",
+                                    "palette": "paper",
+                                    "duration_sec": 1.8,
+                                    "top_text": "Paid $2,032",
+                                    "top_accent": "$2,032",
+                                    "bottom_text": "for THIS?!",
+                                    "arrows": "spin",
+                                    "stamp": {"text": "COOKED", "at_sec": 0.4},
+                                    "media": {"video": str(clip_a)},
+                                },
+                                {
+                                    "type": "ui_cursor_dive",
+                                    "duration_sec": 1.8,
+                                    "click_x": 0.6,
+                                    "click_y": 0.45,
+                                    "click_at_sec": 0.6,
+                                    "click_badge": "Sec 109 ✓",
+                                    "ui": {"image": str(ui_png)},
+                                },
+                                {
+                                    "type": "split_verdict",
+                                    "duration_sec": 1.8,
+                                    "slam_at_sec": 0.25,
+                                    "top_badge": "Floor 7 ✕",
+                                    "bottom_badge": "Sec 109 ✓",
+                                    "bubble": {"text": "Which one? 👇", "y": 480, "font_size": 30},
+                                    "top": {"video": str(clip_a), "crop_y": 0.6},
+                                    "bottom": {"video": str(clip_b), "crop_y": 0.55},
+                                },
+                            ],
+                            "transitions": [
+                                {"type": "flash", "duration_sec": 0.12},
+                                {"type": "whip_left", "duration_sec": 0.14},
+                            ],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                kin_mp4 = root / "kinetic.mp4"
+                ok_proc = subprocess.run(
+                    [node_bin, str(RENDER_KINETIC), "--spec", str(good_kin), "--audio", str(groove_wav), "--out", str(kin_mp4)],
+                    capture_output=True,
+                    text=True,
+                    timeout=90,
+                )
+                self.assertEqual(ok_proc.returncode, 0, f"render_kinetic_video failed: {ok_proc.stderr}")
+                kin_res = json.loads(ok_proc.stdout)
+                self.assertTrue(kin_res["ok"] and kin_mp4.is_file())
+                kin_probe = run_py(PROMO_HUB, "probe-media", "--file", str(kin_mp4), "--audio-mode", "embedded")
+                self.assertTrue(kin_probe["ok"])
+                self.assertEqual(kin_probe["warnings"], [], f"Kinetic probe warnings: {kin_probe['warnings']}")
 
 
 if __name__ == "__main__":

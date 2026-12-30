@@ -280,14 +280,29 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
         elif not media_paths:
             errors.append("photo-mode requires either media_paths (>= 2 slides) or dry-run slide_texts (>= 2 slides)")
     elif fmt == "video":
-        if data.get("has_audio") is False:
-            errors.append("video has has_audio=false; TikTok videos must include voiceover or royalty-free/TikTok-cleared music (never ship silent videos)")
+        audio_mode = str(data.get("audio_mode") or "embedded").strip().lower()
+        sound_track = str(data.get("sound_track") or data.get("music_plan") or "").strip()
+        if audio_mode not in ("embedded", "platform-native"):
+            errors.append(f"audio_mode for TikTok video must be 'embedded' or 'platform-native', got '{audio_mode}'")
+        elif audio_mode == "platform-native":
+            if not sound_track or sound_track.lower() in ("none", "silent", "mute", "muted"):
+                errors.append(
+                    "video with audio_mode='platform-native' requires a non-empty non-silent sound_track/music_plan (attach Commercial/trending sound in TikTok Studio or mobile app)"
+                )
+        elif data.get("has_audio") is False:
+            errors.append(
+                "video with audio_mode='embedded' has has_audio=false (require embedded audio, or switch to audio_mode='platform-native' with sound_track to pair native TikTok audio on upload)"
+            )
+        elif effective_publish and data.get("has_audio") is not True:
+            errors.append(
+                "video with audio_mode='embedded' requires has_audio=true for live publish (or switch to audio_mode='platform-native' with sound_track to pair native TikTok audio on upload)"
+            )
         dur = data.get("duration_sec")
         if isinstance(dur, (int, float)):
             if dur <= 0:
                 errors.append("duration_sec must be positive")
             elif dur > 180:
-                warnings.append(f"duration_sec is {dur}s (TikTok promo sweet spot is 15-60s)")
+                warnings.append(f"duration_sec is {dur}s (TikTok viral sweet spot is 7-22s)")
         hook = str(data.get("hook_0_3s", "")).strip()
         if hook:
             _check_text_hygiene(hook, "hook_0_3s", errors, warnings, allow_synthetic)
@@ -353,6 +368,7 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
 
         brand_name = str(data.get("brand_name", "")).strip()
         search_brand = str(data.get("search_brand", "")).strip()
+        conversion_mode = str(data.get("conversion_mode", "")).strip().lower()
         if search_brand:
             _check_offplatform_text(search_brand, "search_brand", verified_hosts, bio_link_active, errors)
         target_brand = search_brand or brand_name
@@ -363,9 +379,9 @@ def lint_tiktok(data: dict, *, for_publish: bool = False) -> dict:
             first_low = first_line.lower()
             metrics["brand_in_caption"] = bn_low in cap_low
             metrics["brand_in_first_line"] = bn_low in first_low
-            if bn_low not in cap_low:
+            if bn_low not in cap_low and conversion_mode not in ("comment-curiosity", "in-ui-proof", "last-slide-credit"):
                 warnings.append(
-                    f"caption does not mention plain {target_label} '{target_brand}' (include plain '{target_brand}' naturally at the end of the caption or on Line 2 without .com so interested viewers recognize the tool)"
+                    f"caption does not mention plain {target_label} '{target_brand}' (include plain '{target_brand}' naturally at the end of the caption or set conversion_mode='comment-curiosity'/'in-ui-proof' when intentionally converting via comments/UI)"
                 )
 
     content_lang = str(data.get("content_language", "en")).strip().lower()

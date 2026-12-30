@@ -41,7 +41,16 @@ SAFE_UTM_VALUE_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,99}$", re.I)
 CHANNEL_STATES = ("enabled", "paused", "disabled")
 ACCOUNT_CHANNEL_MODES = ("subchannel", "dedicated-account", "shared-account")
 ACCOUNT_TIERS = ("cold", "warming", "established")
-MEDIA_TIERS = ("video_9x16", "video_16x9", "pin_2x3", "stills", "plan_only", "blocked")
+MEDIA_TIERS = ("video_9x16", "video_4x5", "video_16x9", "pin_2x3", "stills", "plan_only", "blocked")
+AUDIO_MODES = ("embedded", "platform-native", "muted-native")
+CREATIVE_ARCHETYPES = (
+    "visual-shock-loop",
+    "magic-moment-silent",
+    "debate-vs-proof",
+    "comment-reply",
+    "photo-save-guide",
+    "geo-explainer",
+)
 DISPATCH_STATUSES = (
     "drafted",
     "ready-for-review",
@@ -138,8 +147,11 @@ PACK_SCHEMA_EXAMPLE = {
     "audience_locales": ["en"],
     "review_language": "zh-CN",
     "creative": {
-        "hook_angle": "One plain-speech human problem, surprise, or contrast (never a feature spec).",
-        "persona": "Real maker / user talking casually to peers.",
+        "archetype": "visual-shock-loop",
+        "visual_hook_0_1s": "Concrete Frame-0 visual shock, pain point, or 1-tap transformation readable with sound off.",
+        "hook_angle": "One plain-speech human tension, surprise, or genuine trade-off (never a feature changelog).",
+        "conversion_mode": "in-ui-proof",
+        "persona": "Real peer / hobbyist / fan sharing a concrete visual proof.",
     },
     "rationale": "One sentence explaining why this topic is timely today.",
     "primary_url": "https://product.example/canonical-page",
@@ -165,14 +177,15 @@ PACK_SCHEMA_EXAMPLE = {
                 "path": "assets/demo-9x16.mp4",
                 "width": 1080,
                 "height": 1920,
-                "duration_sec": 22,
+                "duration_sec": 12,
                 "qa_passed": True,
                 "qa_frames": ["qa-frames/frame-01.png"],
                 "has_audio": True,
+                "audio_mode": "embedded",
                 "ocr_domain_free": True,
                 "ai_modified": False,
                 "ai_realistic_media": False,
-                "notes": "Clean headless capture with voiceover + royalty-free BGM, 6 QA frames and final-mix.wav audited.",
+                "notes": "Kinetic 12s seamless-loop capture with real beat-synced audio, 0.1s/0.7s/1.3s/loop QA frames and audio audited.",
             },
             {
                 "id": "pin-cover",
@@ -1142,6 +1155,9 @@ def cmd_check_candidate(args: argparse.Namespace) -> dict:
         if args.channel:
             where += " AND channel = ?"
             params.append(args.channel)
+        if getattr(args, "format", None) and args.format.strip():
+            where += " AND format = ?"
+            params.append(args.format.strip().lower())
         if args.locale:
             where += " AND locale = ?"
             params.append(args.locale)
@@ -1212,18 +1228,29 @@ def _enforce_pack_media_gate(pack_dir_str: str | None, channel: str, fmt: str) -
                 return False
         return True
 
+    def _asset_audio_ok(asset: dict) -> bool:
+        amode = str(asset.get("audio_mode") or "embedded").strip().lower()
+        if amode == "muted-native":
+            return pair in (("x", "native-video"), ("threads", "native-video"))
+        if amode == "platform-native":
+            return pair in (("tiktok", "video"), ("instagram", "reels"), ("youtube", "shorts"), ("youtube", "long-to-shorts"))
+        if amode != "embedded":
+            return False
+        # Strict gate: embedded audio mode cannot pass if has_audio is explicitly false
+        return asset.get("has_audio") is not False
+
     if pair in VIDEO_REQUIRED_DISPATCHES:
         if pair == ("youtube", "video"):
             required_video_tiers = ("video_16x9",)
         elif pair in (("youtube", "shorts"), ("youtube", "long-to-shorts")):
             required_video_tiers = ("video_9x16",)
         else:
-            required_video_tiers = ("video_9x16", "video_16x9")
+            required_video_tiers = ("video_9x16", "video_4x5", "video_16x9")
         ok_video = any(
             isinstance(a, dict)
             and a.get("tier") in required_video_tiers
             and bool(a.get("qa_passed"))
-            and a.get("has_audio") is not False
+            and _asset_audio_ok(a)
             and _asset_clean_for_channel(a)
             for a in assets
         )
@@ -1231,7 +1258,7 @@ def _enforce_pack_media_gate(pack_dir_str: str | None, channel: str, fmt: str) -
             tier_label = "/".join(required_video_tiers)
             fail(
                 f"Fail-closed media gate blocked send-pending for '{channel}/{fmt}': "
-                f"{pack_file} has no qa_passed=true audio-backed channel-clean {tier_label} asset"
+                f"{pack_file} has no qa_passed=true audio-valid channel-clean {tier_label} asset"
             )
     elif pair in STILL_REQUIRED_DISPATCHES:
         ok_still = any(
@@ -1256,7 +1283,7 @@ def cmd_record_dispatch(args: argparse.Namespace) -> dict:
     if args.status not in DISPATCH_STATUSES:
         fail(f"Unsupported status '{args.status}'; expected one of {DISPATCH_STATUSES}")
 
-    fmt = (args.format or "").strip()
+    fmt = (args.format or "").strip().lower()
     canonical_url = (args.canonical_url or "").strip()
     if args.status == "skipped":
         if not fmt:
@@ -1634,8 +1661,13 @@ def validate_pack_data(pack: dict, pack_path: Path | None = None, strict_media: 
             )
 
     creative = pack.get("creative")
-    if creative is not None and not isinstance(creative, dict):
-        errors.append("creative must be a JSON object when provided")
+    if creative is not None:
+        if not isinstance(creative, dict):
+            errors.append("creative must be a JSON object when provided")
+        else:
+            arch = creative.get("archetype")
+            if arch is not None and str(arch).strip().lower() not in CREATIVE_ARCHETYPES:
+                errors.append(f"creative.archetype must be one of {CREATIVE_ARCHETYPES}, got '{arch}'")
 
     media = pack.get("media") if isinstance(pack.get("media"), dict) else {}
     assets = media.get("assets") if isinstance(media.get("assets"), list) else []
@@ -1653,6 +1685,9 @@ def validate_pack_data(pack: dict, pack_path: Path | None = None, strict_media: 
         if tier not in MEDIA_TIERS:
             errors.append(f"media.assets[{idx}].tier must be one of {MEDIA_TIERS}, got '{tier}'")
             continue
+        amode = asset.get("audio_mode")
+        if amode is not None and str(amode).strip().lower() not in AUDIO_MODES:
+            errors.append(f"media.assets[{idx}].audio_mode must be one of {AUDIO_MODES}, got '{amode}'")
         qa_ok = bool(asset.get("qa_passed", False))
         apath = asset.get("path")
         if tier in ("plan_only", "blocked"):
@@ -1851,6 +1886,135 @@ def _analyze_video_motion(
     }
 
 
+SCDET_TIME_RE = re.compile(r"lavfi\.scd\.time:\s*([0-9.]+)")
+SIL_START_RE = re.compile(r"silence_start:\s*([0-9.]+)")
+SIL_END_RE = re.compile(r"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)")
+EBUR_I_RE = re.compile(r"^\s*I:\s*(-?[0-9.]+)\s+LUFS", re.M)
+EBUR_TP_RE = re.compile(r"^\s*Peak:\s*(-?[0-9.]+)\s+dBFS", re.M)
+
+
+def _analyze_video_pacing(ffmpeg_bin: str, media_path: Path, duration: float) -> dict | None:
+    """Measure real visual cut rhythm (cut count, first cut, avg & max shot duration) via ffmpeg scdet."""
+    if duration < 1.5:
+        return None
+    proc = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-hide_banner",
+            "-i",
+            str(media_path),
+            "-vf",
+            "scale=320:-2:flags=area,scdet=t=11.0",
+            "-f",
+            "null",
+            "-",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        return None
+    raw_times = [float(m.group(1)) for m in SCDET_TIME_RE.finditer(proc.stderr)]
+    # Debounce rapid flash/transition multi-frame detections within 0.35s
+    cuts: list[float] = []
+    for t in raw_times:
+        if t < 0.25 or t > duration - 0.20:
+            continue
+        if not cuts or (t - cuts[-1]) >= 0.35:
+            cuts.append(round(t, 2))
+    boundaries = [0.0, *cuts, duration]
+    shots = [round(boundaries[i + 1] - boundaries[i], 2) for i in range(len(boundaries) - 1)]
+    return {
+        "cut_count": len(cuts),
+        "cut_times_sec": cuts,
+        "first_cut_sec": cuts[0] if cuts else None,
+        "avg_shot_sec": round(sum(shots) / len(shots), 2) if shots else round(duration, 2),
+        "max_shot_sec": round(max(shots), 2) if shots else round(duration, 2),
+    }
+
+
+def _analyze_audio_qa(ffmpeg_bin: str, media_path: Path, duration: float) -> dict | None:
+    """Measure dead-air ratio, longest internal silence, trailing silence, and EBU R128 loudness."""
+    if duration < 1.0:
+        return None
+    proc_sil = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-hide_banner",
+            "-i",
+            str(media_path),
+            "-vn",
+            "-af",
+            "silencedetect=noise=-38dB:d=0.18",
+            "-f",
+            "null",
+            "-",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    silences: list[tuple[float, float, float]] = []
+    if proc_sil.returncode == 0:
+        cur_start: float | None = None
+        for line in proc_sil.stderr.splitlines():
+            ms = SIL_START_RE.search(line)
+            if ms:
+                cur_start = float(ms.group(1))
+                continue
+            me = SIL_END_RE.search(line)
+            if me:
+                end_s = float(me.group(1))
+                dur_s = float(me.group(2))
+                st_s = cur_start if cur_start is not None else max(0.0, end_s - dur_s)
+                silences.append((st_s, end_s, dur_s))
+                cur_start = None
+        if cur_start is not None:
+            silences.append((cur_start, duration, max(0.0, duration - cur_start)))
+
+    total_sil = sum(d for _, _, d in silences)
+    trailing_sil = 0.0
+    internal_durs: list[float] = []
+    for st_s, end_s, dur_s in silences:
+        if end_s >= duration - 0.12:
+            trailing_sil = max(trailing_sil, dur_s)
+        elif st_s > 0.15:
+            internal_durs.append(dur_s)
+
+    proc_loud = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-hide_banner",
+            "-i",
+            str(media_path),
+            "-vn",
+            "-af",
+            "ebur128=peak=true",
+            "-f",
+            "null",
+            "-",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    lufs = None
+    peak_db = None
+    if proc_loud.returncode == 0:
+        mi = EBUR_I_RE.findall(proc_loud.stderr)
+        mp = EBUR_TP_RE.findall(proc_loud.stderr)
+        if mi:
+            lufs = float(mi[-1])
+        if mp:
+            peak_db = float(mp[-1])
+
+    return {
+        "integrated_lufs": lufs,
+        "true_peak_dbtp": peak_db,
+        "silence_ratio": round(min(1.0, total_sil / max(0.1, duration)), 3),
+        "max_internal_silence_sec": round(max(internal_durs), 2) if internal_durs else 0.0,
+        "trailing_silence_sec": round(trailing_sil, 2),
+    }
+
+
 def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
     media_path = Path(args.file).expanduser().resolve()
     if not media_path.is_file():
@@ -1953,14 +2117,26 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
 
     warnings = []
     motion_qa: dict | None = None
+    pacing_qa: dict | None = None
+    audio_qa: dict | None = None
+    probe_audio_mode = str(getattr(args, "audio_mode", None) or "embedded").strip().lower()
+    continuous_shot = bool(getattr(args, "continuous_shot", False))
+    probe_profile = str(getattr(args, "media_profile", None) or "auto").strip().lower()
+    is_short_profile = (
+        probe_profile == "short"
+        or (probe_profile == "auto" and not is_image and duration <= 45.0 and aspect in ("9:16", "4:5", "1:1"))
+    )
+
     if not is_image:
         if codec != "h264":
             warnings.append(f"Video codec is '{codec}' (recommend 'h264')")
         if pix_fmt != "yuv420p":
             warnings.append(f"Pixel format is '{pix_fmt}' (recommend 'yuv420p')")
-        if astream is None:
-            warnings.append("Video has no audio stream (recommend voiceover or royalty-free audio bed)")
-        if duration < 5.0:
+        if astream is None and probe_audio_mode == "embedded":
+            warnings.append(
+                "Video has no audio stream (embed voiceover/curated audio, or explicitly pass --audio-mode muted-native|platform-native)"
+            )
+        if duration < 4.0:
             warnings.append(f"Video duration is very short ({duration:.2f}s)")
         if fps is not None and fps < 23.9:
             warnings.append(f"Video frame rate is {fps} fps (recommend true 24–30+ fps capture)")
@@ -1991,6 +2167,39 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
                         f"Video bitrate is critically low ({video_bitrate_kbps} kbps for {width}x{height} motion footage)"
                     )
 
+            pacing_qa = _analyze_video_pacing(ffmpeg_bin_qa, media_path, duration)
+            if is_short_profile and pacing_qa and not continuous_shot:
+                if duration > 8.0 and pacing_qa["cut_count"] == 0:
+                    warnings.append(
+                        f"Short-form pacing warning: 0 visual cuts detected in {duration:.1f}s "
+                        "(add kinetic cuts/reveals every 1.2–2.8s, or pass --continuous-shot for single-take live UI interactions)"
+                    )
+                elif pacing_qa["max_shot_sec"] > 4.2:
+                    warnings.append(
+                        f"Short-form pacing warning: longest shot is {pacing_qa['max_shot_sec']:.2f}s (> 4.2s risks feed swipe-away; keep shots punchy at 1.0–3.2s)"
+                    )
+                elif pacing_qa["cut_count"] >= 1 and pacing_qa["avg_shot_sec"] > 3.5:
+                    warnings.append(
+                        f"Short-form pacing warning: average shot length is {pacing_qa['avg_shot_sec']:.2f}s (> 3.5s documentary pace)"
+                    )
+
+            if astream is not None:
+                audio_qa = _analyze_audio_qa(ffmpeg_bin_qa, media_path, duration)
+                # Only enforce dead-air warnings on full embedded audio mixes (platform-native foley beds are intentionally sparse)
+                if is_short_profile and audio_qa and probe_audio_mode == "embedded":
+                    if audio_qa["silence_ratio"] > 0.22:
+                        warnings.append(
+                            f"Short-form audio dead-air warning: {audio_qa['silence_ratio']:.0%} silence (> 22% kills feed momentum)"
+                        )
+                    if audio_qa["max_internal_silence_sec"] > 0.55:
+                        warnings.append(
+                            f"Short-form audio pause warning: {audio_qa['max_internal_silence_sec']:.2f}s internal silence gap (> 0.55s; clamp pauses with jump cuts)"
+                        )
+                    if audio_qa["trailing_silence_sec"] > 1.2:
+                        warnings.append(
+                            f"Short-form trailing dead-air warning: {audio_qa['trailing_silence_sec']:.2f}s trailing silence (> 1.2s billboard tail hurts loop AVD)"
+                        )
+
     extracted: list[str] = []
     if args.extract_frames and not is_image and duration > 0:
         ffmpeg_bin = shutil.which("ffmpeg")
@@ -1999,9 +2208,25 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
         out_dir = Path(args.extract_frames).expanduser().resolve()
         out_dir.mkdir(parents=True, exist_ok=True)
         count = max(1, min(12, int(args.count)))
-        for idx in range(count):
-            frac = (idx + 0.5) / count
-            ts = max(0.05, min(duration - 0.05, duration * frac))
+        if duration <= 45.0 and count >= 4:
+            # Always inspect the real 0.1s / 0.7s / 1.3s scroll-stop hook window AND the ending/loop seam
+            anchors = [
+                min(0.10, duration * 0.05),
+                min(0.70, duration * 0.18),
+                min(1.30, duration * 0.32),
+            ]
+            tail_ts = max(anchors[-1] + 0.15, duration - 0.25)
+            mid_slots = count - 4
+            mids = []
+            if mid_slots > 0 and tail_ts > anchors[-1] + 0.2:
+                span = tail_ts - anchors[-1]
+                for j in range(1, mid_slots + 1):
+                    mids.append(anchors[-1] + span * (j / (mid_slots + 1)))
+            timestamps = [*anchors, *mids, min(duration - 0.05, tail_ts)]
+        else:
+            timestamps = [max(0.05, min(duration - 0.05, duration * ((idx + 0.5) / count))) for idx in range(count)]
+
+        for idx, ts in enumerate(timestamps):
             frame_path = out_dir / f"frame-{idx + 1:02d}.png"
             res = subprocess.run(
                 [ffmpeg_bin, "-y", "-v", "error", "-ss", f"{ts:.3f}", "-i", str(media_path), "-frames:v", "1", str(frame_path)],
@@ -2045,8 +2270,11 @@ def cmd_probe_media(args: argparse.Namespace) -> tuple[dict, int]:
         "pix_fmt": pix_fmt,
         "video_bitrate_kbps": video_bitrate_kbps if not is_image else None,
         "has_audio": astream is not None,
+        "audio_mode": probe_audio_mode,
         "audio_codec": astream.get("codec_name") if astream else None,
         "motion_qa": motion_qa,
+        "pacing_qa": pacing_qa,
+        "audio_qa": audio_qa,
         "warnings": warnings,
         "extracted_frames": extracted,
         "extracted_audio": extracted_audio,
@@ -2225,6 +2453,7 @@ def build_parser() -> argparse.ArgumentParser:
     s_chk.add_argument("--topic-key", required=True)
     s_chk.add_argument("--url")
     s_chk.add_argument("--channel", choices=CHANNELS)
+    s_chk.add_argument("--format", help="Optional platform format scope (e.g. 'shorts' vs 'video') so cross-format bridges do not self-block")
     s_chk.add_argument("--locale")
     s_chk.add_argument("--cooldown-days", type=int, default=14)
 
@@ -2259,11 +2488,14 @@ def build_parser() -> argparse.ArgumentParser:
     s_val.add_argument("--file", required=True)
     s_val.add_argument("--strict-media", action="store_true")
 
-    s_probe = sub.add_parser("probe-media", help="Probe PNG/JPEG/MP4 specs and optionally extract QA PNG frames & mixed WAV audio")
+    s_probe = sub.add_parser("probe-media", help="Probe PNG/JPEG/MP4 specs, motion/pacing/audio QA, and extract hook/loop QA frames & mixed WAV audio")
     s_probe.add_argument("--file", required=True)
     s_probe.add_argument("--extract-frames")
     s_probe.add_argument("--extract-audio", help="Optional output WAV path to extract final mixed audio for auditory QA")
     s_probe.add_argument("--count", type=int, default=6)
+    s_probe.add_argument("--audio-mode", choices=AUDIO_MODES, default="embedded", help="Declared audio mode (default: embedded)")
+    s_probe.add_argument("--continuous-shot", action="store_true", help="Allow single unbroken live interaction/flythrough without shot-pacing warning")
+    s_probe.add_argument("--media-profile", choices=("auto", "short", "long"), default="auto", help="QA pacing/silence strictness profile (default: auto)")
 
     s_sum = sub.add_parser("render-summary", parents=[shared], help="Render local SUMMARY.md from pack.json and ledger")
     s_sum.add_argument("--file", required=True)

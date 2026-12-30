@@ -294,8 +294,23 @@ def lint_instagram(data: dict, *, for_publish: bool = False) -> dict:
         warnings.append("media_qa_passed is false (dry-run plan_only; --for-publish blocks live upload)")
 
     if fmt == "reels":
-        if data.get("has_audio") is False:
-            errors.append("reels has has_audio=false (silent Reels suffer steep retention drop-off; mix voiceover or clean royalty-free audio)")
+        audio_mode = str(data.get("audio_mode") or "embedded").strip().lower()
+        sound_track = str(data.get("sound_track") or data.get("music_plan") or "").strip()
+        if audio_mode not in ("embedded", "platform-native"):
+            errors.append(f"audio_mode for Instagram Reels must be 'embedded' or 'platform-native', got '{audio_mode}'")
+        elif audio_mode == "platform-native":
+            if not sound_track or sound_track.lower() in ("none", "silent", "mute", "muted"):
+                errors.append(
+                    "reels with audio_mode='platform-native' requires a non-empty non-silent sound_track/music_plan (attach native IG Reels audio on mobile upload)"
+                )
+        elif data.get("has_audio") is False:
+            errors.append(
+                "reels with audio_mode='embedded' has has_audio=false (require embedded audio, or switch to audio_mode='platform-native' + sound_track for mobile IG audio pairing)"
+            )
+        elif effective_publish and data.get("has_audio") is not True:
+            errors.append(
+                "reels with audio_mode='embedded' requires has_audio=true for live publish (or switch to audio_mode='platform-native' + sound_track for mobile IG audio pairing)"
+            )
         dur = data.get("duration_sec")
         if dur is not None:
             try:

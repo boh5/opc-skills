@@ -254,6 +254,14 @@ def lint_x(data: dict, *, for_publish: bool = False) -> dict:
         warnings.append("media_qa_passed is false (dry-run plan_only; --for-publish blocks live media upload)")
 
     all_media = ([media_path] if media_path else []) + media_paths
+    if fmt == "native-video":
+        audio_mode = str(data.get("audio_mode") or "muted-native").strip().lower()
+        if audio_mode not in ("embedded", "muted-native"):
+            errors.append(f"audio_mode for X native-video must be 'muted-native' or 'embedded', got '{audio_mode}'")
+        elif audio_mode == "embedded" and data.get("has_audio") is False:
+            errors.append("native-video has audio_mode='embedded' with has_audio=false (embed audio or set audio_mode='muted-native')")
+        elif audio_mode == "embedded" and effective_publish and data.get("has_audio") is not True:
+            errors.append("native-video with audio_mode='embedded' requires has_audio=true for live publish (or set audio_mode='muted-native')")
     if fmt == "native-video" and all_media:
         bad_vids = [p for p in all_media if Path(p).suffix.lower() not in VIDEO_EXTS]
         if bad_vids:

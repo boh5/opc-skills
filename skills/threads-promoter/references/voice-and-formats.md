@@ -9,7 +9,7 @@ Load this reference during **clean-context creative drafting** (no Threads Web D
 - **Length:** `≤ 500` chars per post (standard chars = 1, emojis count toward UTF-8 byte budget — keep emojis minimal). Best-performing conversational posts read crisp at **1–4 plain lines** (`80–320` chars).
 - **Topic Tag (Not Hashtags):** **0–1 native Topic Tag** (`topic_tag`, `≤ 50` chars, spaces allowed, **no `.` and no `&`**). Never paste multi-hashtag stacks from Instagram — Threads only indexes 1 topic tag and renders every extra `#tag` as dead plain text.
 - **Links & Brand:** keep `main_post` / `posts[0]` **free of raw URLs and `.com` domains** while **naming `BrandName` naturally 1×** (max `≤ 2`). On `warming`/`established` product posts, place the verified clickable `?utm_source=threads` URL in `self_reply` (`link_in_reply: true`). On `cold` IG-linked accounts, keep the first `2–3` posts completely link-free (plain `BrandName` only). Never use URL shorteners.
-- **Media & Alt Text:** zero third-party watermarks (`has_third_party_watermark: false`); `native-video` (`≤ 300s`, sweet spot `18–28s`, `has_audio: true`), `carousel` (`2–20` items, recommend `2–6` `4:5` `1080×1350` PNGs), `visual-post` (`1` crisp image). Supply concrete descriptive `alt_text` / `alt_texts` (`≤ 1,000` chars, never duplicating post copy).
+- **Media & Alt Text:** zero third-party watermarks (`has_third_party_watermark: false`); `native-video` (`≤ 300s`, viral sweet spot `8–18s`, `audio_mode: "muted-native"` allowed for muted-autoplay visual demos or `embedded` with clean audio), `carousel` (`2–20` items, recommend `2–6` `4:5` `1080×1350` PNGs), `visual-post` (`1` crisp image). Supply concrete descriptive `alt_text` / `alt_texts` (`≤ 1,000` chars, never duplicating post copy).
 - **Fact Ceiling:** every number cited must come from `pack.json`'s `key_facts` — use **0–2 everyday numbers naturally**, zero spec-sheet bullet walls, zero Markdown (`#`, `**bold**`), zero legal disclaimers.
 
 ---
@@ -32,7 +32,7 @@ Threads' recommendation graph ("For You") weights **reply velocity, long replies
 ## 3. Format Selection
 
 1. **`carousel` (`2–6` `4:5` `1080×1350` PNGs) or `visual-post` (`1` crisp PNG):** strongest native format for side-by-side comparisons, before/after results, and quick visual debates (directly reuses QA-passed Instagram `4:5` slides).
-2. **`native-video` (`18–28s` `9:16` watermark-free MP4, `has_audio: true`):** directly reuses the shared QA-passed vertical master for motion/3D/cursor-demo topics.
+2. **`native-video` (`8–18s` kinetic watermark-free MP4, `audio_mode: "muted-native"` or `"embedded"`):** directly reuses the muted-first X cut or kinetic vertical master for motion/3D/cursor-demo topics.
 3. **`text-post` (`≤ 500` chars, no media required):** great for crisp opinions, niche questions, or timely observations when no visual is needed.
 4. **`thread` (`2–6` chained posts in `posts: [...]`):** reserve for genuine multi-step craft/workflow breakdowns; keep `posts[0]` linkless and punchy.
 5. **`quote-post`:** quote an active public Threads post (`target_post_url`) with a concrete visual or factual addition (read full parent post first).
