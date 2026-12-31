@@ -3,7 +3,7 @@ name: ship-flow
 description: >-
   End-to-end engineering delivery from approved plan to verified handover: optional worktree isolation, root-cause implementation with required data/tests and self-authored skill sync, independent subagent review/fix loop, real-browser desktop+mobile UI/UX QA, and local preview or PR release with live verification (e.g. "用 ship-flow 做", "独立 review + 真实 QA + 发版"). Not for pre-approval proposals (deep-proposal) or marketing.
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # Ship Flow
@@ -49,6 +49,7 @@ Run whenever the change touches UI, pages, styling, routing, SEO markup, or user
 2. Verify both **Desktop** and **Mobile** viewports:
    - Visual hierarchy, spacing, alignment, overflow/clipping, and light/dark contrast.
    - Real interactive paths (navigation, forms, filters, buttons, empty/loading/error states).
+   - **Animations, `<canvas>`, or drag/touch widgets (only when present):** prefer CSS/Web Animations over main-thread `rAF` loops for routine DOM motion; scale `<canvas>` by `devicePixelRatio` (re-syncing on zoom/DPR change) and redraw immediately after resize to avoid blur or blank flashes; pause offscreen animations (`IntersectionObserver`) and respect `prefers-reduced-motion`; prevent interaction-triggered layout shifts and mobile gesture traps (`touch-action: manipulation` on tap controls, unblocked page scroll, `setPointerCapture` during drags).
    - Browser console errors, uncaught runtime exceptions, and failed network requests.
 3. Fix every UI/UX defect discovered and re-verify the fixed views in the browser.
 4. Close temporary browser tabs opened solely for QA before finishing (keep the local server running in `preview` mode for user inspection).
