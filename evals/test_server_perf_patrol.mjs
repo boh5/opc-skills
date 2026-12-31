@@ -453,3 +453,60 @@ test("stale last-month sar file is filtered out by real sar header date, and DOC
   );
   assert.equal(merged[0].tableIns24h["db/app/public.events"], 45000);
 });
+
+test("DOCKER_MEM_ANATOMY parses cgroup v2 anon/slab/peak/memLimit and classifies plateau vs rising on container_mem_high", () => {
+  const nowMs = Date.parse("2026-12-31T02:00:00Z");
+  const cid = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  const raw = [
+    "===SPP:META===",
+    "hostname\tarm-01",
+    "cpuCores\t2",
+    "nowUtc\t2026-12-31T02:00:00Z",
+    `nowEpoch\t${Math.floor(nowMs / 1000)}`,
+    "tzOffset\t+0000",
+    "loadavg\t0.30 0.40 0.45 1/100 100",
+    "===SPP:MEM===",
+    "Mem:     10000000000  5000000000   1000000000   100000000  4000000000  5000000000",
+    "===SPP:DOCKER_INSPECT===",
+    `${cid}\t/web-app.1.abc123def456ghi789jkl012\tghcr.io/org/web:1.0.0\trunning\t0\tfalse\t2026-12-30T10:00:00Z\t0001-01-01T00:00:00Z\tnull`,
+    "===SPP:DOCKER_STATS===",
+    `${cid}\tweb-app.1.abc123def456ghi789jkl012\t5.0%\t1800MiB / 10GiB\t18.0%`,
+    "===SPP:DOCKER_MEM_ANATOMY===",
+    `${cid}\t0\t1625292800\t196083712\t300000000\t290000000\t3000000000`,
+  ].join("\n");
+
+  const parsed = parseProbeOutput(raw, { hours: 24 });
+  assert.equal(parsed.containers.length, 1);
+  assert.equal(parsed.containers[0].memLimitConfigured, false);
+  assert.equal(parsed.containers[0].memAnonBytes, 1625292800);
+  assert.equal(parsed.containers[0].memSlabBytes, 196083712);
+  assert.equal(parsed.containers[0].memPeakBytes, 3000000000);
+
+  const mib = 1024 * 1024;
+  const plateauHistory = [
+    { day: "2026-12-26", containerMemBytes: { "web-app": 1750 * mib } },
+    { day: "2026-12-27", containerMemBytes: { "web-app": 1900 * mib } },
+    { day: "2026-12-28", containerMemBytes: { "web-app": 1700 * mib } },
+    { day: "2026-12-29", containerMemBytes: { "web-app": 1850 * mib } },
+    { day: "2026-12-30", containerMemBytes: { "web-app": 1780 * mib } },
+  ];
+  const plateauFindings = evaluateHostFindings("arm-01", parsed, plateauHistory, null);
+  const memHigh = plateauFindings.find((f) => f.kind === "container_mem_high");
+  assert.ok(memHigh);
+  assert.equal(memHigh.details.memPattern, "plateau");
+  assert.equal(memHigh.details.memLimitConfigured, false);
+  assert.equal(memHigh.details.memAnonMiB, 1550);
+  assert.equal(memHigh.details.memSlabMiB, 187);
+  assert.deepEqual(memHigh.details.memHistoryRangeMiB, [1700, 1900]);
+  assert.match(memHigh.title, /anon 1550 MiB, slab 187 MiB, plateau 1700-1900 MiB, no memLimit/);
+
+  const risingHistory = [
+    { day: "2026-12-28", containerMemBytes: { "web-app": 1100 * mib } },
+    { day: "2026-12-29", containerMemBytes: { "web-app": 1400 * mib } },
+    { day: "2026-12-30", containerMemBytes: { "web-app": 1600 * mib } },
+  ];
+  const risingFindings = evaluateHostFindings("arm-01", parsed, risingHistory, null);
+  const risingHigh = risingFindings.find((f) => f.kind === "container_mem_high");
+  assert.equal(risingHigh.details.memPattern, "rising");
+  assert.match(risingHigh.title, /rising from 1100 MiB/);
+});

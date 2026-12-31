@@ -3,7 +3,7 @@ name: server-perf-patrol
 description: >-
   Run read-only Linux server performance and capacity patrols over SSH (zero server scripts): collects 24h CPU/load/steal/iowait history (sysstat/sar or live fallback), per-container or top-process CPU/memory, unexpected container exits/OOMs, disk/inode and watched log-file growth, auto-discovered PostgreSQL/Redis size and hot-table bloat, and optional reverse-proxy slow-request hotspots; compares against a 30-day local trend ledger to catch slow creep and deduplicate alerts. Not for site-level Cloudflare/application bug patrols (site-bug-patrol), analytics setup, or mutating servers.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Server Perf Patrol
@@ -23,7 +23,7 @@ Catch Linux server saturation, resource leaks, runaway processes/containers, dat
 Every collector auto-detects what exists on the target host and degrades gracefully when a layer is absent:
 
 - **Bare Linux VPS (no Docker):** Collects 24h `sysstat`/`sar` CPU & load history (or live `/proc/stat` fallback), memory/swap (`free -b`), real local filesystems & inodes (`df`), top host processes (`ps`), optional watched files, and optional `systemd` unit states.
-- **Docker / Compose / Swarm hosts:** Automatically adds accurate multi-second cgroup v2/v1 container CPU sampling (falling back to `docker stats`), container RSS memory, and unexpected exit / OOM / `unhealthy` classification (ignoring clean `0`/`143` stops when a newer healthy container replaced the service).
+- **Docker / Compose / Swarm hosts:** Automatically adds accurate multi-second cgroup v2/v1 container CPU sampling (falling back to `docker stats`), container RSS memory with cgroup v2 `anon` vs. kernel `slab` anatomy & configured `memLimit` detection, plateau vs. rising memory pattern classification against ledger history, and unexpected exit / OOM / `unhealthy` classification (ignoring clean `0`/`143` stops when a newer healthy container replaced the service).
 - **Databases (auto-discovered, read-only):** Automatically detects running PostgreSQL containers (size, active connections, longest query, top 5 largest tables with live/dead rows and cumulative inserts) and Redis containers (`used_memory`, `maxmemory`, `evicted_keys`, skipping auth-protected instances cleanly).
 - **Reverse-proxy slow & flood hotspots (optional, auto-detected):** Reads the tail of readable JSON access logs (Traefik, Caddy, or Nginx JSON—auto-discovered from common paths or configured in `config.json`) in-memory over stdin to summarize slow origin routes and high-rate hotspots without downloading megabytes of raw logs.
 
@@ -65,7 +65,7 @@ Workspace configuration (`<workspace>/.server-perf-patrol/config.json`, optional
 Load [references/signals-and-thresholds.md](references/signals-and-thresholds.md) when tuning thresholds, interpreting borderline signals, or diagnosing root causes. The collector automatically evaluates:
 
 1. **CPU & Load (scale-invariant):** 24h `sar` average & sustained 20-min peak, `%steal` (cloud hypervisor contention), `%iowait`, load average normalized by CPU core count (`load15 / cores`), live per-container or top-process CPU share of host capacity, and **7-day rolling-median CPU baseline drift**.
-2. **Memory & Container Health:** Host available RAM % and absolute floor, swap pressure, single container RSS cap, **3-run consecutive memory creep** from the ledger, plus unexpected crashes, `OOMKilled`, `unhealthy`, or `restarting` containers.
+2. **Memory & Container Health:** Host available RAM % and absolute floor, swap pressure, single container RSS cap (annotated with cgroup v2 `anon` vs. `slab` split, configured `memLimit` status, and `plateau` vs. `rising`/`spike` ledger pattern), **3-run consecutive memory creep** from the ledger, plus unexpected crashes, `OOMKilled`, `unhealthy`, or `restarting` containers.
 3. **Disk, Inodes & File Growth:** Real local mount disk/inode usage, 24h disk jump (`>= +5pp`), and oversized or fast-growing watched/proxy log files.
 4. **Database Growth & Bloat:** PostgreSQL database size and 24h growth rate, top table 24h insert spikes vs. 7-day median (catches runaway event/audit tables generically without app-specific SQL), dead-tuple bloat, active connection saturation, long-running queries, and Redis evictions / `maxmemory` pressure.
 5. **Reverse-Proxy Hotspots & Systemd Units:** Slow origin route clusters (`>= 2s`), high-rate flood routes, and failed configured `systemd` maintenance units.

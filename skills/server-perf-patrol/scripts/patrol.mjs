@@ -850,6 +850,26 @@ export function parseProbeOutput(rawOutput, { hours = 24, sustainedConsecutive =
     }
   }
 
+  const memAnatomyById = new Map();
+  if (dockerAvailable && sec.DOCKER_MEM_ANATOMY && sec.DOCKER_MEM_ANATOMY !== "UNAVAILABLE" && sec.DOCKER_MEM_ANATOMY !== "DOCKER_DENIED") {
+    const numOrNull = (v) => (v != null && v !== "" && /^\d+$/.test(v.trim()) ? Number(v.trim()) : null);
+    for (const line of String(sec.DOCKER_MEM_ANATOMY).split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const [id, memLimitCfgStr, anonStr, slabStr, fileStr, inactFileStr, peakStr] = line.split("\t");
+      if (!id) continue;
+      const memLimitCfgBytes = numOrNull(memLimitCfgStr);
+      memAnatomyById.set(id, {
+        memLimitConfigured: memLimitCfgBytes != null ? memLimitCfgBytes > 0 : null,
+        memLimitCfgBytes,
+        memAnonBytes: numOrNull(anonStr),
+        memSlabBytes: numOrNull(slabStr),
+        memFileBytes: numOrNull(fileStr),
+        memInactiveFileBytes: numOrNull(inactFileStr),
+        memPeakBytes: numOrNull(peakStr),
+      });
+    }
+  }
+
   const containers = [];
   if (dockerAvailable) {
     for (const line of String(sec.DOCKER_INSPECT || "").split(/\r?\n/)) {
@@ -883,6 +903,7 @@ export function parseProbeOutput(rawOutput, { hours = 24, sustainedConsecutive =
       }
       const name = String(rawName || "").replace(/^\/+/, "");
       const st = statsById.get(id) || statsById.get(id.slice(0, 12)) || null;
+      const anatomy = memAnatomyById.get(id) || memAnatomyById.get(id.slice(0, 12)) || null;
       const cgroupCpu = cgroupCpuMap[id];
       const cpuPct = cgroupCpu != null ? cgroupCpu : st?.statsCpuPct ?? 0;
       containers.push({
@@ -904,6 +925,14 @@ export function parseProbeOutput(rawOutput, { hours = 24, sustainedConsecutive =
         memUsedBytes: st?.memUsedBytes ?? 0,
         memLimitBytes: st?.memLimitBytes ?? 0,
         memPct: st?.memPct ?? 0,
+        ...(anatomy
+          ? {
+              memLimitConfigured: anatomy.memLimitConfigured,
+              memAnonBytes: anatomy.memAnonBytes,
+              memSlabBytes: anatomy.memSlabBytes,
+              memPeakBytes: anatomy.memPeakBytes,
+            }
+          : {}),
       });
     }
   }
@@ -1272,14 +1301,63 @@ export function evaluateHostFindings(hostName, data, hostHistory, lastRun, hostC
 
     if (memCeilingBytes > 0 && c.memUsedBytes >= memCeilingBytes) {
       const mib = Math.round(c.memUsedBytes / MIB);
+      const priorMemSeries = priorDays
+        .slice(-14)
+        .map((h) => h.containerMemBytes?.[c.service])
+        .filter((v) => Number.isFinite(v) && v > 0);
+      let memPattern = "new";
+      let memHistoryRangeMiB = null;
+      if (priorMemSeries.length >= 3) {
+        const minPrior = Math.min(...priorMemSeries);
+        const maxPrior = Math.max(...priorMemSeries);
+        memHistoryRangeMiB = [Math.round(minPrior / MIB), Math.round(maxPrior / MIB)];
+        const recent = [...priorMemSeries.slice(-(t.containerMemCreepRuns - 1)), c.memUsedBytes];
+        const strictlyUp =
+          recent.length >= t.containerMemCreepRuns &&
+          recent.every((v, idx) => idx === 0 || v > recent[idx - 1]);
+        if (strictlyUp && c.memUsedBytes - recent[0] >= t.containerMemCreepMinMiB * MIB) {
+          memPattern = "rising";
+        } else if (c.memUsedBytes > maxPrior * 1.25) {
+          memPattern = "spike";
+        } else if (priorMemSeries.length >= 4 && c.memUsedBytes >= minPrior * 0.85 && c.memUsedBytes <= maxPrior * 1.15) {
+          memPattern = "plateau";
+        }
+      }
+      const memAnonMiB = c.memAnonBytes != null ? Math.round(c.memAnonBytes / MIB) : null;
+      const memSlabMiB = c.memSlabBytes != null ? Math.round(c.memSlabBytes / MIB) : null;
+      const memPeakMiB = c.memPeakBytes != null ? Math.round(c.memPeakBytes / MIB) : null;
+      const memLimitConfigured = c.memLimitConfigured ?? null;
+      const clues = [];
+      if (memAnonMiB != null) clues.push(`anon ${memAnonMiB} MiB`);
+      if (memSlabMiB != null && memSlabMiB >= 64) clues.push(`slab ${memSlabMiB} MiB`);
+      if (memPattern === "plateau" && memHistoryRangeMiB) {
+        clues.push(`plateau ${memHistoryRangeMiB[0]}-${memHistoryRangeMiB[1]} MiB`);
+      } else if (memPattern === "rising" && memHistoryRangeMiB) {
+        clues.push(`rising from ${memHistoryRangeMiB[0]} MiB`);
+      } else if (memPattern === "spike" && memHistoryRangeMiB) {
+        clues.push(`spike vs ${memHistoryRangeMiB[0]}-${memHistoryRangeMiB[1]} MiB`);
+      }
+      if (memLimitConfigured === false) clues.push("no memLimit");
+      const clueText = clues.length > 0 ? `; ${clues.join(", ")}` : "";
       push(
         "container_mem_high",
         c.service,
         memHighBytes > 0 && c.memUsedBytes >= memHighBytes ? "high" : "medium",
-        `Container ${c.service} RSS ${mib} MiB (${((c.memUsedBytes / data.memory.totalBytes) * 100).toFixed(1)}% of host RAM)`,
+        `Container ${c.service} RSS ${mib} MiB (${((c.memUsedBytes / data.memory.totalBytes) * 100).toFixed(1)}% of host RAM${clueText})`,
         mib,
         "MiB",
-        { container: c.name, service: c.service, memUsedMiB: mib, memPct: c.memPct },
+        {
+          container: c.name,
+          service: c.service,
+          memUsedMiB: mib,
+          memPct: c.memPct,
+          ...(memAnonMiB != null ? { memAnonMiB } : {}),
+          ...(memSlabMiB != null ? { memSlabMiB } : {}),
+          ...(memPeakMiB != null ? { memPeakMiB } : {}),
+          ...(memLimitConfigured != null ? { memLimitConfigured } : {}),
+          memPattern,
+          ...(memHistoryRangeMiB ? { memHistoryRangeMiB } : {}),
+        },
       );
     }
 

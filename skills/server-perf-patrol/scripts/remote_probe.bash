@@ -162,6 +162,36 @@ else
   echo "UNAVAILABLE"
 fi
 
+echo "===SPP:DOCKER_MEM_ANATOMY==="
+if [ "$DOCKER_OK" -eq 1 ]; then
+  while IFS=$'\t' read -r cid mem_limit_cfg <&3; do
+    [ -z "$cid" ] && continue
+    anon="" ; slab="" ; file_b="" ; inact_file="" ; peak_b=""
+    for cgdir in \
+      "/sys/fs/cgroup/system.slice/docker-${cid}.scope" \
+      "/sys/fs/cgroup/docker/${cid}" \
+      "/sys/fs/cgroup/docker-${cid}.scope"; do
+      if [ -r "$cgdir/memory.stat" ]; then
+        IFS=$'\t' read -r anon slab file_b inact_file < <(
+          awk '$1=="anon"{a=$2} $1=="slab"{s=$2} $1=="file"{f=$2} $1=="inactive_file"{i=$2} END{printf "%s\t%s\t%s\t%s\n", a, s, f, i}' "$cgdir/memory.stat" 2>/dev/null
+        )
+        [ -r "$cgdir/memory.peak" ] && peak_b=$(cat "$cgdir/memory.peak" 2>/dev/null || true)
+        break
+      fi
+    done
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$cid" "${mem_limit_cfg:-0}" "${anon:-}" "${slab:-}" "${file_b:-}" "${inact_file:-}" "${peak_b:-}"
+  done 3< <(
+    RUNNING_CIDS=$(docker ps -q --no-trunc 2>/dev/null || true)
+    if [ -n "$RUNNING_CIDS" ]; then
+      docker inspect --format '{{.Id}}	{{.HostConfig.Memory}}' $RUNNING_CIDS 2>/dev/null || true
+    fi
+  )
+elif [ "$DOCKER_DENIED" -eq 1 ]; then
+  echo "DOCKER_DENIED"
+else
+  echo "UNAVAILABLE"
+fi
+
 echo "===SPP:POSTGRES==="
 if [ "$DOCKER_OK" -eq 1 ]; then
   while IFS=$'\t' read -r cid cname cimg <&3; do
