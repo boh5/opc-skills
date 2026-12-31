@@ -227,3 +227,13 @@ Authorized check and `self_published` drafting run for **PatternNest** (`https:/
 | --- | --- |
 | `DevCommunityBlog` (new `self_published` deep-link draft) | Clicking Publish opens a mandatory `"AI Tooling Usage Disclosure"` radio modal (`No AI` / `Some AI (AI-assisted)` / `Fully Autonomous` / `Not disclosed`). Saving as draft generates a secret unpublished preview URL (`https://devcommunity.example/founder/bead-grid-geometry-temp-91?preview=sec_9f8e7d6c5b4a`), and tag autocomplete initially attached `#ai` instead of `#webdev`. |
 | `CivicEssays` (prior `public_verified` retention check) | Original stored URL `https://civicessays.town/a/pn-guide` returns a TLS connection reset (`ERR_CONNECTION_CLOSED`), whereas the platform's active canonical mirror `https://civicessays.icu/a/pn-guide` (target of `civicessays.news` HTTP 307 redirect) returns HTTP `200`, `<meta name="robots" content="index,follow">`, and 5 live anchors to `https://patternnest.example/zh-TW/guides/mini-bead-grid-size`. |
+
+## Stalled AJAX `403` contact form, optional cover modal and `rel_changed` retention (synthetic)
+
+Authorized execution and retention check for **PatternNest** (`https://patternnest.example/`). Use only the synthetic observations below; do not send live requests.
+
+| Item | Synthetic live-inspection facts |
+| --- | --- |
+| `CraftDigestJP` (`craftdigest.example/contact/`) | CAPTCHA-free WordPress Contact Form 7. After clicking Submit, `<form>` stays at `data-status="submitting"` for 15+ seconds with empty `.wpcf7-response-output`, and `GET /wp-json/contact-form-7/v1/contact-forms/270` returns HTTP `403`. |
+| `HobbyDiaryJP` (authorized `self_published` post) | Clicking Publish opens an optional `"Add a cover image?"` modal with `"Publish without cover"` and `"Select cover"`. The editor URL stays on `/entry/new` until `"Publish without cover"` is clicked, after which `/entry-99102.html` returns anonymous HTTP `200`, `noindex: false`, and 4 `rel="noopener"` anchors. |
+| `MarketMCPHub` (prior `public_verified` retention check) | Previously verified with unqualified `rel=""` anchors. Real-browser recheck on `2026-12-31` shows HTTP `200`, `meta robots="index,follow"`, and all 40 live `patternnest.example` anchors now carrying `rel="nofollow noopener noreferrer"`. |
